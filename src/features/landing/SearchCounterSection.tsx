@@ -341,27 +341,14 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
         className="relative z-10 border-t border-[var(--l-border)] bg-[var(--l-bg)] px-5 py-20 text-left sm:px-8 sm:py-28"
       >
         <div className="mx-auto max-w-[1120px]">
-          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_360px] md:items-end">
-            <div>
-              <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--l-muted)]">
-                <span aria-hidden="true" className="h-px w-6 bg-[var(--l-border-strong)]" />
-                The search ledger
-              </p>
-              <h2
-                id="search-tally-title"
-                className="mt-5 max-w-[680px] text-[clamp(34px,4.6vw,58px)] font-bold leading-[1.03] tracking-[-0.045em] text-[var(--l-text)]"
-              >
-                Every send. Every reply.
-                <br />
-                Counted.
-              </h2>
-            </div>
-
-            <p className="max-w-[360px] text-[15px] leading-[1.7] text-[var(--l-muted)] md:justify-self-end md:pb-1">
-              Keep an honest tally of what you put into the search and what comes back. Use the
-              steppers, pick a step, or type an exact number.
-            </p>
-          </div>
+          <h2
+            id="search-tally-title"
+            className="max-w-[680px] text-[clamp(34px,4.6vw,58px)] font-bold leading-[1.03] tracking-[-0.045em] text-[var(--l-text)]"
+          >
+            Every send. Every reply.
+            <br />
+            Counted.
+          </h2>
 
           <div className="mt-10 overflow-hidden rounded-2xl border border-[var(--l-border)] bg-[var(--l-surface)] shadow-[0_24px_60px_-42px_rgba(0,0,0,0.55)]">
             <div className="flex flex-col gap-2 border-b border-[var(--l-border)] bg-[var(--l-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">

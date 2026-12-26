@@ -34,7 +34,7 @@ page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
 
 await step('production landing page loads', async () => {
   await page.goto(BASE)
-  await page.getByRole('heading', { name: /Your job search/i, level: 1 }).waitFor()
+  await page.getByRole('heading', { name: /Your job tracking/i, level: 1 }).waitFor()
   await page.waitForTimeout(900)
   await page.screenshot({ path: `${SHOTS}/landing-production.png`, fullPage: true })
 })

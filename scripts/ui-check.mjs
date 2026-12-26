@@ -42,7 +42,7 @@ async function expectNoOverflow(label) {
 
 await step('landing page loads and opens the workspace', async () => {
   await page.goto(BASE)
-  await page.getByRole('heading', { name: /Your job search/i, level: 1 }).waitFor()
+  await page.getByRole('heading', { name: /Your job tracking/i, level: 1 }).waitFor()
   await page.waitForTimeout(900)
   await page.screenshot({ path: `${SHOTS}/landing-desktop.png`, fullPage: true })
   await expectNoOverflow('landing /')
@@ -402,7 +402,7 @@ await step('desktop pages have no horizontal overflow', async () => {
 await step('mobile navigation and layouts', async () => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(BASE)
-  await page.getByRole('heading', { name: /Your job search/i, level: 1 }).waitFor()
+  await page.getByRole('heading', { name: /Your job tracking/i, level: 1 }).waitFor()
   await page.waitForLoadState('networkidle')
   await expectNoOverflow('mobile landing /')
   await page.screenshot({ path: `${SHOTS}/mobile-landing.png`, fullPage: true })

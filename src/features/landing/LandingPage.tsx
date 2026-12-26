@@ -262,7 +262,7 @@ export function LandingPage() {
 
         <main className="relative z-[5] flex min-h-screen flex-col items-center justify-center px-5 pb-24 pt-[132px] text-center">
           <h1 className="animate-rise text-[clamp(48px,6.4vw,82px)] font-bold leading-[0.98] tracking-[-3.6px] text-[var(--l-text)]">
-            Your job search,
+            Your job tracking,
             <br />
             <span className="relative inline-block">
               in one place.
@@ -289,7 +289,7 @@ export function LandingPage() {
 
           <p className="mx-auto mt-[30px] max-w-[720px] animate-rise text-[19px] leading-[1.55] text-[var(--l-muted)]">
             Track applications, cold outreach, contacts, interviews, and follow-ups in one private
-            workspace. No account, no server — your records stay in this browser.
+            workspace. No account, no server. Your records stay in this browser.
           </p>
 
           <div className="mt-[30px] flex animate-rise justify-center">
