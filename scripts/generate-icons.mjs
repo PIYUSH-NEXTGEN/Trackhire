@@ -3,8 +3,8 @@
 import { deflateSync } from 'node:zlib'
 import { mkdir, writeFile } from 'node:fs/promises'
 
-const ACCENT = [0x54, 0x50, 0xd6]
-const WHITE = [0xff, 0xff, 0xff]
+const BACKGROUND = [0x21, 0x25, 0x29]
+const FOREGROUND = [0xf8, 0xf9, 0xfa]
 
 const crcTable = (() => {
   const table = new Uint32Array(256)
@@ -94,9 +94,9 @@ function makeIcon(size, { rounded, starSize = 0.27 }) {
       const alpha = bgCoverage / total
       const star = starCoverage / total
       const offset = (y * size + x) * 4
-      rgba[offset] = Math.round(ACCENT[0] * (1 - star) + WHITE[0] * star)
-      rgba[offset + 1] = Math.round(ACCENT[1] * (1 - star) + WHITE[1] * star)
-      rgba[offset + 2] = Math.round(ACCENT[2] * (1 - star) + WHITE[2] * star)
+      rgba[offset] = Math.round(BACKGROUND[0] * (1 - star) + FOREGROUND[0] * star)
+      rgba[offset + 1] = Math.round(BACKGROUND[1] * (1 - star) + FOREGROUND[1] * star)
+      rgba[offset + 2] = Math.round(BACKGROUND[2] * (1 - star) + FOREGROUND[2] * star)
       rgba[offset + 3] = Math.round(alpha * 255)
     }
   }

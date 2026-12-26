@@ -4,7 +4,7 @@
  * User records live in IndexedDB, not in this cache.
  * Bump CACHE_NAME when the shell changes in a way that needs a fresh cache.
  */
-const CACHE_NAME = 'mirai-shell-v3'
+const CACHE_NAME = 'mirai-shell-v5'
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -12,6 +12,7 @@ const APP_SHELL = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
+  '/fonts/caveat-latin-700.woff2',
 ]
 
 /**
