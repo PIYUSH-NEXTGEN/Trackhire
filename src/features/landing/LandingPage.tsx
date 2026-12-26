@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { SiteNavbar } from '@/components/shared/SiteNavbar'
+import { SearchCounterSection } from '@/features/landing/SearchCounterSection'
 import { useThemeStore } from '@/stores/themeStore'
 
 const PEEPS = [
@@ -60,6 +61,9 @@ const LANDING_LIGHT = {
   '--l-underline-1': '#6c757d',
   '--l-underline-2': '#212529',
   '--l-underline-3': '#495057',
+  '--l-offer-soft': '#fbf6e9',
+  '--l-offer-border': '#d9c9a3',
+  '--l-offer-ink': '#7a5a16',
 } as CSSProperties
 
 const LANDING_DARK = {
@@ -87,6 +91,9 @@ const LANDING_DARK = {
   '--l-underline-1': '#adb5bd',
   '--l-underline-2': '#f8f9fa',
   '--l-underline-3': '#ced4da',
+  '--l-offer-soft': '#3a3428',
+  '--l-offer-border': '#6b5b39',
+  '--l-offer-ink': '#e7c878',
 } as CSSProperties
 
 interface Person {
@@ -116,13 +123,18 @@ export function LandingPage() {
     return () => media.removeEventListener('change', updateMotion)
   }, [])
 
+  const themeStyle = useMemo<CSSProperties>(
+    () => (isDark ? LANDING_DARK : LANDING_LIGHT),
+    [isDark],
+  )
+
   const landingStyle = useMemo<CSSProperties>(
     () => ({
-      ...(isDark ? LANDING_DARK : LANDING_LIGHT),
+      ...themeStyle,
       backgroundColor: 'var(--l-bg)',
       color: 'var(--l-text)',
     }),
-    [isDark],
+    [themeStyle],
   )
 
   useEffect(() => {
@@ -235,86 +247,90 @@ export function LandingPage() {
   return (
     <div
       style={landingStyle}
-      className="relative isolate min-h-screen w-full overflow-hidden font-sans antialiased"
+      className="relative isolate w-full overflow-hidden font-sans antialiased"
     >
-      <div
-        className="pointer-events-none absolute left-1/2 top-[-260px] -ml-[450px] h-[760px] w-[900px] animate-orb-spin rounded-full opacity-80 blur-[150px]"
-        style={{
-          backgroundImage:
-            'conic-gradient(from 0deg, var(--l-orb-1), var(--l-orb-2), var(--l-orb-3), var(--l-orb-4), var(--l-orb-1))',
-        }}
-      />
+      <div className="relative min-h-screen w-full overflow-hidden">
+        <div
+          className="pointer-events-none absolute left-1/2 top-[-260px] -ml-[450px] h-[760px] w-[900px] animate-orb-spin rounded-full opacity-80 blur-[150px]"
+          style={{
+            backgroundImage:
+              'conic-gradient(from 0deg, var(--l-orb-1), var(--l-orb-2), var(--l-orb-3), var(--l-orb-4), var(--l-orb-1))',
+          }}
+        />
 
-      <SiteNavbar headerClassName="absolute left-0 right-0 top-2 z-20 h-20" />
+        <SiteNavbar headerClassName="absolute left-0 right-0 top-2 z-20 h-20" />
 
-      <main className="relative z-[5] flex min-h-screen flex-col items-center justify-center px-5 pb-24 pt-[132px] text-center">
-        <h1 className="animate-rise text-[clamp(48px,6.4vw,82px)] font-bold leading-[0.98] tracking-[-3.6px] text-[var(--l-text)]">
-          Your job search,
-          <br />
-          <span className="relative inline-block">
-            in one place.
-            <svg
-              viewBox="0 0 520 22"
-              preserveAspectRatio="none"
-              className="absolute -bottom-[14px] left-[-1%] h-[22px] w-[102%] overflow-visible"
-            >
-              <defs>
-                <linearGradient id="underline-gradient" x1="0" x2="1">
-                  <stop style={{ stopColor: 'var(--l-underline-1)' }} />
-                  <stop offset=".55" style={{ stopColor: 'var(--l-underline-2)' }} />
-                  <stop offset="1" style={{ stopColor: 'var(--l-underline-3)' }} />
-                </linearGradient>
-              </defs>
-              <path
-                pathLength="1"
-                d="M6 14C120 4 300 3 514 12"
-                className="animate-underline-draw fill-none stroke-[5] [stroke:url(#underline-gradient)] [stroke-linecap:round] [stroke-dasharray:1] [stroke-dashoffset:1]"
-              />
-            </svg>
-          </span>
-        </h1>
-
-        <p className="mx-auto mt-[30px] max-w-[720px] animate-rise text-[19px] leading-[1.55] text-[var(--l-muted)]">
-          Track applications, cold outreach, contacts, interviews, and follow-ups in one private
-          workspace. No account, no server — your records stay in this browser.
-        </p>
-
-        <div className="mt-[30px] flex animate-rise justify-center">
-          <Link
-            to="/dashboard"
-            className="group relative inline-flex h-14 items-center justify-center gap-2.5 overflow-hidden rounded-xl px-[34px] text-[17px] font-bold text-[var(--l-accent-fg)]"
-            style={{
-              background: 'linear-gradient(to bottom, var(--l-accent-from), var(--l-accent-to))',
-              boxShadow: 'var(--l-btn-shadow)',
-            }}
-          >
-            <span
-              className="absolute inset-y-0 -left-[60%] w-[40%] skew-x-[-20deg] animate-button-sweep"
-              style={{
-                background: 'linear-gradient(to right, transparent, var(--l-sweep), transparent)',
-              }}
-            />
-            <span className="relative">Start tracking</span>
-            <span className="relative transition-transform group-hover:translate-x-[3px]">
-              <ArrowIcon />
+        <main className="relative z-[5] flex min-h-screen flex-col items-center justify-center px-5 pb-24 pt-[132px] text-center">
+          <h1 className="animate-rise text-[clamp(48px,6.4vw,82px)] font-bold leading-[0.98] tracking-[-3.6px] text-[var(--l-text)]">
+            Your job search,
+            <br />
+            <span className="relative inline-block">
+              in one place.
+              <svg
+                viewBox="0 0 520 22"
+                preserveAspectRatio="none"
+                className="absolute -bottom-[14px] left-[-1%] h-[22px] w-[102%] overflow-visible"
+              >
+                <defs>
+                  <linearGradient id="underline-gradient" x1="0" x2="1">
+                    <stop style={{ stopColor: 'var(--l-underline-1)' }} />
+                    <stop offset=".55" style={{ stopColor: 'var(--l-underline-2)' }} />
+                    <stop offset="1" style={{ stopColor: 'var(--l-underline-3)' }} />
+                  </linearGradient>
+                </defs>
+                <path
+                  pathLength="1"
+                  d="M6 14C120 4 300 3 514 12"
+                  className="animate-underline-draw fill-none stroke-[5] [stroke:url(#underline-gradient)] [stroke-linecap:round] [stroke-dasharray:1] [stroke-dashoffset:1]"
+                />
+              </svg>
             </span>
-          </Link>
-        </div>
-      </main>
+          </h1>
 
-      <div
-        ref={crowdRef}
-        className="pointer-events-none absolute bottom-0 left-0 right-0 z-[3] h-[34vh] overflow-hidden opacity-30 sm:h-[40vh] sm:opacity-100"
-        style={isDark ? { filter: 'invert(1)' } : undefined}
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] h-[42vh]"
-        style={{
-          background: 'linear-gradient(to bottom, var(--l-fade), var(--l-fade-mid), transparent)',
-        }}
-        aria-hidden="true"
-      />
+          <p className="mx-auto mt-[30px] max-w-[720px] animate-rise text-[19px] leading-[1.55] text-[var(--l-muted)]">
+            Track applications, cold outreach, contacts, interviews, and follow-ups in one private
+            workspace. No account, no server — your records stay in this browser.
+          </p>
+
+          <div className="mt-[30px] flex animate-rise justify-center">
+            <Link
+              to="/dashboard"
+              className="group relative inline-flex h-14 items-center justify-center gap-2.5 overflow-hidden rounded-xl px-[34px] text-[17px] font-bold text-[var(--l-accent-fg)]"
+              style={{
+                background: 'linear-gradient(to bottom, var(--l-accent-from), var(--l-accent-to))',
+                boxShadow: 'var(--l-btn-shadow)',
+              }}
+            >
+              <span
+                className="absolute inset-y-0 -left-[60%] w-[40%] skew-x-[-20deg] animate-button-sweep"
+                style={{
+                  background: 'linear-gradient(to right, transparent, var(--l-sweep), transparent)',
+                }}
+              />
+              <span className="relative">Start tracking</span>
+              <span className="relative transition-transform group-hover:translate-x-[3px]">
+                <ArrowIcon />
+              </span>
+            </Link>
+          </div>
+        </main>
+
+        <div
+          ref={crowdRef}
+          className="pointer-events-none absolute bottom-0 left-0 right-0 z-[3] h-[34vh] overflow-hidden opacity-30 sm:h-[40vh] sm:opacity-100"
+          style={isDark ? { filter: 'invert(1)' } : undefined}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] h-[42vh]"
+          style={{
+            background: 'linear-gradient(to bottom, var(--l-fade), var(--l-fade-mid), transparent)',
+          }}
+          aria-hidden="true"
+        />
+      </div>
+
+      <SearchCounterSection themeStyle={themeStyle} isDark={isDark} />
     </div>
   )
 }
