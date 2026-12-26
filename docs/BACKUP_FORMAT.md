@@ -177,7 +177,7 @@ needed).
 - The reminder is due when `lastBackupAt` is more than 14 days old.
 - If no `lastBackupAt` is stored, the reminder is due when the oldest activity event is
   more than 14 days old. New workspaces get 14 days before the first reminder.
-- The reminder is a slim banner with a link to Backup & Restore. It can be dismissed for
-  the current browser session and is hidden on the Backup & Restore page.
+- The reminder is a slim banner with a link to Settings > Backup & Restore. It can be dismissed
+  for the current browser session and is hidden on Settings.
 - The reminder only prompts the user to export. Local storage is not described as safe or
   permanent.
