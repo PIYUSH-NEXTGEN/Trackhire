@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { MiraiDatabase } from '@/db/database'
+import { TrackHireDatabase } from '@/db/database'
 import { createActivityEventRepository } from '@/db/repositories/activityEvents'
 import { createApplicationRepository } from '@/db/repositories/applications'
 import { createCompanyRepository } from '@/db/repositories/companies'
@@ -12,11 +12,11 @@ import { createResumeVersionRepository } from '@/db/repositories/resumeVersions'
 import { RepositoryError } from '@/db/repositories/errors'
 
 let seq = 0
-let db: MiraiDatabase
+let db: TrackHireDatabase
 
 beforeEach(() => {
   seq += 1
-  db = new MiraiDatabase(`mirai-test-${seq}`)
+  db = new TrackHireDatabase(`trackhire-test-${seq}`)
 })
 
 afterEach(async () => {

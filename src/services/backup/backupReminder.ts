@@ -1,4 +1,4 @@
-import { db as defaultDb, type MiraiDatabase } from '@/db/database'
+import { db as defaultDb, type TrackHireDatabase } from '@/db/database'
 import { isIsoInstant } from '@/services/backup/backupSchema'
 
 /** Show a reminder after this many days without a backup export. */
@@ -28,7 +28,7 @@ export interface BackupReminderState {
  *   before the first reminder.
  */
 export async function getBackupReminderState(
-  db: MiraiDatabase = defaultDb,
+  db: TrackHireDatabase = defaultDb,
   now: Date = new Date(),
 ): Promise<BackupReminderState> {
   const stored = await db.preferences.get('lastBackupAt')

@@ -1,4 +1,4 @@
-import type { MiraiDatabase } from '@/db/database'
+import type { TrackHireDatabase } from '@/db/database'
 import { db as defaultDb } from '@/db/database'
 import { newId } from '@/lib/id'
 import { nowIso } from '@/lib/dates'
@@ -8,7 +8,7 @@ import { RepositoryError } from '@/db/repositories/errors'
 export type CreateResumeVersionInput = Omit<ResumeVersion, 'id' | 'createdAt' | 'updatedAt'>
 export type UpdateResumeVersionInput = Partial<CreateResumeVersionInput>
 
-export function createResumeVersionRepository(db: MiraiDatabase = defaultDb) {
+export function createResumeVersionRepository(db: TrackHireDatabase = defaultDb) {
   return {
     async list(): Promise<ResumeVersion[]> {
       const all = await db.resumeVersions.toArray()

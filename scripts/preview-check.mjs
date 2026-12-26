@@ -47,7 +47,7 @@ await step('production app loads and has the PWA manifest and icons', async () =
   const response = await page.request.get(`${BASE}/manifest.webmanifest`)
   assert.equal(response.status(), 200)
   const manifest = await response.json()
-  assert.equal(manifest.name, 'Mirai — Job Search Tracker')
+  assert.equal(manifest.name, 'TrackHire — Job Search Tracker')
   assert.equal(manifest.display, 'standalone')
   for (const icon of manifest.icons) {
     const iconResponse = await page.request.get(`${BASE}${icon.src}`)

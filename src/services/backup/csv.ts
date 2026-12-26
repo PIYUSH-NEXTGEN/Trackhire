@@ -145,7 +145,7 @@ export function buildApplicationsCsv(
   ])
   return {
     kind: 'applications',
-    filename: `mirai-applications-${today}.csv`,
+    filename: `trackhire-applications-${today}.csv`,
     content: toCsv(CSV_HEADERS.applications, rows),
     rowCount: rowCount(rows),
   }
@@ -183,7 +183,7 @@ export function buildOutreachCsv(
   })
   return {
     kind: 'outreach',
-    filename: `mirai-outreach-${today}.csv`,
+    filename: `trackhire-outreach-${today}.csv`,
     content: toCsv(CSV_HEADERS.outreach, rows),
     rowCount: rowCount(rows),
   }
@@ -207,7 +207,7 @@ export function buildContactsCsv(
   ])
   return {
     kind: 'contacts',
-    filename: `mirai-contacts-${today}.csv`,
+    filename: `trackhire-contacts-${today}.csv`,
     content: toCsv(CSV_HEADERS.contacts, rows),
     rowCount: rowCount(rows),
   }
@@ -243,7 +243,7 @@ export function buildInterviewsCsv(
   })
   return {
     kind: 'interviews',
-    filename: `mirai-interviews-${today}.csv`,
+    filename: `trackhire-interviews-${today}.csv`,
     content: toCsv(CSV_HEADERS.interviews, rows),
     rowCount: rowCount(rows),
   }

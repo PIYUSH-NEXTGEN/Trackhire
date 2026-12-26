@@ -1,6 +1,6 @@
 # Decisions
 
-Recorded architecture and product decisions for Mirai. Each entry lists context, options, and the chosen approach.
+Recorded architecture and product decisions for TrackHire. Each entry lists context, options, and the chosen approach.
 
 ## D-001: Stack for the MVP
 
@@ -33,7 +33,7 @@ Recorded architecture and product decisions for Mirai. Each entry lists context,
 ## D-005: History through activity events
 
 - **Context:** Current status alone does not show history. `MASTER.md` §3.9 and `AGENT.md` §10.3 require explicit history.
-- **Decision:** Meaningful changes write an `ActivityEvent` in the same transaction as the record change (e.g. `application.created`, `application.status_changed` with `metadata: { from, to }`, `outreach.sent`, `outreach.replied`, `follow_up.completed`, `interview.scheduled`). Cosmetic edits do not create events. Manual pre-Mirai activity will use explicit historical event entries, not hidden offsets.
+- **Decision:** Meaningful changes write an `ActivityEvent` in the same transaction as the record change (e.g. `application.created`, `application.status_changed` with `metadata: { from, to }`, `outreach.sent`, `outreach.replied`, `follow_up.completed`, `interview.scheduled`). Cosmetic edits do not create events. Manual pre-TrackHire activity will use explicit historical event entries, not hidden offsets.
 - **Why:** Gives a complete timeline without noisy events or fake transitions.
 
 ## D-006: Deletion and referential integrity
@@ -50,7 +50,7 @@ Recorded architecture and product decisions for Mirai. Each entry lists context,
 ## D-007: Backup format
 
 - **Context:** Backup and restore are core features.
-- **Decision:** JSON backup with `format: "mirai-backup"`, `formatVersion: 1`, `schemaVersion: 1`, `exportedAt`, `appVersion`, and `data` containing every table. Import validates the file as untrusted input (size, format, version, per-record schema, references), shows a preview, and requires confirmation. Merge skips records with existing IDs and reports conflicts; replace clears and writes inside one transaction. Implemented in `src/services/backup/`; the contract is `docs/BACKUP_FORMAT.md`.
+- **Decision:** JSON backup with `format: "trackhire-backup"`, `formatVersion: 1`, `schemaVersion: 1`, `exportedAt`, `appVersion`, and `data` containing every table. Import validates the file as untrusted input (size, format, version, per-record schema, references), shows a preview, and requires confirmation. Merge skips records with existing IDs and reports conflicts; replace clears and writes inside one transaction. Implemented in `src/services/backup/`; the contract is `docs/BACKUP_FORMAT.md`.
 - **Why:** Versioned, validated, and never silently destructive.
 
 ## D-010: Backup import and reminder details

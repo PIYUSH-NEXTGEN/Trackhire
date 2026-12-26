@@ -105,7 +105,7 @@ export function FollowUpFormDialog({
       open={open}
       onClose={saving ? () => undefined : onClose}
       title={followUp ? 'Edit follow-up' : 'Schedule follow-up'}
-      description="Mirai shows follow-ups on the Dashboard when you open the app."
+      description="TrackHire shows follow-ups on the Dashboard when you open the app."
       size="md"
       footer={
         <>

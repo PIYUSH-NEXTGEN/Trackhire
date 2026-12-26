@@ -21,15 +21,15 @@ import {
 } from '@/types/domain'
 
 /**
- * Mirai backup format v1. The full contract is documented in docs/BACKUP_FORMAT.md.
+ * TrackHire backup format v1. The full contract is documented in docs/BACKUP_FORMAT.md.
  * Validation is strict: unknown fields are rejected so typos and foreign files fail
  * before any user data changes.
  */
-export const BACKUP_FORMAT = 'mirai-backup'
+export const BACKUP_FORMAT = 'trackhire-backup'
 export const BACKUP_FORMAT_VERSION = 1
 export const BACKUP_SCHEMA_VERSION = 1
 export const APP_VERSION = '0.1.0'
-/** Maximum size of a backup file that Mirai will read. */
+/** Maximum size of a backup file that TrackHire will read. */
 export const MAX_BACKUP_FILE_BYTES = 25 * 1024 * 1024
 
 export const BACKUP_DATA_KEYS = [
@@ -450,18 +450,18 @@ export function parseBackupText(
   try {
     parsed = JSON.parse(text)
   } catch {
-    return fail('INVALID_JSON', 'This file is not valid JSON. Choose a backup exported by Mirai.')
+    return fail('INVALID_JSON', 'This file is not valid JSON. Choose a backup exported by TrackHire.')
   }
 
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return fail('NOT_A_BACKUP', 'This file is not a Mirai backup.')
+    return fail('NOT_A_BACKUP', 'This file is not a TrackHire backup.')
   }
   const header = parsed as Record<string, unknown>
 
   if (header.format !== BACKUP_FORMAT) {
     return fail(
       'NOT_A_BACKUP',
-      `This file is not a Mirai backup. It must have "format": "${BACKUP_FORMAT}".`,
+      `This file is not a TrackHire backup. It must have "format": "${BACKUP_FORMAT}".`,
     )
   }
 
@@ -472,13 +472,13 @@ export function parseBackupText(
   if (formatVersion > BACKUP_FORMAT_VERSION) {
     return fail(
       'UNSUPPORTED_VERSION',
-      `This backup uses format version ${formatVersion}, but this version of Mirai reads format version ${BACKUP_FORMAT_VERSION}. Update Mirai before importing.`,
+      `This backup uses format version ${formatVersion}, but this version of TrackHire reads format version ${BACKUP_FORMAT_VERSION}. Update TrackHire before importing.`,
     )
   }
   if (formatVersion !== BACKUP_FORMAT_VERSION) {
     return fail(
       'UNSUPPORTED_VERSION',
-      `Backup format version ${formatVersion} is not supported. This version of Mirai reads format version ${BACKUP_FORMAT_VERSION}.`,
+      `Backup format version ${formatVersion} is not supported. This version of TrackHire reads format version ${BACKUP_FORMAT_VERSION}.`,
     )
   }
 
@@ -489,13 +489,13 @@ export function parseBackupText(
   if (schemaVersion > BACKUP_SCHEMA_VERSION) {
     return fail(
       'NEWER_SCHEMA',
-      `This backup uses schema version ${schemaVersion}, but this version of Mirai supports schema version ${BACKUP_SCHEMA_VERSION}. Update Mirai before importing.`,
+      `This backup uses schema version ${schemaVersion}, but this version of TrackHire supports schema version ${BACKUP_SCHEMA_VERSION}. Update TrackHire before importing.`,
     )
   }
   if (schemaVersion !== BACKUP_SCHEMA_VERSION) {
     return fail(
       'UNSUPPORTED_VERSION',
-      `Backup schema version ${schemaVersion} is not supported. This version of Mirai reads schema version ${BACKUP_SCHEMA_VERSION}.`,
+      `Backup schema version ${schemaVersion} is not supported. This version of TrackHire reads schema version ${BACKUP_SCHEMA_VERSION}.`,
     )
   }
 

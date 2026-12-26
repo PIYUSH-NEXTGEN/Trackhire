@@ -54,7 +54,7 @@ export function SettingsPage() {
           Appearance
         </h2>
         <p className="mt-1 text-sm text-text-muted">
-          Choose how Mirai looks. System follows your device setting.
+          Choose how TrackHire looks. System follows your device setting.
         </p>
         <div
           role="radiogroup"
@@ -102,7 +102,7 @@ export function SettingsPage() {
           Local data
         </h2>
         <p className="mt-1 text-sm text-text-muted">
-          Mirai stores your records in this browser using IndexedDB. There is no account and no
+          TrackHire stores your records in this browser using IndexedDB. There is no account and no
           server copy.
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-text-muted">

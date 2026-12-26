@@ -466,7 +466,7 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
     page.evaluate(
       (name) =>
         new Promise((resolve, reject) => {
-          const req = indexedDB.open('mirai-db')
+          const req = indexedDB.open('trackhire-db')
           req.onerror = () => reject(req.error)
           req.onsuccess = () => {
             const database = req.result
@@ -489,7 +489,7 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
   await page.evaluate(
     () =>
       new Promise((resolve, reject) => {
-        const req = indexedDB.open('mirai-db')
+        const req = indexedDB.open('trackhire-db')
         req.onerror = () => reject(req.error)
         req.onsuccess = () => {
           const database = req.result
@@ -524,10 +524,10 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Export JSON backup' }).click(),
   ])
-  assert.match(backupDownload.suggestedFilename(), /^mirai-backup-\d{8}-\d{6}\.json$/)
+  assert.match(backupDownload.suggestedFilename(), /^trackhire-backup-\d{8}-\d{6}\.json$/)
   const backupText = await readFile(await backupDownload.path(), 'utf8')
   const backup = JSON.parse(backupText)
-  assert.equal(backup.format, 'mirai-backup')
+  assert.equal(backup.format, 'trackhire-backup')
   assert.equal(backup.formatVersion, 1)
   assert.equal(backup.schemaVersion, 1)
   assert.equal(backup.data.companies.length, 1)
@@ -537,7 +537,7 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
   assert.equal(backup.data.interviews.length, 1)
   assert.equal(backup.data.followUps.length, 1)
   assert.ok(backup.data.activityEvents.length > 0)
-  await page.getByText(/^Backup exported: mirai-backup-\d{8}-\d{6}\.json\.$/).waitFor()
+  await page.getByText(/^Backup exported: trackhire-backup-\d{8}-\d{6}\.json\.$/).waitFor()
   await page.getByText('No backup exported yet').waitFor({ state: 'hidden' })
 
   // The reminder is gone after a fresh export.
@@ -555,7 +555,7 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
     mimeType: 'application/json',
     buffer: Buffer.from('{"format":"other"}'),
   })
-  await page.getByText(/This file is not a Mirai backup/).waitFor()
+  await page.getByText(/This file is not a TrackHire backup/).waitFor()
 
   // Preview and merge the same backup: nothing new, all entries skipped.
   await fileInput.setInputFiles({
@@ -573,7 +573,7 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
   const mergeCompanyId = crypto.randomUUID()
   const mergeApplicationId = crypto.randomUUID()
   const mergeBackup = {
-    format: 'mirai-backup',
+    format: 'trackhire-backup',
     formatVersion: 1,
     schemaVersion: 1,
     exportedAt: nowStamp,
@@ -647,7 +647,7 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
     ])
     assert.match(
       csvDownload.suggestedFilename(),
-      new RegExp(`^mirai-${slug}-\\d{4}-\\d{2}-\\d{2}\\.csv$`),
+      new RegExp(`^trackhire-${slug}-\\d{4}-\\d{2}-\\d{2}\\.csv$`),
     )
     const csvText = await readFile(await csvDownload.path(), 'utf8')
     assert.ok(csvText.startsWith('\uFEFF'))

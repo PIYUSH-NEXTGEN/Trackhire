@@ -1,8 +1,8 @@
-# TRACKHIRE
+# TrackHire
 
 Your private, local-first job search command center.
 
-Trackhire tracks job applications, cold outreach, companies, contacts, interviews, and follow-ups. It needs no account and no server. Your records stay in your browser (IndexedDB).
+TrackHire tracks job applications, cold outreach, companies, contacts, interviews, and follow-ups. It needs no account and no server. Your records stay in your browser (IndexedDB).
 
 ## Current status
 
@@ -56,4 +56,4 @@ Requires Node.js 20.19+ or 22.12+.
 
 ## Privacy
 
-Mirai keeps data in this browser only. Data is not encrypted at rest. Browser storage can be lost if site data is cleared, the browser changes, or the profile is lost. Export a JSON backup regularly from Settings to keep a safe copy. Backup files are plain JSON and are not encrypted.
+TrackHire keeps data in this browser only. Data is not encrypted at rest. Browser storage can be lost if site data is cleared, the browser changes, or the profile is lost. Export a JSON backup regularly from Settings to keep a safe copy. Backup files are plain JSON and are not encrypted.

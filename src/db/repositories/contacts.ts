@@ -1,4 +1,4 @@
-import type { MiraiDatabase } from '@/db/database'
+import type { TrackHireDatabase } from '@/db/database'
 import { db as defaultDb } from '@/db/database'
 import { newId } from '@/lib/id'
 import { nowIso } from '@/lib/dates'
@@ -8,7 +8,7 @@ import { RepositoryError } from '@/db/repositories/errors'
 export type CreateContactInput = Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>
 export type UpdateContactInput = Partial<CreateContactInput>
 
-export function createContactRepository(db: MiraiDatabase = defaultDb) {
+export function createContactRepository(db: TrackHireDatabase = defaultDb) {
   async function assertCompanyExists(companyId: string | undefined): Promise<void> {
     if (!companyId) return
     const company = await db.companies.get(companyId)

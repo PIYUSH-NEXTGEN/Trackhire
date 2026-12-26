@@ -11,7 +11,7 @@ import type {
   ResumeVersion,
 } from '@/types/domain'
 
-export const DB_NAME = 'mirai-db'
+export const DB_NAME = 'trackhire-db'
 export const SCHEMA_VERSION = 2
 
 /**
@@ -21,7 +21,7 @@ export const SCHEMA_VERSION = 2
  * Every schema change must add a new `this.version(n).stores(...)` block and
  * preserve existing records. See AGENT.md §8.2.
  */
-export class MiraiDatabase extends Dexie {
+export class TrackHireDatabase extends Dexie {
   companies!: EntityTable<Company, 'id'>
   applications!: EntityTable<Application, 'id'>
   contacts!: EntityTable<Contact, 'id'>
@@ -61,4 +61,4 @@ export class MiraiDatabase extends Dexie {
 }
 
 /** Shared application database. Tests create isolated instances with a unique name. */
-export const db = new MiraiDatabase()
+export const db = new TrackHireDatabase()

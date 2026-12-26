@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { preferencesRepository } from '@/db/repositories/preferences'
 import { THEMES, type ThemePreference } from '@/types/domain'
 
-const STORAGE_KEY = 'mirai-theme'
+const STORAGE_KEY = 'trackhire-theme'
 const PREFERENCE_KEY = 'theme'
 
 type ResolvedTheme = 'light' | 'dark'

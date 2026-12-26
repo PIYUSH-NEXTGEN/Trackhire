@@ -1,9 +1,9 @@
 {
-  "name": "mirai",
+  "name": "trackhire",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Mirai — privacy-first, local-first job search tracker",
+  "description": "TrackHire — privacy-first, local-first job search tracker",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

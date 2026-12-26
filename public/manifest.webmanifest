@@ -1,6 +1,6 @@
 {
-  "name": "Mirai — Job Search Tracker",
-  "short_name": "Mirai",
+  "name": "TrackHire — Job Search Tracker",
+  "short_name": "TrackHire",
   "description": "Privacy-first, local-first job search tracker. Your data stays in this browser.",
   "id": "/",
   "start_url": "/dashboard",

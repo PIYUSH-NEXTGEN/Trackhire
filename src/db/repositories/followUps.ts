@@ -1,4 +1,4 @@
-import type { MiraiDatabase } from '@/db/database'
+import type { TrackHireDatabase } from '@/db/database'
 import { db as defaultDb } from '@/db/database'
 import { newId } from '@/lib/id'
 import { nowIso } from '@/lib/dates'
@@ -16,7 +16,7 @@ export type UpdateFollowUpInput = Partial<
   Omit<FollowUp, 'id' | 'createdAt' | 'updatedAt'>
 >
 
-export function createFollowUpRepository(db: MiraiDatabase = defaultDb) {
+export function createFollowUpRepository(db: TrackHireDatabase = defaultDb) {
   const events = createActivityEventRepository(db)
 
   async function assertLinks(links: { applicationId?: string; outreachId?: string }): Promise<void> {

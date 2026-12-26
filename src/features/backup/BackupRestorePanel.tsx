@@ -186,7 +186,7 @@ export function BackupRestorePanel() {
       } catch {
         setExportNotice({
           tone: 'warning',
-          text: `Backup exported: ${filename}. Mirai could not save the reminder date in browser storage.`,
+          text: `Backup exported: ${filename}. TrackHire could not save the reminder date in browser storage.`,
         })
       }
     } catch (error) {
@@ -390,7 +390,7 @@ export function BackupRestorePanel() {
             <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
             <p>
               Your records live in this browser only. A backup file is plain JSON and is not
-              encrypted, so keep it in a safe place. Mirai reminds you after{' '}
+              encrypted, so keep it in a safe place. TrackHire reminds you after{' '}
               {BACKUP_REMINDER_DAYS} days without an export.
             </p>
           </div>
@@ -401,7 +401,7 @@ export function BackupRestorePanel() {
         <Section title="JSON backup" className="lg:col-span-2">
           <p className="mt-1 text-sm text-text-muted">
             Save all records, activity history, and preferences in one versioned file. Use this
-            file to move Mirai to another browser or to restore your data later.
+            file to move TrackHire to another browser or to restore your data later.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button
@@ -454,7 +454,7 @@ export function BackupRestorePanel() {
 
       <Section title="Restore from JSON backup">
         <p className="mt-1 text-sm text-text-muted">
-          Choose a Mirai backup file. Mirai checks the whole file and shows a preview before
+          Choose a TrackHire backup file. TrackHire checks the whole file and shows a preview before
           anything changes.
         </p>
         <div className="mt-3 max-w-xl">

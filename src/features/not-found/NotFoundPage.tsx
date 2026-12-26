@@ -8,7 +8,7 @@ export function NotFoundPage() {
       <EmptyState
         icon={<Compass size={28} aria-hidden="true" />}
         title="Page not found"
-        description="This address does not match any page in Mirai."
+        description="This address does not match any page in TrackHire."
         action={
           <Link
             to="/dashboard"

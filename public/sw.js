@@ -1,10 +1,10 @@
 /*
- * Mirai service worker: caches the app shell and every built asset so the app
+ * TrackHire service worker: caches the app shell and every built asset so the app
  * opens and navigates offline after the first online visit.
  * User records live in IndexedDB, not in this cache.
  * Bump CACHE_NAME when the shell changes in a way that needs a fresh cache.
  */
-const CACHE_NAME = 'mirai-shell-v5'
+const CACHE_NAME = 'trackhire-shell-v5'
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -93,7 +93,7 @@ self.addEventListener('fetch', (event) => {
           caches.match('/index.html', { ignoreVary: true }).then(
             (cached) =>
               cached ||
-              new Response('Mirai is offline and the app shell is not cached yet.', {
+              new Response('TrackHire is offline and the app shell is not cached yet.', {
                 status: 503,
                 headers: { 'Content-Type': 'text/plain; charset=utf-8' },
               }),

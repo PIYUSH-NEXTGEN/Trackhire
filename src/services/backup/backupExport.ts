@@ -1,4 +1,4 @@
-import { db as defaultDb, type MiraiDatabase } from '@/db/database'
+import { db as defaultDb, type TrackHireDatabase } from '@/db/database'
 import {
   APP_VERSION,
   BACKUP_FORMAT,
@@ -16,7 +16,7 @@ function sortById<T extends { id: string }>(records: T[]): T[] {
  * Reads every table in one read transaction so the snapshot is consistent.
  * Records are sorted by ID (preferences by key) for stable files and diffs.
  */
-export async function collectBackupData(db: MiraiDatabase = defaultDb): Promise<BackupData> {
+export async function collectBackupData(db: TrackHireDatabase = defaultDb): Promise<BackupData> {
   return db.transaction(
     'r',
     [
@@ -69,7 +69,7 @@ export async function collectBackupData(db: MiraiDatabase = defaultDb): Promise<
 
 /** Builds a versioned backup from the current database snapshot. */
 export async function createBackup(
-  db: MiraiDatabase = defaultDb,
+  db: TrackHireDatabase = defaultDb,
   now: () => string = () => new Date().toISOString(),
 ): Promise<BackupFile> {
   const data = await collectBackupData(db)
@@ -91,10 +91,10 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-/** Predictable file name in UTC: mirai-backup-YYYYMMDD-HHmmss.json. */
+/** Predictable file name in UTC: trackhire-backup-YYYYMMDD-HHmmss.json. */
 export function backupFilename(exportedAt: string): string {
   const date = new Date(exportedAt)
-  if (Number.isNaN(date.getTime())) return 'mirai-backup.json'
+  if (Number.isNaN(date.getTime())) return 'trackhire-backup.json'
   const stamp = `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}-${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}`
-  return `mirai-backup-${stamp}.json`
+  return `trackhire-backup-${stamp}.json`
 }

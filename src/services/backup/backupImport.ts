@@ -1,4 +1,4 @@
-import { db as defaultDb, type MiraiDatabase } from '@/db/database'
+import { db as defaultDb, type TrackHireDatabase } from '@/db/database'
 import type {
   ActivityEvent,
   Application,
@@ -59,7 +59,7 @@ const TABLE_LABELS: Record<BackupDataKey, string> = {
  * Reads the primary keys currently in the database, per table, in one read transaction.
  */
 export async function readExistingKeys(
-  db: MiraiDatabase = defaultDb,
+  db: TrackHireDatabase = defaultDb,
 ): Promise<Record<BackupDataKey, Set<string>>> {
   return db.transaction(
     'r',
@@ -132,7 +132,7 @@ export interface BackupPreview {
 }
 
 export async function previewImport(
-  db: MiraiDatabase = defaultDb,
+  db: TrackHireDatabase = defaultDb,
   backup: BackupFile,
 ): Promise<BackupPreview> {
   const data = backup.data
@@ -183,7 +183,7 @@ export interface ImportResult {
 }
 
 async function replaceAll(
-  db: MiraiDatabase,
+  db: TrackHireDatabase,
   data: BackupData,
 ): Promise<ImportResult> {
   await Promise.all([
@@ -233,7 +233,7 @@ function mergeTable<T, K extends string>(
   })
 }
 
-async function mergeAll(db: MiraiDatabase, data: BackupData): Promise<ImportResult> {
+async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<ImportResult> {
   const dbCompanies = await db.companies.toArray()
   const dbCompanyIdsByName = new Map(
     dbCompanies.map((company) => [company.name.trim().toLowerCase(), company.id]),
@@ -283,7 +283,7 @@ async function mergeAll(db: MiraiDatabase, data: BackupData): Promise<ImportResu
  * If any write fails, the transaction rolls back and the database is unchanged.
  */
 export async function applyImport(
-  db: MiraiDatabase = defaultDb,
+  db: TrackHireDatabase = defaultDb,
   backup: BackupFile,
   mode: ImportMode,
 ): Promise<ImportResult> {

@@ -42,7 +42,7 @@ export function App() {
       <div className="flex min-h-full items-center justify-center bg-bg px-4">
         <EmptyState
           title="Browser storage is unavailable"
-          description="Mirai could not open its local database. This can happen in private windows or when site data is blocked. Allow site storage for this page, then try again."
+          description="TrackHire could not open its local database. This can happen in private windows or when site data is blocked. Allow site storage for this page, then try again."
           action={
             <Button variant="primary" onClick={() => window.location.reload()}>
               Try again

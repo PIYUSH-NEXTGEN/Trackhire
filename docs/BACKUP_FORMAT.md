@@ -1,20 +1,20 @@
 # Backup Format
 
-Contract for Mirai JSON backups (format version 1, schema version 1) and CSV exports.
+Contract for TrackHire JSON backups (format version 1, schema version 1) and CSV exports.
 The code that implements this contract is in `src/services/backup/`.
 
 ## JSON backup file
 
 - Encoding: UTF-8 JSON. Maximum file size: 25 MB.
-- File name: `mirai-backup-YYYYMMDD-HHmmss.json` in UTC (for example
-  `mirai-backup-20261226-101500.json`). The browser saves the file; no data leaves the device.
+- File name: `trackhire-backup-YYYYMMDD-HHmmss.json` in UTC (for example
+  `trackhire-backup-20261226-101500.json`). The browser saves the file; no data leaves the device.
 - Export reads all tables inside one read transaction, so the snapshot is consistent.
   Records are sorted by `id`; preferences are sorted by `key`.
 - The file is not encrypted. Anyone with the file can read it.
 
 ```json
 {
-  "format": "mirai-backup",
+  "format": "trackhire-backup",
   "formatVersion": 1,
   "schemaVersion": 1,
   "exportedAt": "2026-12-26T10:15:00.000Z",
@@ -38,9 +38,9 @@ The code that implements this contract is in `src/services/backup/`.
 
 | Field | Required | Meaning |
 |---|---|---|
-| format | yes | Always `"mirai-backup"`. Other values are rejected. |
+| format | yes | Always `"trackhire-backup"`. Other values are rejected. |
 | formatVersion | yes | `1`. A higher or lower value is rejected as unsupported. |
-| schemaVersion | yes | Database schema version (`1`). A higher value is rejected with "update Mirai" guidance. |
+| schemaVersion | yes | Database schema version (`1`). A higher value is rejected with "update TrackHire" guidance. |
 | exportedAt | yes | ISO 8601 UTC instant of the export. |
 | appVersion | yes | App version string that wrote the file. |
 | data | yes | Object with every table below. Missing or unknown keys are rejected. |
@@ -81,11 +81,11 @@ Enum values match `src/types/domain.ts`:
 
 Known preferences: `theme` (`light`, `dark`, or `system`) and `lastBackupAt` (ISO instant).
 Other preference keys are allowed with any JSON value. Export includes `lastBackupAt` from
-before the export; Mirai writes the new time after the download starts.
+before the export; TrackHire writes the new time after the download starts.
 
 ### Integrity rules
 
-After record validation, Mirai checks the backup as one unit:
+After record validation, TrackHire checks the backup as one unit:
 
 - No duplicate `id` in any table. No duplicate preference `key`.
 - Company names are unique case-insensitively within the backup.
@@ -129,7 +129,7 @@ Modes:
   create duplicate company names. Nothing is written if merge is blocked.
 - **Replace all data**: clears every table (including activity events and preferences)
   and writes the backup. A confirmation dialog is required. This cannot be undone from
-  Mirai, so export a backup first if needed.
+  TrackHire, so export a backup first if needed.
 
 All writes for one import run in one read-write IndexedDB transaction. If any write fails
 (for example because browser storage is full), the transaction rolls back and the database
@@ -150,8 +150,8 @@ Four exports are available: applications, outreach, contacts, interviews.
   carriage return gets a leading apostrophe (`'`) before quoting. This also applies to
   user text that begins with a minus sign.
 - Files contain only their own record type plus names of linked records.
-- File names: `mirai-applications-YYYY-MM-DD.csv`, `mirai-outreach-YYYY-MM-DD.csv`,
-  `mirai-contacts-YYYY-MM-DD.csv`, `mirai-interviews-YYYY-MM-DD.csv` using the local date.
+- File names: `trackhire-applications-YYYY-MM-DD.csv`, `trackhire-outreach-YYYY-MM-DD.csv`,
+  `trackhire-contacts-YYYY-MM-DD.csv`, `trackhire-interviews-YYYY-MM-DD.csv` using the local date.
 
 Columns:
 

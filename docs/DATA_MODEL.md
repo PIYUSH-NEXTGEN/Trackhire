@@ -1,6 +1,6 @@
 # Data Model
 
-Storage: IndexedDB via Dexie (`mirai-db`), schema version 1. All IDs are UUID strings (`crypto.randomUUID()`).
+Storage: IndexedDB via Dexie (`trackhire-db`), schema version 1. All IDs are UUID strings (`crypto.randomUUID()`).
 Timestamps: `createdAt` / `updatedAt` are ISO 8601 UTC instant strings. Date-only fields use local `YYYY-MM-DD` (see `DECISIONS.md` D-004).
 
 ## Entities

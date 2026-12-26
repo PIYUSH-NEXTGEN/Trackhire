@@ -118,7 +118,7 @@ describe('CSV exports', () => {
   it('exports applications with linked names and safe notes', () => {
     const csv = buildApplicationsCsv(source, TODAY)
     expect(csv.kind).toBe('applications')
-    expect(csv.filename).toBe('mirai-applications-2026-12-26.csv')
+    expect(csv.filename).toBe('trackhire-applications-2026-12-26.csv')
     expect(csv.rowCount).toBe(1)
     expect(csv.content.startsWith('\uFEFF')).toBe(true)
     expect(csv.content).toContain(`"${CSV_HEADERS.applications.join('","')}"\r\n`)
@@ -130,7 +130,7 @@ describe('CSV exports', () => {
 
   it('exports outreach with contact and application details', () => {
     const csv = buildOutreachCsv(source, TODAY)
-    expect(csv.filename).toBe('mirai-outreach-2026-12-26.csv')
+    expect(csv.filename).toBe('trackhire-outreach-2026-12-26.csv')
     expect(csv.rowCount).toBe(1)
     expect(csv.content).toContain('"Jane ""JD"" Doe"')
     expect(csv.content).toContain('"jane@example.com"')
@@ -140,7 +140,7 @@ describe('CSV exports', () => {
 
   it('exports contacts', () => {
     const csv = buildContactsCsv(source, TODAY)
-    expect(csv.filename).toBe('mirai-contacts-2026-12-26.csv')
+    expect(csv.filename).toBe('trackhire-contacts-2026-12-26.csv')
     expect(csv.rowCount).toBe(1)
     expect(csv.content).toContain('"Jane ""JD"" Doe"')
     expect(csv.content).toContain('"Acme, Inc."')
@@ -148,7 +148,7 @@ describe('CSV exports', () => {
 
   it('exports interviews with checklist status', () => {
     const csv = buildInterviewsCsv(source, TODAY)
-    expect(csv.filename).toBe('mirai-interviews-2026-12-26.csv')
+    expect(csv.filename).toBe('trackhire-interviews-2026-12-26.csv')
     expect(csv.rowCount).toBe(1)
     expect(csv.content).toContain('"Research company: done; Practice: pending"')
     expect(csv.content).toContain('"Technical"')

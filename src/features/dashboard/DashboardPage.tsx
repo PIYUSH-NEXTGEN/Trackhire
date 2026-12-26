@@ -327,7 +327,7 @@ export function DashboardPage() {
         <EmptyState
           icon={<Sparkles size={28} aria-hidden="true" />}
           title="Your job search starts here"
-          description="Add your first application or outreach record. Mirai turns your records into statistics, a funnel, and an activity heatmap."
+          description="Add your first application or outreach record. TrackHire turns your records into statistics, a funnel, and an activity heatmap."
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button variant="primary" onClick={() => setApplicationFormOpen(true)}>

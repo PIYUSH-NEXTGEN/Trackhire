@@ -1,4 +1,4 @@
-import type { MiraiDatabase } from '@/db/database'
+import type { TrackHireDatabase } from '@/db/database'
 import { db as defaultDb } from '@/db/database'
 import { newId } from '@/lib/id'
 import { nowIso } from '@/lib/dates'
@@ -8,7 +8,7 @@ import { RepositoryError } from '@/db/repositories/errors'
 export type CreateCompanyInput = Omit<Company, 'id' | 'createdAt' | 'updatedAt'>
 export type UpdateCompanyInput = Partial<CreateCompanyInput>
 
-export function createCompanyRepository(db: MiraiDatabase = defaultDb) {
+export function createCompanyRepository(db: TrackHireDatabase = defaultDb) {
   async function assertUniqueName(name: string, excludeId?: string): Promise<void> {
     const normalized = name.trim().toLowerCase()
     const match = await db.companies

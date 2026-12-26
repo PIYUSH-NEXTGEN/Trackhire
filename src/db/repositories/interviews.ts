@@ -1,4 +1,4 @@
-import type { MiraiDatabase } from '@/db/database'
+import type { TrackHireDatabase } from '@/db/database'
 import { db as defaultDb } from '@/db/database'
 import { newId } from '@/lib/id'
 import { nowIso } from '@/lib/dates'
@@ -9,7 +9,7 @@ import { createActivityEventRepository } from '@/db/repositories/activityEvents'
 export type CreateInterviewInput = Omit<Interview, 'id' | 'createdAt' | 'updatedAt'>
 export type UpdateInterviewInput = Partial<CreateInterviewInput>
 
-export function createInterviewRepository(db: MiraiDatabase = defaultDb) {
+export function createInterviewRepository(db: TrackHireDatabase = defaultDb) {
   const events = createActivityEventRepository(db)
 
   async function assertApplicationExists(applicationId: string): Promise<void> {

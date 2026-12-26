@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MiraiDatabase } from '@/db/database'
+import { TrackHireDatabase } from '@/db/database'
 import { createActivityEventRepository } from '@/db/repositories/activityEvents'
 import { createApplicationRepository } from '@/db/repositories/applications'
 import { createCompanyRepository } from '@/db/repositories/companies'
@@ -32,13 +32,13 @@ import { isQuotaExceededError, storageErrorMessage } from '@/lib/storageErrors'
 import type { Application, Company } from '@/types/domain'
 
 let seq = 0
-let db: MiraiDatabase
-let otherDb: MiraiDatabase
+let db: TrackHireDatabase
+let otherDb: TrackHireDatabase
 
 beforeEach(() => {
   seq += 1
-  db = new MiraiDatabase(`mirai-backup-test-${seq}`)
-  otherDb = new MiraiDatabase(`mirai-backup-test-${seq}-copy`)
+  db = new TrackHireDatabase(`trackhire-backup-test-${seq}`)
+  otherDb = new TrackHireDatabase(`trackhire-backup-test-${seq}-copy`)
 })
 
 afterEach(async () => {
@@ -46,7 +46,7 @@ afterEach(async () => {
   await otherDb.delete()
 })
 
-async function seed(target: MiraiDatabase) {
+async function seed(target: TrackHireDatabase) {
   const companies = createCompanyRepository(target)
   const acme = await companies.create({
     name: 'Acme',
@@ -159,7 +159,7 @@ describe('backup export', () => {
     await seed(db)
     const backup = await createBackup(db, () => '2026-12-26T10:15:00.000Z')
 
-    expect(backup.format).toBe('mirai-backup')
+    expect(backup.format).toBe('trackhire-backup')
     expect(backup.formatVersion).toBe(1)
     expect(backup.schemaVersion).toBe(1)
     expect(backup.exportedAt).toBe('2026-12-26T10:15:00.000Z')
@@ -179,8 +179,8 @@ describe('backup export', () => {
   })
 
   it('uses a predictable UTC file name', () => {
-    expect(backupFilename('2026-12-26T10:15:00.000Z')).toBe('mirai-backup-20261226-101500.json')
-    expect(backupFilename('not-a-date')).toBe('mirai-backup.json')
+    expect(backupFilename('2026-12-26T10:15:00.000Z')).toBe('trackhire-backup-20261226-101500.json')
+    expect(backupFilename('not-a-date')).toBe('trackhire-backup.json')
   })
 
   it('sorts records by ID for a stable snapshot', async () => {
@@ -193,7 +193,7 @@ describe('backup export', () => {
 })
 
 describe('backup validation', () => {
-  it('rejects invalid JSON and non-Mirai files', () => {
+  it('rejects invalid JSON and non-TrackHire files', () => {
     expect(parseBackupText('{not json')).toMatchObject({ ok: false, code: 'INVALID_JSON' })
     expect(parseBackupText('[]')).toMatchObject({ ok: false, code: 'NOT_A_BACKUP' })
     expect(parseBackupText('{"format":"other"}')).toMatchObject({ ok: false, code: 'NOT_A_BACKUP' })

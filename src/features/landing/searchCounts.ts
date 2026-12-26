@@ -7,7 +7,7 @@ export interface SearchCounts {
   offers: number
 }
 
-export const SEARCH_COUNTS_STORAGE_KEY = 'mirai.search-tally.v1'
+export const SEARCH_COUNTS_STORAGE_KEY = 'trackhire.search-tally.v1'
 export const MAX_SEARCH_COUNT = 999999
 
 export const DEFAULT_SEARCH_COUNTS: SearchCounts = {

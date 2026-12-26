@@ -1,4 +1,4 @@
-import type { MiraiDatabase } from '@/db/database'
+import type { TrackHireDatabase } from '@/db/database'
 import { db as defaultDb } from '@/db/database'
 import { newId } from '@/lib/id'
 import { nowIso } from '@/lib/dates'
@@ -13,7 +13,7 @@ export type ActivityEventInput = {
   metadata?: Record<string, unknown>
 }
 
-export function createActivityEventRepository(db: MiraiDatabase = defaultDb) {
+export function createActivityEventRepository(db: TrackHireDatabase = defaultDb) {
   return {
     /** Append an event. Call inside an existing transaction when it must be atomic with the change. */
     async append(input: ActivityEventInput): Promise<ActivityEvent> {

@@ -4,7 +4,7 @@
  */
 
 const THEME_SWITCH_CSS = `
-.mirai-theme-switch{
+.trackhire-theme-switch{
   --toggle-size: 12px;
   --container-width: 5.625em;
   --container-height: 2.5em;
@@ -35,19 +35,19 @@ const THEME_SWITCH_CSS = `
   appearance: none;
   -webkit-appearance: none;
 }
-.mirai-theme-switch, .mirai-theme-switch *, .mirai-theme-switch *::before, .mirai-theme-switch *::after{
+.trackhire-theme-switch, .trackhire-theme-switch *, .trackhire-theme-switch *::before, .trackhire-theme-switch *::after{
   -webkit-box-sizing: border-box;
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   font-size: var(--toggle-size);
 }
-.mirai-theme-switch:focus{ outline: none; }
-.mirai-theme-switch:focus-visible .mirai-theme-switch__container{
+.trackhire-theme-switch:focus{ outline: none; }
+.trackhire-theme-switch:focus-visible .trackhire-theme-switch__container{
   outline: 2px solid rgba(0,162,255,0.85);
   outline-offset: 3px;
 }
-.mirai-theme-switch__container{
+.trackhire-theme-switch__container{
   width: var(--container-width);
   height: var(--container-height);
   background-color: var(--container-light-bg);
@@ -61,7 +61,7 @@ const THEME_SWITCH_CSS = `
   transition: var(--transition);
   position: relative;
 }
-.mirai-theme-switch__container::before{
+.trackhire-theme-switch__container::before{
   content: "";
   position: absolute;
   z-index: 1;
@@ -70,7 +70,7 @@ const THEME_SWITCH_CSS = `
   box-shadow: 0em 0.05em 0.187em rgba(0, 0, 0, 0.25) inset, 0em 0.05em 0.187em rgba(0, 0, 0, 0.25) inset;
   border-radius: var(--container-radius);
 }
-.mirai-theme-switch__circle-container{
+.trackhire-theme-switch__circle-container{
   width: var(--circle-container-diameter);
   height: var(--circle-container-diameter);
   background-color: rgba(255, 255, 255, 0.1);
@@ -88,7 +88,7 @@ const THEME_SWITCH_CSS = `
   transition: var(--circle-transition);
   pointer-events: none;
 }
-.mirai-theme-switch__sun-moon-container{
+.trackhire-theme-switch__sun-moon-container{
   pointer-events: auto;
   position: relative;
   z-index: 2;
@@ -106,7 +106,7 @@ const THEME_SWITCH_CSS = `
   -o-transition: var(--transition);
   transition: var(--transition);
 }
-.mirai-theme-switch__moon{
+.trackhire-theme-switch__moon{
   -webkit-transform: translateX(100%);
   -ms-transform: translateX(100%);
   transform: translateX(100%);
@@ -121,7 +121,7 @@ const THEME_SWITCH_CSS = `
   transition: var(--transition);
   position: relative;
 }
-.mirai-theme-switch__spot{
+.trackhire-theme-switch__spot{
   position: absolute;
   top: 0.75em;
   left: 0.312em;
@@ -132,19 +132,19 @@ const THEME_SWITCH_CSS = `
   -webkit-box-shadow: 0em 0.0312em 0.062em rgba(0, 0, 0, 0.25) inset;
   box-shadow: 0em 0.0312em 0.062em rgba(0, 0, 0, 0.25) inset;
 }
-.mirai-theme-switch__spot:nth-of-type(2){
+.trackhire-theme-switch__spot:nth-of-type(2){
   width: 0.375em;
   height: 0.375em;
   top: 0.937em;
   left: 1.375em;
 }
-.mirai-theme-switch__spot:nth-last-of-type(3){
+.trackhire-theme-switch__spot:nth-last-of-type(3){
   width: 0.25em;
   height: 0.25em;
   top: 0.312em;
   left: 0.812em;
 }
-.mirai-theme-switch__clouds{
+.trackhire-theme-switch__clouds{
   width: 1.25em;
   height: 1.25em;
   background-color: var(--clouds-color);
@@ -158,7 +158,7 @@ const THEME_SWITCH_CSS = `
   -o-transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
   transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
 }
-.mirai-theme-switch__stars-container{
+.trackhire-theme-switch__stars-container{
   position: absolute;
   color: var(--stars-color);
   top: -100%;
@@ -169,27 +169,27 @@ const THEME_SWITCH_CSS = `
   -o-transition: var(--transition);
   transition: var(--transition);
 }
-.mirai-theme-switch[data-checked="true"] .mirai-theme-switch__container{
+.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__container{
   background-color: var(--container-night-bg);
 }
-.mirai-theme-switch[data-checked="true"] .mirai-theme-switch__circle-container{
+.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__circle-container{
   left: calc(100% - var(--circle-container-offset) - var(--circle-container-diameter));
 }
-.mirai-theme-switch[data-checked="true"] .mirai-theme-switch__circle-container:hover{
+.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__circle-container:hover{
   left: calc(100% - var(--circle-container-offset) - var(--circle-container-diameter) - 0.187em);
 }
-.mirai-theme-switch__circle-container:hover{
+.trackhire-theme-switch__circle-container:hover{
   left: calc(var(--circle-container-offset) + 0.187em);
 }
-.mirai-theme-switch[data-checked="true"] .mirai-theme-switch__moon{
+.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__moon{
   -webkit-transform: translate(0);
   -ms-transform: translate(0);
   transform: translate(0);
 }
-.mirai-theme-switch[data-checked="true"] .mirai-theme-switch__clouds{
+.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__clouds{
   bottom: -4.062em;
 }
-.mirai-theme-switch[data-checked="true"] .mirai-theme-switch__stars-container{
+.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__stars-container{
   top: 50%;
   -webkit-transform: translateY(-50%);
   -ms-transform: translateY(-50%);
@@ -215,13 +215,13 @@ export function ThemeSwitch({
       aria-checked={checked}
       aria-label={checked ? "Switch to light theme" : "Switch to dark theme"}
       data-checked={checked ? "true" : "false"}
-      className={`mirai-theme-switch ${className}`.trim()}
+      className={`trackhire-theme-switch ${className}`.trim()}
       onClick={() => onCheckedChange(!checked)}
     >
       <style dangerouslySetInnerHTML={{ __html: THEME_SWITCH_CSS }} />
-      <div className="mirai-theme-switch__container">
-        <div className="mirai-theme-switch__clouds" />
-        <div className="mirai-theme-switch__stars-container">
+      <div className="trackhire-theme-switch__container">
+        <div className="trackhire-theme-switch__clouds" />
+        <div className="trackhire-theme-switch__stars-container">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 55" fill="none">
             <path
               fillRule="evenodd"
@@ -231,12 +231,12 @@ export function ThemeSwitch({
             />
           </svg>
         </div>
-        <div className="mirai-theme-switch__circle-container">
-          <div className="mirai-theme-switch__sun-moon-container">
-            <div className="mirai-theme-switch__moon">
-              <div className="mirai-theme-switch__spot" />
-              <div className="mirai-theme-switch__spot" />
-              <div className="mirai-theme-switch__spot" />
+        <div className="trackhire-theme-switch__circle-container">
+          <div className="trackhire-theme-switch__sun-moon-container">
+            <div className="trackhire-theme-switch__moon">
+              <div className="trackhire-theme-switch__spot" />
+              <div className="trackhire-theme-switch__spot" />
+              <div className="trackhire-theme-switch__spot" />
             </div>
           </div>
         </div>

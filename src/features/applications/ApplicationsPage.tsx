@@ -226,7 +226,7 @@ export function ApplicationsPage() {
         <EmptyState
           icon={<Briefcase size={28} aria-hidden="true" />}
           title="No applications yet"
-          description="Add your first job application. Mirai keeps the record in this browser and uses it for dashboard statistics."
+          description="Add your first job application. TrackHire keeps the record in this browser and uses it for dashboard statistics."
           action={
             <Button variant="primary" onClick={openCreate}>
               <Plus size={16} aria-hidden="true" />
