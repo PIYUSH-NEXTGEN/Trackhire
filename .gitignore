@@ -1,0 +1,9 @@
+node_modules
+
+dist
+coverage
+node_modules/.tmp
+
+screenshots
+/test-results
+/playwright-report
