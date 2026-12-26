@@ -1,0 +1,174 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+
+  --m-bg: #f7f7f8;
+  --m-surface: #ffffff;
+  --m-surface-muted: #f1f1f3;
+  --m-surface-hover: #ececef;
+  --m-border: #e2e2e6;
+  --m-border-strong: #cfcfd6;
+  --m-text: #18181b;
+  --m-text-muted: #62626d;
+  --m-text-subtle: #8b8b96;
+  --m-accent: #5450d6;
+  --m-accent-hover: #4844c0;
+  --m-accent-soft: #ecebfb;
+  --m-accent-text: #ffffff;
+  --m-danger: #c93a3a;
+  --m-danger-soft: #fbeaea;
+  --m-success: #1f8a5b;
+  --m-success-soft: #e6f5ee;
+  --m-warning: #a36a12;
+  --m-warning-soft: #fbf1e0;
+  --m-ring: #5450d6;
+
+  --m-radius-sm: 6px;
+  --m-radius-md: 8px;
+  --m-radius-lg: 12px;
+
+  --m-font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --m-bg: #0c0c0f;
+  --m-surface: #141418;
+  --m-surface-muted: #1b1b21;
+  --m-surface-hover: #22222a;
+  --m-border: #26262e;
+  --m-border-strong: #35353f;
+  --m-text: #ededf2;
+  --m-text-muted: #a0a0ad;
+  --m-text-subtle: #71717f;
+  --m-accent: #7b78f2;
+  --m-accent-hover: #8f8cf5;
+  --m-accent-soft: #211f40;
+  --m-accent-text: #0c0c0f;
+  --m-danger: #f07171;
+  --m-danger-soft: #331a1a;
+  --m-success: #4cc38a;
+  --m-success-soft: #14291f;
+  --m-warning: #e0a84a;
+  --m-warning-soft: #2c2212;
+  --m-ring: #7b78f2;
+}
+
+@theme inline {
+  --color-bg: var(--m-bg);
+  --color-surface: var(--m-surface);
+  --color-surface-muted: var(--m-surface-muted);
+  --color-surface-hover: var(--m-surface-hover);
+  --color-border: var(--m-border);
+  --color-border-strong: var(--m-border-strong);
+  --color-text: var(--m-text);
+  --color-text-muted: var(--m-text-muted);
+  --color-text-subtle: var(--m-text-subtle);
+  --color-accent: var(--m-accent);
+  --color-accent-hover: var(--m-accent-hover);
+  --color-accent-soft: var(--m-accent-soft);
+  --color-accent-text: var(--m-accent-text);
+  --color-danger: var(--m-danger);
+  --color-danger-soft: var(--m-danger-soft);
+  --color-success: var(--m-success);
+  --color-success-soft: var(--m-success-soft);
+  --color-warning: var(--m-warning);
+  --color-warning-soft: var(--m-warning-soft);
+  --color-ring: var(--m-ring);
+
+  --radius-sm: var(--m-radius-sm);
+  --radius-md: var(--m-radius-md);
+  --radius-lg: var(--m-radius-lg);
+
+  --font-sans: var(--m-font-sans);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--m-border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--m-bg);
+    color: var(--m-text);
+    font-family: var(--m-font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--m-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .motion-page {
+    animation: m-fade-up 180ms ease-out both;
+  }
+
+  dialog.motion-dialog[open] {
+    animation: m-dialog-in 140ms ease-out both;
+  }
+
+  dialog.motion-dialog[open]::backdrop {
+    animation: m-fade-in 140ms ease-out both;
+  }
+}
+
+@keyframes m-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes m-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes m-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
