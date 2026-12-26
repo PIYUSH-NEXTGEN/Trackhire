@@ -1,0 +1,539 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MiraiDatabase } from '@/db/database'
+import { createActivityEventRepository } from '@/db/repositories/activityEvents'
+import { createApplicationRepository } from '@/db/repositories/applications'
+import { createCompanyRepository } from '@/db/repositories/companies'
+import { createContactRepository } from '@/db/repositories/contacts'
+import { createFollowUpRepository } from '@/db/repositories/followUps'
+import { createGoalRepository } from '@/db/repositories/goals'
+import { createInterviewRepository } from '@/db/repositories/interviews'
+import { createOutreachRepository } from '@/db/repositories/outreach'
+import { createPreferencesRepository } from '@/db/repositories/preferences'
+import { createResumeVersionRepository } from '@/db/repositories/resumeVersions'
+import {
+  backupFilename,
+  collectBackupData,
+  createBackup,
+  serializeBackup,
+} from '@/services/backup/backupExport'
+import {
+  BackupImportError,
+  applyImport,
+  previewImport,
+} from '@/services/backup/backupImport'
+import {
+  BACKUP_FORMAT,
+  BACKUP_FORMAT_VERSION,
+  BACKUP_SCHEMA_VERSION,
+  parseBackupText,
+  type BackupData,
+  type BackupFile,
+} from '@/services/backup/backupSchema'
+import { isQuotaExceededError, storageErrorMessage } from '@/lib/storageErrors'
+import type { Application, Company } from '@/types/domain'
+
+let seq = 0
+let db: MiraiDatabase
+let otherDb: MiraiDatabase
+
+beforeEach(() => {
+  seq += 1
+  db = new MiraiDatabase(`mirai-backup-test-${seq}`)
+  otherDb = new MiraiDatabase(`mirai-backup-test-${seq}-copy`)
+})
+
+afterEach(async () => {
+  await db.delete()
+  await otherDb.delete()
+})
+
+async function seed(target: MiraiDatabase) {
+  const companies = createCompanyRepository(target)
+  const acme = await companies.create({
+    name: 'Acme',
+    website: 'https://acme.example',
+    location: 'Berlin',
+  })
+  const resumes = createResumeVersionRepository(target)
+  const resume = await resumes.create({ name: 'Backend' })
+  const applications = createApplicationRepository(target)
+  const application = await applications.create({
+    companyId: acme.id,
+    position: 'Backend Developer',
+    applicationDate: '2026-12-20',
+    status: 'Applied',
+    source: 'LinkedIn',
+    employmentType: 'Full-time',
+    salary: 60000,
+    currency: 'USD',
+    resumeVersionId: resume.id,
+    notes: '=SUM(A1)',
+  })
+  const contacts = createContactRepository(target)
+  const contact = await contacts.create({
+    name: 'Jane Doe',
+    companyId: acme.id,
+    email: 'jane@example.com',
+    designation: 'Recruiter',
+  })
+  const outreach = createOutreachRepository(target)
+  const record = await outreach.create({
+    companyId: acme.id,
+    contactId: contact.id,
+    applicationId: application.id,
+    type: 'Cold Email',
+    responseStatus: 'Replied',
+    sentAt: '2026-12-21',
+    subject: 'Quick question',
+    respondedAt: '2026-12-22',
+    followUpDate: '2026-12-28',
+  })
+  const interviews = createInterviewRepository(target)
+  await interviews.create({
+    applicationId: application.id,
+    round: 'Round 1',
+    type: 'Technical',
+    scheduledAt: '2026-12-28T10:00:00.000Z',
+    interviewer: 'Jane Doe',
+    checklist: [{ id: 't1', label: 'Research company', done: true }],
+  })
+  const followUps = createFollowUpRepository(target)
+  await followUps.create({
+    title: 'Follow up with recruiter',
+    dueAt: '2026-12-28',
+    applicationId: application.id,
+    outreachId: record.id,
+  })
+  const goals = createGoalRepository(target)
+  await goals.create({ activityType: 'application', target: 5, period: 'daily', enabled: true })
+  const preferences = createPreferencesRepository(target)
+  await preferences.set('theme', 'dark')
+  await preferences.set('lastBackupAt', '2026-12-20T09:00:00.000Z')
+  return { acme, resume, application, contact, record }
+}
+
+function makeBackup(data: Partial<BackupData> = {}): BackupFile {
+  return {
+    format: BACKUP_FORMAT,
+    formatVersion: BACKUP_FORMAT_VERSION,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    exportedAt: '2026-12-26T10:15:00.000Z',
+    appVersion: '0.1.0',
+    data: {
+      companies: [],
+      applications: [],
+      contacts: [],
+      outreach: [],
+      interviews: [],
+      followUps: [],
+      resumeVersions: [],
+      goals: [],
+      activityEvents: [],
+      preferences: [],
+      ...data,
+    },
+  }
+}
+
+function parseOk(text: string): BackupFile {
+  const result = parseBackupText(text)
+  if (!result.ok) throw new Error(`Expected valid backup, got ${result.code}: ${result.message}`)
+  return result.backup
+}
+
+const company = (id: string, name: string): Company => ({
+  id,
+  name,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+})
+
+const application = (id: string, companyId: string): Application => ({
+  id,
+  companyId,
+  position: 'Developer',
+  applicationDate: '2026-12-20',
+  status: 'Applied',
+  createdAt: '2026-12-20T10:00:00.000Z',
+  updatedAt: '2026-12-20T10:00:00.000Z',
+})
+
+describe('backup export', () => {
+  it('creates a versioned snapshot of every table', async () => {
+    await seed(db)
+    const backup = await createBackup(db, () => '2026-12-26T10:15:00.000Z')
+
+    expect(backup.format).toBe('mirai-backup')
+    expect(backup.formatVersion).toBe(1)
+    expect(backup.schemaVersion).toBe(1)
+    expect(backup.exportedAt).toBe('2026-12-26T10:15:00.000Z')
+    expect(backup.appVersion).toBe('0.1.0')
+    expect(backup.data.companies).toHaveLength(1)
+    expect(backup.data.applications).toHaveLength(1)
+    expect(backup.data.contacts).toHaveLength(1)
+    expect(backup.data.outreach).toHaveLength(1)
+    expect(backup.data.interviews).toHaveLength(1)
+    expect(backup.data.followUps).toHaveLength(1)
+    expect(backup.data.resumeVersions).toHaveLength(1)
+    expect(backup.data.goals).toHaveLength(1)
+    expect(backup.data.activityEvents.length).toBeGreaterThan(0)
+    expect(backup.data.preferences).toHaveLength(2)
+
+    const parsed = parseOk(serializeBackup(backup))
+    expect(parsed).toEqual(backup)
+  })
+
+  it('uses a predictable UTC file name', () => {
+    expect(backupFilename('2026-12-26T10:15:00.000Z')).toBe('mirai-backup-20261226-101500.json')
+    expect(backupFilename('not-a-date')).toBe('mirai-backup.json')
+  })
+
+  it('sorts records by ID for a stable snapshot', async () => {
+    const data = await collectBackupData(db)
+    expect(data.companies).toEqual([])
+    await db.companies.bulkAdd([company('b', 'Beta'), company('a', 'Alpha')])
+    const sorted = await collectBackupData(db)
+    expect(sorted.companies.map((item) => item.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('backup validation', () => {
+  it('rejects invalid JSON and non-Mirai files', () => {
+    expect(parseBackupText('{not json')).toMatchObject({ ok: false, code: 'INVALID_JSON' })
+    expect(parseBackupText('[]')).toMatchObject({ ok: false, code: 'NOT_A_BACKUP' })
+    expect(parseBackupText('{"format":"other"}')).toMatchObject({ ok: false, code: 'NOT_A_BACKUP' })
+  })
+
+  it('checks size before parsing', () => {
+    const result = parseBackupText(JSON.stringify(makeBackup()), { maxBytes: 10 })
+    expect(result).toMatchObject({ ok: false, code: 'TOO_LARGE' })
+  })
+
+  it('rejects newer format and schema versions with clear codes', () => {
+    const base = makeBackup()
+    expect(parseBackupText(JSON.stringify({ ...base, formatVersion: 2 }))).toMatchObject({
+      ok: false,
+      code: 'UNSUPPORTED_VERSION',
+    })
+    expect(parseBackupText(JSON.stringify({ ...base, formatVersion: 0 }))).toMatchObject({
+      ok: false,
+      code: 'UNSUPPORTED_VERSION',
+    })
+    expect(parseBackupText(JSON.stringify({ ...base, schemaVersion: 2 }))).toMatchObject({
+      ok: false,
+      code: 'NEWER_SCHEMA',
+    })
+    expect(parseBackupText(JSON.stringify({ ...base, schemaVersion: 0 }))).toMatchObject({
+      ok: false,
+      code: 'UNSUPPORTED_VERSION',
+    })
+  })
+
+  it('rejects invalid records and reports the path', () => {
+    const badStatus = makeBackup({
+      companies: [company('c1', 'Acme')],
+      applications: [{ ...application('a1', 'c1'), status: 'Hired' as Application['status'] }],
+    })
+    const statusResult = parseBackupText(JSON.stringify(badStatus))
+    expect(statusResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
+    if (!statusResult.ok) {
+      expect(statusResult.issues?.some((issue) => issue.includes('applications.0.status'))).toBe(true)
+    }
+
+    const badDate = makeBackup({
+      companies: [company('c1', 'Acme')],
+      applications: [{ ...application('a1', 'c1'), applicationDate: '2026-13-40' }],
+    })
+    expect(parseBackupText(JSON.stringify(badDate))).toMatchObject({ ok: false, code: 'INVALID_DATA' })
+
+    const missingSentAt = makeBackup({
+      companies: [company('c1', 'Acme')],
+      outreach: [
+        {
+          id: 'o1',
+          companyId: 'c1',
+          type: 'Cold Email',
+          responseStatus: 'Sent',
+          createdAt: '2026-12-20T10:00:00.000Z',
+          updatedAt: '2026-12-20T10:00:00.000Z',
+        },
+      ],
+    })
+    const sentResult = parseBackupText(JSON.stringify(missingSentAt))
+    expect(sentResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
+    if (!sentResult.ok) {
+      expect(sentResult.issues?.some((issue) => issue.includes('sentAt'))).toBe(true)
+    }
+
+    const unknownField = { ...makeBackup(), extra: true }
+    expect(parseBackupText(JSON.stringify(unknownField))).toMatchObject({
+      ok: false,
+      code: 'INVALID_DATA',
+    })
+
+    const badTheme = makeBackup({ preferences: [{ key: 'theme', value: 'neon' }] })
+    expect(parseBackupText(JSON.stringify(badTheme))).toMatchObject({
+      ok: false,
+      code: 'INVALID_DATA',
+    })
+
+    const unknownPreference = makeBackup({ preferences: [{ key: 'custom', value: { a: 1 } }] })
+    expect(parseBackupText(JSON.stringify(unknownPreference)).ok).toBe(true)
+  })
+
+  it('rejects duplicate IDs and broken references', () => {
+    const duplicate = makeBackup({
+      companies: [company('c1', 'Acme'), company('c1', 'Beta')],
+    })
+    const duplicateResult = parseBackupText(JSON.stringify(duplicate))
+    expect(duplicateResult).toMatchObject({ ok: false, code: 'INVALID_REFERENCES' })
+    if (!duplicateResult.ok) {
+      expect(duplicateResult.issues?.some((issue) => issue.includes('duplicate id'))).toBe(true)
+    }
+
+    const brokenApp = makeBackup({
+      companies: [company('c1', 'Acme')],
+      applications: [application('a1', 'missing')],
+    })
+    const brokenResult = parseBackupText(JSON.stringify(brokenApp))
+    expect(brokenResult).toMatchObject({ ok: false, code: 'INVALID_REFERENCES' })
+    if (!brokenResult.ok) {
+      expect(brokenResult.issues?.some((issue) => issue.includes('company "missing"'))).toBe(true)
+    }
+
+    const brokenOutreach = makeBackup({
+      companies: [company('c1', 'Acme')],
+      applications: [application('a1', 'c1')],
+      outreach: [
+        {
+          id: 'o1',
+          companyId: 'c1',
+          contactId: 'missing-contact',
+          type: 'Cold Email',
+          responseStatus: 'Not Sent',
+          createdAt: '2026-12-20T10:00:00.000Z',
+          updatedAt: '2026-12-20T10:00:00.000Z',
+        },
+      ],
+    })
+    expect(parseBackupText(JSON.stringify(brokenOutreach))).toMatchObject({
+      ok: false,
+      code: 'INVALID_REFERENCES',
+    })
+
+    const duplicateCompanyNames = makeBackup({
+      companies: [company('c1', 'Acme'), company('c2', ' acme ')],
+    })
+    expect(parseBackupText(JSON.stringify(duplicateCompanyNames))).toMatchObject({
+      ok: false,
+      code: 'INVALID_REFERENCES',
+    })
+  })
+
+  it('allows activity events that point to records no longer present', () => {
+    const history = makeBackup({
+      activityEvents: [
+        {
+          id: 'e1',
+          entityType: 'application',
+          entityId: 'deleted-application',
+          eventType: 'application.status_changed',
+          description: 'Status changed from Applied to Rejected',
+          occurredAt: '2026-12-20T10:00:00.000Z',
+          metadata: { from: 'Applied', to: 'Rejected' },
+        },
+      ],
+    })
+    expect(parseOk(JSON.stringify(history)).data.activityEvents).toHaveLength(1)
+  })
+})
+
+describe('round-trip import', () => {
+  it('replaces all data and matches the original records exactly', async () => {
+    await seed(db)
+    const backup = parseOk(serializeBackup(await createBackup(db)))
+    const expected = await collectBackupData(db)
+
+    const result = await applyImport(otherDb, backup, 'replace')
+    expect(result.mode).toBe('replace')
+    expect(result.inserted.companies).toBe(1)
+    expect(result.inserted.preferences).toBe(2)
+    expect(result.skipped).toBe(0)
+
+    const actual = await collectBackupData(otherDb)
+    expect(actual).toEqual(expected)
+  })
+
+  it('previews an empty database and a database with the same records', async () => {
+    await seed(db)
+    const backup = parseOk(serializeBackup(await createBackup(db)))
+
+    const emptyPreview = await previewImport(otherDb, backup)
+    expect(emptyPreview.exportedAt).toBe(backup.exportedAt)
+    const recordCount = 8 + backup.data.activityEvents.length
+    expect(emptyPreview.totalRecords).toBe(recordCount)
+    expect(emptyPreview.preferenceCount).toBe(2)
+    expect(emptyPreview.skippedRecords).toBe(0)
+    expect(emptyPreview.newRecords).toBe(recordCount + 2)
+    expect(emptyPreview.mergeBlocked).toBe(false)
+
+    await applyImport(otherDb, backup, 'replace')
+    const samePreview = await previewImport(otherDb, backup)
+    expect(samePreview.newRecords).toBe(0)
+    expect(samePreview.skippedRecords).toBe(recordCount + 2)
+    expect(samePreview.existing.companies).toBe(1)
+    expect(samePreview.existing.preferences).toBe(2)
+    expect(samePreview.mergeBlocked).toBe(false)
+  })
+})
+
+describe('merge import', () => {
+  it('adds new records and skips existing IDs without changing them', async () => {
+    await seed(db)
+    const backup = parseOk(serializeBackup(await createBackup(db)))
+    await applyImport(otherDb, backup, 'replace')
+
+    const extra = parseOk(
+      JSON.stringify(
+        makeBackup({
+          companies: [{ ...company('new-company', 'New Co'), location: 'Paris' }],
+          applications: [application('new-app', 'new-company')],
+        }),
+      ),
+    )
+    const merged = await applyImport(otherDb, extra, 'merge')
+    expect(merged.inserted.companies).toBe(1)
+    expect(merged.inserted.applications).toBe(1)
+    expect(merged.inserted.preferences).toBe(0)
+    expect(merged.skipped).toBe(0)
+
+    const afterMerge = await collectBackupData(otherDb)
+    expect(afterMerge.companies).toHaveLength(2)
+    expect(afterMerge.applications).toHaveLength(2)
+
+    // Merging the original again skips all existing entries and changes nothing.
+    const before = await collectBackupData(otherDb)
+    const second = await applyImport(otherDb, backup, 'merge')
+    expect(second.inserted.companies).toBe(0)
+    expect(second.inserted.applications).toBe(0)
+    expect(second.skipped).toBe(8 + 2 + backup.data.activityEvents.length)
+    expect(await collectBackupData(otherDb)).toEqual(before)
+  })
+
+  it('blocks merge when a company name exists with a different ID', async () => {
+    await seed(db)
+    const backup = parseOk(serializeBackup(await createBackup(db)))
+    const otherCompanies = createCompanyRepository(otherDb)
+    await otherCompanies.create({ name: 'acme' })
+
+    const preview = await previewImport(otherDb, backup)
+    expect(preview.companyNameConflicts).toEqual(['Acme'])
+    expect(preview.mergeBlocked).toBe(true)
+
+    await expect(applyImport(otherDb, backup, 'merge')).rejects.toBeInstanceOf(BackupImportError)
+    const companies = await otherDb.companies.toArray()
+    expect(companies).toHaveLength(1)
+    expect(companies[0].name).toBe('acme')
+  })
+
+  it('rolls back replace when a write fails', async () => {
+    const original = createCompanyRepository(otherDb)
+    const kept = await original.create({ name: 'Original Co' })
+    await createApplicationRepository(otherDb).create({
+      companyId: kept.id,
+      position: 'Kept role',
+      applicationDate: '2026-12-01',
+      status: 'Applied',
+    })
+
+    const backup = makeBackup({
+      companies: [company('imported-company', 'Imported Co')],
+      applications: [application('imported-app', 'imported-company')],
+    })
+    const spy = vi.spyOn(otherDb.applications, 'bulkAdd').mockRejectedValueOnce(new Error('Storage full'))
+    try {
+      await expect(applyImport(otherDb, backup, 'replace')).rejects.toThrow('Storage full')
+    } finally {
+      spy.mockRestore()
+    }
+
+    const afterFailure = await collectBackupData(otherDb)
+    expect(afterFailure.companies.map((item) => item.name)).toEqual(['Original Co'])
+    expect(afterFailure.applications.map((item) => item.position)).toEqual(['Kept role'])
+  })
+})
+
+describe('storage error messages', () => {
+  it('recognizes quota errors and keeps other messages', () => {
+    const quota = Object.assign(new Error('quota'), { name: 'QuotaExceededError' })
+    expect(isQuotaExceededError(quota)).toBe(true)
+    expect(isQuotaExceededError({ inner: { name: 'QuotaExceededError' } })).toBe(true)
+    expect(isQuotaExceededError(new Error('other'))).toBe(false)
+    expect(storageErrorMessage(quota, 'fallback')).toMatch(/storage is full/i)
+    expect(storageErrorMessage(new Error('other'), 'fallback')).toBe('fallback')
+  })
+})
+
+describe('backup reminder', () => {
+  const NOW = new Date('2026-12-26T10:00:00.000Z')
+
+  it('is not due for a new workspace with no activity', async () => {
+    const { getBackupReminderState } = await import('@/services/backup/backupReminder')
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: null,
+      due: false,
+      reason: null,
+    })
+  })
+
+  it('uses the oldest activity event when no backup was ever exported', async () => {
+    const { getBackupReminderState } = await import('@/services/backup/backupReminder')
+    const events = createActivityEventRepository(db)
+    await events.append({
+      entityType: 'company',
+      entityId: 'c1',
+      eventType: 'company.created',
+      description: 'created',
+      occurredAt: '2026-12-20T10:00:00.000Z', // 6 days before NOW
+    })
+    expect((await getBackupReminderState(db, NOW)).due).toBe(false)
+
+    await events.append({
+      entityType: 'company',
+      entityId: 'c2',
+      eventType: 'company.created',
+      description: 'created',
+      occurredAt: '2026-12-01T10:00:00.000Z', // 25 days before NOW
+    })
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: null,
+      due: true,
+      reason: 'never',
+    })
+  })
+
+  it('uses lastBackupAt when present and ignores invalid values', async () => {
+    const { getBackupReminderState } = await import('@/services/backup/backupReminder')
+    const preferences = createPreferencesRepository(db)
+    await preferences.set('lastBackupAt', '2026-12-10T10:00:00.000Z') // 16 days before NOW
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: '2026-12-10T10:00:00.000Z',
+      due: true,
+      reason: 'old',
+    })
+
+    await preferences.set('lastBackupAt', '2026-12-15T10:00:00.000Z') // 11 days before NOW
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: '2026-12-15T10:00:00.000Z',
+      due: false,
+      reason: null,
+    })
+
+    await preferences.set('lastBackupAt', 'not-a-date')
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: null,
+      due: false,
+      reason: null,
+    })
+  })
+})
