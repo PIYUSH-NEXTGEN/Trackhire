@@ -11,7 +11,7 @@ export function NotFoundPage() {
         description="This address does not match any page in Mirai."
         action={
           <Link
-            to="/"
+            to="/dashboard"
             className="inline-flex h-9 items-center rounded-md bg-accent px-3.5 text-sm font-medium text-accent-text hover:bg-accent-hover"
           >
             Go to Dashboard
