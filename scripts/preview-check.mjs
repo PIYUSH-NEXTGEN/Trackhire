@@ -32,8 +32,15 @@ page.on('console', (msg) => {
 })
 page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
 
-await step('production app loads and has the PWA manifest and icons', async () => {
+await step('production landing page loads', async () => {
   await page.goto(BASE)
+  await page.getByRole('heading', { name: /Your job search/i, level: 1 }).waitFor()
+  await page.waitForTimeout(900)
+  await page.screenshot({ path: `${SHOTS}/landing-production.png`, fullPage: true })
+})
+
+await step('production app loads and has the PWA manifest and icons', async () => {
+  await page.goto(`${BASE}/dashboard`)
   await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor()
   const href = await page.locator('link[rel="manifest"]').getAttribute('href')
   assert.equal(href, '/manifest.webmanifest')
@@ -82,28 +89,24 @@ await step('create a record, go offline, reload, and navigate lazy pages', async
   await page.reload()
   await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor()
 
-  await page.getByRole('link', { name: 'Applications', exact: true }).click()
+  await page.getByRole('link', { name: 'View applications' }).click()
   await page.getByRole('heading', { name: 'Applications', level: 1 }).waitFor()
   await page.locator('table').getByRole('link', { name: 'Offline Role', exact: true }).waitFor()
 
   // These pages were never opened online, so this proves lazy chunks are precached.
-  await page.getByRole('link', { name: 'Analytics' }).click()
-  await page.getByRole('heading', { name: 'Analytics', level: 1 }).waitFor()
-  await page.getByRole('region', { name: 'Conversion metrics' }).waitFor()
-  await page.getByRole('list', { name: 'Applications over time' }).waitFor()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor()
+  await page.getByRole('heading', { name: 'Backup & Restore', level: 2 }).waitFor()
 
   await page.getByRole('link', { name: 'Calendar' }).click()
   await page.getByRole('heading', { name: 'Calendar', level: 1 }).waitFor()
-  await page.goto(`${BASE}/goals`)
-  await page.getByRole('heading', { name: 'Goals', level: 1 }).waitFor()
-  await page.screenshot({ path: `${SHOTS}/offline-goals.png`, fullPage: true })
   await context.setOffline(false)
 })
 
 await step('production load performance', async () => {
   const freshContext = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   const freshPage = await freshContext.newPage()
-  await freshPage.goto(BASE, { waitUntil: 'load' })
+  await freshPage.goto(`${BASE}/dashboard`, { waitUntil: 'load' })
   await freshPage.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor()
   const metrics = await freshPage.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0]
