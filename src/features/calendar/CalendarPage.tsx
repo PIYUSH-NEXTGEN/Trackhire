@@ -382,7 +382,7 @@ export function CalendarPage() {
           <section className="rounded-lg border border-border bg-surface p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-text">Upcoming interviews</h2>
-              <Link to="/interviews" className="text-xs font-medium text-accent hover:underline">
+              <Link to="/dashboard?tab=interviews" className="text-xs font-medium text-accent hover:underline">
                 Manage interviews
               </Link>
             </div>

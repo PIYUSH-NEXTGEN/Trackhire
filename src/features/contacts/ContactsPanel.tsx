@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Building2, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
-import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -22,7 +21,12 @@ type DeleteTarget =
   | { kind: 'company'; record: Company }
   | null
 
-export function ContactsPage() {
+export interface ContactsPanelProps {
+  refreshKey?: number
+  onChanged?: () => void
+}
+
+export function ContactsPanel({ refreshKey = 0, onChanged }: ContactsPanelProps) {
   const [tab, setTab] = useState<Tab>('contacts')
   const [contacts, setContacts] = useState<Contact[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
@@ -65,7 +69,7 @@ export function ContactsPage() {
 
   useEffect(() => {
     void reload()
-  }, [reload])
+  }, [reload, refreshKey])
 
   const [searchParams, setSearchParams] = useSearchParams()
   useEffect(() => {
@@ -158,6 +162,7 @@ export function ContactsPage() {
       }
       setDeleteTarget(null)
       await reload()
+      onChanged?.()
     } catch (error) {
       if (error instanceof RepositoryError) {
         setDeleteError(error.message)
@@ -178,16 +183,18 @@ export function ContactsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Contacts"
-        description="Companies, recruiters, and people you contacted."
-        actions={
-          <Button variant="primary" onClick={openAdd}>
-            <Plus size={16} aria-hidden="true" />
-            {tab === 'contacts' ? 'Add contact' : 'Add company'}
-          </Button>
-        }
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold tracking-tight text-text">Contacts</h2>
+          <p className="mt-1 text-sm text-text-muted">
+            Companies, recruiters, and people you contacted.
+          </p>
+        </div>
+        <Button variant="primary" onClick={openAdd}>
+          <Plus size={16} aria-hidden="true" />
+          {tab === 'contacts' ? 'Add contact' : 'Add company'}
+        </Button>
+      </div>
 
       <div
         role="tablist"
@@ -570,7 +577,10 @@ export function ContactsPage() {
       <ContactFormDialog
         open={contactFormOpen}
         onClose={() => setContactFormOpen(false)}
-        onSaved={() => void reload()}
+        onSaved={() => {
+          void reload()
+          onChanged?.()
+        }}
         contact={editingContact}
         companies={companies}
       />
@@ -578,7 +588,10 @@ export function ContactsPage() {
       <CompanyFormDialog
         open={companyFormOpen}
         onClose={() => setCompanyFormOpen(false)}
-        onSaved={() => void reload()}
+        onSaved={() => {
+          void reload()
+          onChanged?.()
+        }}
         company={editingCompany}
       />
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ClipboardList, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
@@ -23,7 +22,12 @@ import { InterviewFormDialog } from '@/features/interviews/InterviewFormDialog'
 
 type TimeFilter = '' | 'upcoming' | 'past'
 
-export function InterviewsPage() {
+export interface InterviewsPanelProps {
+  refreshKey?: number
+  onChanged?: () => void
+}
+
+export function InterviewsPanel({ refreshKey = 0, onChanged }: InterviewsPanelProps) {
   const [interviews, setInterviews] = useState<Interview[]>([])
   const [applications, setApplications] = useState<Application[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
@@ -61,7 +65,7 @@ export function InterviewsPage() {
 
   useEffect(() => {
     void reload()
-  }, [reload])
+  }, [reload, refreshKey])
 
   const applicationById = useMemo(
     () => new Map(applications.map((application) => [application.id, application])),
@@ -133,6 +137,7 @@ export function InterviewsPage() {
       await interviewRepository.remove(deleting.id)
       setDeleting(null)
       await reload()
+      onChanged?.()
     } catch {
       setDeleteError('Could not delete the interview. It is still in your workspace. Try again.')
     } finally {
@@ -142,16 +147,22 @@ export function InterviewsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Interviews"
-        description="Track interview rounds, preparation checklists, and outcomes."
-        actions={
-          <Button variant="primary" onClick={openCreate} disabled={!loading && applications.length === 0}>
-            <Plus size={16} aria-hidden="true" />
-            Add interview
-          </Button>
-        }
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold tracking-tight text-text">Interviews</h2>
+          <p className="mt-1 text-sm text-text-muted">
+            Track interview rounds, preparation checklists, and outcomes.
+          </p>
+        </div>
+        <Button
+          variant="primary"
+          onClick={openCreate}
+          disabled={!loading && applications.length === 0}
+        >
+          <Plus size={16} aria-hidden="true" />
+          Add interview
+        </Button>
+      </div>
 
       {!loading && !loadError && applications.length === 0 && (
         <p className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-muted">
@@ -418,7 +429,10 @@ export function InterviewsPage() {
       <InterviewFormDialog
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        onSaved={() => void reload()}
+        onSaved={() => {
+          void reload()
+          onChanged?.()
+        }}
         interview={editing}
         applications={applications}
         companies={companies}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Briefcase, CalendarClock, Plus, Send, Sparkles, UserPlus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -39,7 +40,17 @@ import {
 import { ApplicationFormDialog } from '@/features/applications/ApplicationFormDialog'
 import { OutreachFormDialog } from '@/features/outreach/OutreachFormDialog'
 import { ContactFormDialog } from '@/features/contacts/ContactFormDialog'
+import { ContactsPanel } from '@/features/contacts/ContactsPanel'
+import { InterviewsPanel } from '@/features/interviews/InterviewsPanel'
 import { FollowUpFormDialog } from '@/features/followUps/FollowUpFormDialog'
+
+type DashboardTab = 'overview' | 'interviews' | 'contacts'
+
+const DASHBOARD_TABS: { value: DashboardTab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'interviews', label: 'Interviews' },
+  { value: 'contacts', label: 'Contacts' },
+]
 
 interface DashboardData {
   applications: Application[]
@@ -76,6 +87,12 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [heatmapCategory, setHeatmapCategory] = useState<HeatmapCategory>('applications')
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const [tab, setTab] = useState<DashboardTab>(() =>
+    tabParam === 'interviews' || tabParam === 'contacts' ? tabParam : 'overview',
+  )
 
   const [applicationFormOpen, setApplicationFormOpen] = useState(false)
   const [outreachFormOpen, setOutreachFormOpen] = useState(false)
@@ -117,6 +134,7 @@ export function DashboardPage() {
         statusEvents,
       })
       setLoadError(null)
+      setRefreshKey((key) => key + 1)
     } catch {
       setLoadError('Could not load your workspace from browser storage. Try again.')
     } finally {
@@ -127,6 +145,30 @@ export function DashboardPage() {
   useEffect(() => {
     void reload()
   }, [reload])
+
+  useEffect(() => {
+    if (tabParam === 'overview' || tabParam === 'interviews' || tabParam === 'contacts') {
+      setTab(tabParam)
+    } else if (tabParam === null) {
+      setTab('overview')
+    }
+  }, [tabParam])
+
+  useEffect(() => {
+    if (loading || searchParams.get('new') !== 'outreach') return
+    setOutreachFormOpen(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('new')
+    setSearchParams(next, { replace: true })
+  }, [loading, searchParams, setSearchParams])
+
+  function selectTab(next: DashboardTab) {
+    setTab(next)
+    const nextParams = new URLSearchParams(searchParams)
+    if (next === 'overview') nextParams.delete('tab')
+    else nextParams.set('tab', next)
+    setSearchParams(nextParams, { replace: true })
+  }
 
   const today = todayLocalDate()
   const now = new Date().toISOString()
@@ -197,8 +239,51 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Dashboard" description="Your job search at a glance." />
+      <PageHeader
+        title="Dashboard"
+        description="Your job search at a glance: overview, interviews, and contacts."
+        actions={
+          <Link
+            to="/applications"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-surface px-3.5 text-sm font-medium text-text transition-colors hover:bg-surface-hover"
+          >
+            View applications
+          </Link>
+        }
+      />
 
+      <div
+        role="tablist"
+        aria-label="Dashboard sections"
+        className="flex w-fit rounded-md border border-border bg-surface p-0.5"
+      >
+        {DASHBOARD_TABS.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            id={`dashboard-tab-${item.value}`}
+            aria-selected={tab === item.value}
+            aria-controls={`dashboard-panel-${item.value}`}
+            onClick={() => selectTab(item.value)}
+            className={
+              tab === item.value
+                ? 'inline-flex h-8 items-center gap-1.5 rounded bg-accent-soft px-3 text-xs font-medium text-accent'
+                : 'inline-flex h-8 items-center gap-1.5 rounded px-3 text-xs font-medium text-text-muted hover:text-text'
+            }
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' ? (
+        <div
+          role="tabpanel"
+          id="dashboard-panel-overview"
+          aria-labelledby="dashboard-tab-overview"
+          className="flex flex-col gap-6"
+        >
       <div className="flex flex-wrap items-center gap-2" aria-label="Quick actions">
         <Button variant="primary" onClick={() => setApplicationFormOpen(true)}>
           <Plus size={16} aria-hidden="true" />
@@ -370,6 +455,26 @@ export function DashboardPage() {
             </div>
           </div>
         </>
+      )}
+        </div>
+      ) : tab === 'interviews' ? (
+        <div
+          role="tabpanel"
+          id="dashboard-panel-interviews"
+          aria-labelledby="dashboard-tab-interviews"
+          className="flex flex-col gap-4"
+        >
+          <InterviewsPanel refreshKey={refreshKey} onChanged={() => void reload()} />
+        </div>
+      ) : (
+        <div
+          role="tabpanel"
+          id="dashboard-panel-contacts"
+          aria-labelledby="dashboard-tab-contacts"
+          className="flex flex-col gap-4"
+        >
+          <ContactsPanel refreshKey={refreshKey} onChanged={() => void reload()} />
+        </div>
       )}
 
       <ApplicationFormDialog

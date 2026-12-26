@@ -249,7 +249,7 @@ export function OutreachFormDialog({
           <Field
             label="Contact person"
             htmlFor={`${formId}-contact`}
-            hint={contacts.length === 0 ? 'Add contacts from the Contacts page.' : undefined}
+            hint={contacts.length === 0 ? 'Add contacts from the Contacts tab on the Dashboard.' : undefined}
           >
             <Select
               id={`${formId}-contact`}
