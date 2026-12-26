@@ -50,7 +50,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       }}
       className={cn(
         'motion-dialog m-auto w-[calc(100%-2rem)] rounded-lg border border-border bg-surface p-0 text-text shadow-xl',
-        'backdrop:bg-[#212529]/50',
+        'backdrop:bg-black/60',
         sizeClasses[size],
       )}
     >

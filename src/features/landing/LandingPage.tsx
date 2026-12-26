@@ -67,32 +67,32 @@ const LANDING_LIGHT = {
 } as CSSProperties
 
 const LANDING_DARK = {
-  '--l-bg': '#212529',
+  '--l-bg': '#000000',
   '--l-text': '#f8f9fa',
   '--l-muted': '#ced4da',
-  '--l-surface': '#343a40',
-  '--l-surface-hover': '#495057',
-  '--l-border': '#495057',
-  '--l-border-strong': '#6c757d',
+  '--l-surface': '#000000',
+  '--l-surface-hover': '#1a1a1a',
+  '--l-border': '#2a2a2a',
+  '--l-border-strong': '#484848',
   '--l-accent': '#f8f9fa',
   '--l-accent-hover': '#e9ecef',
-  '--l-accent-fg': '#212529',
+  '--l-accent-fg': '#000000',
   '--l-accent-from': '#ffffff',
   '--l-accent-to': '#e9ecef',
-  '--l-sweep': 'rgba(33, 37, 41, 0.16)',
+  '--l-sweep': 'rgba(0, 0, 0, 0.16)',
   '--l-btn-shadow':
     'inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 1px rgba(248,249,250,.9), 0 16px 40px -12px rgba(0,0,0,.55)',
-  '--l-orb-1': '#212529',
-  '--l-orb-2': '#343a40',
-  '--l-orb-3': '#495057',
-  '--l-orb-4': '#343a40',
-  '--l-fade': 'rgba(33, 37, 41, 1)',
-  '--l-fade-mid': 'rgba(33, 37, 41, 0.75)',
+  '--l-orb-1': '#000000',
+  '--l-orb-2': '#0f0f0f',
+  '--l-orb-3': '#1a1a1a',
+  '--l-orb-4': '#080808',
+  '--l-fade': 'rgba(0, 0, 0, 1)',
+  '--l-fade-mid': 'rgba(0, 0, 0, 0.75)',
   '--l-underline-1': '#adb5bd',
   '--l-underline-2': '#f8f9fa',
   '--l-underline-3': '#ced4da',
-  '--l-offer-soft': '#3a3428',
-  '--l-offer-border': '#6b5b39',
+  '--l-offer-soft': '#17130b',
+  '--l-offer-border': '#5c4a24',
   '--l-offer-ink': '#e7c878',
 } as CSSProperties
 
@@ -109,9 +109,28 @@ interface Person {
 
 export function LandingPage() {
   const crowdRef = useRef<HTMLDivElement>(null)
+  const heroRef = useRef<HTMLDivElement>(null)
   const resolvedTheme = useThemeStore((state) => state.resolved)
   const isDark = resolvedTheme === 'dark'
   const [reducedMotion, setReducedMotion] = useState(false)
+  const [showSectionNavbar, setShowSectionNavbar] = useState(false)
+
+  useEffect(() => {
+    const updateNavbar = () => {
+      const hero = heroRef.current
+      if (!hero) return
+      setShowSectionNavbar(hero.getBoundingClientRect().bottom <= 1)
+    }
+
+    updateNavbar()
+    window.addEventListener('scroll', updateNavbar, { passive: true })
+    window.addEventListener('resize', updateNavbar)
+
+    return () => {
+      window.removeEventListener('scroll', updateNavbar)
+      window.removeEventListener('resize', updateNavbar)
+    }
+  }, [])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -247,9 +266,9 @@ export function LandingPage() {
   return (
     <div
       style={landingStyle}
-      className="relative isolate w-full overflow-hidden font-sans antialiased"
+      className="relative isolate w-full font-sans antialiased"
     >
-      <div className="relative min-h-screen w-full overflow-hidden">
+      <div ref={heroRef} className="relative min-h-screen w-full overflow-hidden">
         <div
           className="pointer-events-none absolute left-1/2 top-[-260px] -ml-[450px] h-[760px] w-[900px] animate-orb-spin rounded-full opacity-80 blur-[150px]"
           style={{
@@ -258,7 +277,9 @@ export function LandingPage() {
           }}
         />
 
-        <SiteNavbar headerClassName="absolute left-0 right-0 top-2 z-20 h-20" />
+        {!showSectionNavbar ? (
+          <SiteNavbar headerClassName="absolute left-0 right-0 top-2 z-20 h-20" />
+        ) : null}
 
         <main className="relative z-[5] flex min-h-screen flex-col items-center justify-center px-5 pb-24 pt-[132px] text-center">
           <h1 className="animate-rise text-[clamp(48px,6.4vw,82px)] font-bold leading-[0.98] tracking-[-3.6px] text-[var(--l-text)]">
@@ -331,6 +352,10 @@ export function LandingPage() {
       </div>
 
       <SearchCounterSection themeStyle={themeStyle} isDark={isDark} />
+
+      {showSectionNavbar ? (
+        <SiteNavbar headerClassName="fixed left-0 right-0 top-0 z-30 h-20" />
+      ) : null}
     </div>
   )
 }

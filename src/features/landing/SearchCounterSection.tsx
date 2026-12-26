@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowUpRight, Minus, Plus, Sparkles } from 'lucide-react'
+import { BlotsAvatar } from '@winkfold/avatars/blots'
+import { Minus, PartyPopper, Plus } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { OfferCelebration } from '@/features/landing/OfferCelebration'
 import {
@@ -16,19 +17,19 @@ type OutcomeKey = 'replied' | 'interviews' | 'rejected' | 'offers'
 interface CounterDefinition<K extends keyof SearchCounts> {
   key: K
   label: string
-  caption: string
+  avatar: string
 }
 
 const VOLUME_COUNTERS: CounterDefinition<VolumeKey>[] = [
   {
     key: 'applied',
     label: 'Jobs applied',
-    caption: 'Roles you have sent an application to.',
+    avatar: 'blots/snooze',
   },
   {
     key: 'outreach',
     label: 'Cold DMs & emails',
-    caption: 'Messages sent without a warm introduction.',
+    avatar: 'blots/sly',
   },
 ]
 
@@ -36,22 +37,22 @@ const OUTCOME_COUNTERS: CounterDefinition<OutcomeKey>[] = [
   {
     key: 'replied',
     label: 'People replied',
-    caption: 'Anyone who wrote back.',
+    avatar: 'blots/wink',
   },
   {
     key: 'interviews',
     label: 'Interviews',
-    caption: 'Interviews you have given.',
+    avatar: 'blots/yippee',
   },
   {
     key: 'rejected',
     label: 'Rejected',
-    caption: 'Rejections you have received.',
+    avatar: 'blots/hmph',
   },
   {
     key: 'offers',
     label: 'Offers',
-    caption: 'Offers you have received.',
+    avatar: 'blots/swoon',
   },
 ]
 
@@ -143,34 +144,33 @@ function StepButton({ label, onClick, disabled = false, size = 'lg', children }:
 }
 
 interface VolumeCounterProps {
-  index: string
   label: string
-  caption: string
+  avatar: string
   value: number
   onChange: (value: number) => void
 }
 
-function VolumeCounter({ index, label, caption, value, onChange }: VolumeCounterProps) {
+function VolumeCounter({ label, avatar, value, onChange }: VolumeCounterProps) {
   const [step, setStep] = useState<number>(1)
 
   const decrease = () => onChange(clampSearchCount(value - step))
   const increase = () => onChange(clampSearchCount(value + step))
 
   return (
-    <div className="flex min-w-0 flex-col bg-[var(--l-surface)] p-5 sm:p-7 lg:p-8">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--l-text)]">
-            {label}
-          </h3>
-          <p className="mt-1 text-[12px] text-[var(--l-muted)]">{caption}</p>
-        </div>
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--l-muted)]">
-          {index}
-        </span>
+    <div className="flex min-w-0 flex-col justify-center bg-[var(--l-surface)] p-5 sm:p-7 lg:p-8">
+      <div className="relative flex min-h-12 items-center justify-center">
+        <BlotsAvatar
+          avatar={avatar}
+          size={48}
+          interactive
+          className="absolute left-0 top-1/2 -translate-y-1/2"
+        />
+        <h3 className="px-14 text-center text-[17px] font-semibold tracking-[-0.02em] text-[var(--l-text)] sm:text-[18px]">
+          {label}
+        </h3>
       </div>
 
-      <div className="mt-8 flex items-center gap-2.5 sm:gap-4">
+      <div className="mt-7 flex items-center gap-2.5 sm:gap-4">
         <StepButton
           label={`Decrease ${label} by ${step}`}
           onClick={decrease}
@@ -225,7 +225,7 @@ function VolumeCounter({ index, label, caption, value, onChange }: VolumeCounter
 
 interface OutcomeCounterProps {
   label: string
-  caption: string
+  avatar: string
   value: number
   onChange: (value: number) => void
   onOffer?: (next: number) => void
@@ -234,7 +234,7 @@ interface OutcomeCounterProps {
 
 function OutcomeCounter({
   label,
-  caption,
+  avatar,
   value,
   onChange,
   onOffer,
@@ -251,26 +251,31 @@ function OutcomeCounter({
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-col p-5 sm:p-6',
+        'flex min-w-0 flex-col justify-center p-5 sm:p-6',
         isOffer ? 'bg-[var(--l-offer-soft)]' : 'bg-[var(--l-surface)]',
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[12px] font-semibold tracking-[-0.005em] text-[var(--l-text)]">
+      <div className="relative flex min-h-12 items-center justify-center">
+        <BlotsAvatar
+          avatar={avatar}
+          size={48}
+          interactive
+          className="absolute left-0 top-1/2 -translate-y-1/2"
+        />
+        <h3 className="px-12 text-center text-[15px] font-semibold tracking-[-0.015em] text-[var(--l-text)]">
           {label}
         </h3>
         {isOffer ? (
-          <Sparkles
-            size={14}
+          <PartyPopper
+            size={16}
             strokeWidth={1.8}
-            className="text-[var(--l-offer-ink)]"
+            className="absolute right-0 top-1/2 -translate-y-1/2 text-[var(--l-offer-ink)]"
             aria-hidden="true"
           />
         ) : null}
       </div>
-      <p className="mt-1 min-h-[18px] text-[12px] text-[var(--l-muted)]">{caption}</p>
 
-      <div className="mt-6 flex items-center gap-2">
+      <div className="mt-7 flex items-center gap-2">
         <StepButton
           size="sm"
           label={`Decrease ${label} by 1`}
@@ -294,17 +299,6 @@ function OutcomeCounter({
         </StepButton>
       </div>
 
-      {isOffer ? (
-        <button
-          type="button"
-          disabled={value >= MAX_SEARCH_COUNT}
-          onClick={() => onOffer?.(clampSearchCount(value + 1))}
-          className="mt-5 inline-flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-[var(--l-offer-border)] bg-[var(--l-text)] px-3.5 text-[12px] font-semibold text-[var(--l-bg)] transition-colors hover:bg-[var(--l-accent-hover)] disabled:pointer-events-none disabled:opacity-40"
-        >
-          <span>I got an offer</span>
-          <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
-        </button>
-      ) : null}
     </div>
   )
 }
@@ -338,9 +332,9 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
     <>
       <section
         aria-labelledby="search-tally-title"
-        className="relative z-10 border-t border-[var(--l-border)] bg-[var(--l-bg)] px-5 py-20 text-left sm:px-8 sm:py-28"
+        className="relative z-10 flex min-h-screen flex-col bg-[var(--l-bg)] px-5 pb-4 pt-20 text-left sm:px-8 sm:pb-5 sm:pt-24"
       >
-        <div className="mx-auto max-w-[1120px]">
+        <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col">
           <h2
             id="search-tally-title"
             className="max-w-[680px] text-[clamp(34px,4.6vw,58px)] font-bold leading-[1.03] tracking-[-0.045em] text-[var(--l-text)]"
@@ -350,63 +344,45 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
             Counted.
           </h2>
 
-          <div className="mt-10 overflow-hidden rounded-2xl border border-[var(--l-border)] bg-[var(--l-surface)] shadow-[0_24px_60px_-42px_rgba(0,0,0,0.55)]">
-            <div className="flex flex-col gap-2 border-b border-[var(--l-border)] bg-[var(--l-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-              <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--l-muted)]">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[var(--l-border-strong)]"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--l-text)]" />
-                </span>
-                Running tally
+          <div className="mt-8 flex flex-1 flex-col sm:mt-10">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--l-border)] bg-[var(--l-surface)] shadow-[0_24px_60px_-42px_rgba(0,0,0,0.55)]">
+              <div className="flex flex-col gap-1.5 border-b border-[var(--l-border)] bg-[var(--l-surface)] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7">
+                <p className="text-[11px] text-[var(--l-muted)]">
+                  Counts are saved in this browser only.
+                </p>
+                <p className="text-[11px] text-[var(--l-muted)]">
+                  Auto-saved in this browser · Click a number to edit
+                </p>
               </div>
-              <p className="text-[11px] text-[var(--l-muted)]">
-                Auto-saved in this browser · Click a number to edit
-              </p>
-            </div>
 
-            <div className="grid gap-px bg-[var(--l-border)] sm:grid-cols-2">
-              {VOLUME_COUNTERS.map((counter, index) => (
-                <VolumeCounter
-                  key={counter.key}
-                  index={String(index + 1).padStart(2, '0')}
-                  label={counter.label}
-                  caption={counter.caption}
-                  value={counts[counter.key]}
-                  onChange={(value) => updateCount(counter.key, value)}
-                />
-              ))}
-            </div>
+              <div className="grid flex-1 gap-px bg-[var(--l-border)] sm:grid-cols-2">
+                {VOLUME_COUNTERS.map((counter) => (
+                  <VolumeCounter
+                    key={counter.key}
+                    label={counter.label}
+                    avatar={counter.avatar}
+                    value={counts[counter.key]}
+                    onChange={(value) => updateCount(counter.key, value)}
+                  />
+                ))}
+              </div>
 
-            <div className="flex items-center justify-between gap-4 border-y border-[var(--l-border)] bg-[var(--l-surface)] px-5 py-3.5 sm:px-7">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--l-muted)]">
-                What came back
-              </p>
-              <p className="hidden text-[11px] text-[var(--l-muted)] sm:block">
-                Replies, interviews, rejections, offers.
-              </p>
-            </div>
-
-            <div className="grid gap-px bg-[var(--l-border)] sm:grid-cols-2 lg:grid-cols-4">
-              {OUTCOME_COUNTERS.map((counter) => (
-                <OutcomeCounter
-                  key={counter.key}
-                  label={counter.label}
-                  caption={counter.caption}
-                  value={counts[counter.key]}
-                  onChange={(value) => updateCount(counter.key, value)}
-                  onOffer={counter.key === 'offers' ? logOffer : undefined}
-                  isOffer={counter.key === 'offers'}
-                />
-              ))}
+              <div className="grid flex-1 gap-px border-t border-[var(--l-border)] bg-[var(--l-border)] sm:grid-cols-2 xl:grid-cols-4">
+                {OUTCOME_COUNTERS.map((counter) => (
+                  <OutcomeCounter
+                    key={counter.key}
+                    label={counter.label}
+                    avatar={counter.avatar}
+                    value={counts[counter.key]}
+                    onChange={(value) => updateCount(counter.key, value)}
+                    onOffer={counter.key === 'offers' ? logOffer : undefined}
+                    isOffer={counter.key === 'offers'}
+                  />
+                ))}
+              </div>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--l-muted)]">
-            <p>Counts are saved in this browser only.</p>
-            <p className="font-mono uppercase tracking-[0.14em]">Mirai · private by default</p>
-          </div>
         </div>
       </section>
 

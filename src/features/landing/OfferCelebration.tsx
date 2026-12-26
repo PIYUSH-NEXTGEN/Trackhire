@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { Sparkles, X } from 'lucide-react'
+import { PartyPopper, X } from 'lucide-react'
 
 interface ConfettiPiece {
   x: number
@@ -266,7 +266,7 @@ export function OfferCelebration({
         </button>
 
         <div className="animate-offer-seal mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[var(--l-offer-border)] bg-[var(--l-offer-soft)] text-[var(--l-offer-ink)]">
-          <Sparkles size={26} strokeWidth={1.7} aria-hidden="true" />
+          <PartyPopper size={27} strokeWidth={1.7} aria-hidden="true" />
         </div>
 
         <p className="mt-6 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--l-muted)]">
@@ -284,7 +284,7 @@ export function OfferCelebration({
           id="offer-celebration-description"
           className="mx-auto mt-3 max-w-[320px] text-[14px] leading-[1.65] text-[var(--l-muted)]"
         >
-          Congratulations — all those applications, messages, and follow-ups led to a yes. Take a
+          Congratulations. All those applications, messages, and follow-ups led to a yes. Take a
           moment to enjoy this one.
         </p>
 
