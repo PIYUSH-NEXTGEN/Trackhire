@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Download, FileSpreadsheet, Info, ShieldCheck, Upload } from 'lucide-react'
-import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Field } from '@/components/ui/Field'
@@ -49,7 +48,6 @@ const TABLE_LABELS: { key: BackupDataKey; label: string }[] = [
   { key: 'interviews', label: 'Interviews' },
   { key: 'followUps', label: 'Follow-ups' },
   { key: 'resumeVersions', label: 'Resume versions' },
-  { key: 'goals', label: 'Goals' },
   { key: 'activityEvents', label: 'Activity events' },
   { key: 'preferences', label: 'Preferences' },
 ]
@@ -117,7 +115,20 @@ function Section({
   )
 }
 
-export function BackupRestorePage() {
+function BackupIntro() {
+  return (
+    <div className="max-w-2xl">
+      <h2 id="backup-heading" className="text-sm font-semibold text-text">
+        Backup &amp; Restore
+      </h2>
+      <p className="mt-1 text-sm text-text-muted">
+        Export a JSON backup, restore it, or export CSV files. All files are made in this browser.
+      </p>
+    </div>
+  )
+}
+
+export function BackupRestorePanel() {
   const [data, setData] = useState<BackupData | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -311,19 +322,27 @@ export function BackupRestorePage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-6">
-        <PageHeader title="Backup & Restore" description="Export a JSON backup, restore it, or export CSV files." />
+      <section
+        id="backup"
+        aria-labelledby="backup-heading"
+        className="flex scroll-mt-20 flex-col gap-6"
+      >
+        <BackupIntro />
         <p role="status" className="py-10 text-center text-sm text-text-muted">
           Loading backup tools…
         </p>
-      </div>
+      </section>
     )
   }
 
   if (loadError || !data) {
     return (
-      <div className="flex flex-col gap-6">
-        <PageHeader title="Backup & Restore" description="Export a JSON backup, restore it, or export CSV files." />
+      <section
+        id="backup"
+        aria-labelledby="backup-heading"
+        className="flex scroll-mt-20 flex-col gap-6"
+      >
+        <BackupIntro />
         <EmptyState
           title="Could not load backup tools"
           description={loadError ?? 'Try again.'}
@@ -339,7 +358,7 @@ export function BackupRestorePage() {
             </Button>
           }
         />
-      </div>
+      </section>
     )
   }
 
@@ -352,11 +371,12 @@ export function BackupRestorePage() {
       : ''
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Backup & Restore"
-        description="Export a JSON backup, restore it, or export CSV files. All files are made in this browser."
-      />
+    <section
+      id="backup"
+      aria-labelledby="backup-heading"
+      className="flex scroll-mt-20 flex-col gap-6"
+    >
+      <BackupIntro />
 
       <section aria-label="Backup status" className="rounded-lg border border-border bg-surface p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -620,6 +640,6 @@ export function BackupRestorePage() {
         </p>
         <p>It cannot be undone. Export a backup of your current data first if you need it.</p>
       </ConfirmDialog>
-    </div>
+    </section>
   )
 }

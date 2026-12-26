@@ -6,9 +6,9 @@ import { BACKUP_REMINDER_DAYS } from '@/services/backup/backupReminder'
 
 /**
  * Subtle banner shown when no backup export was recorded for a while.
- * Hidden on the Backup & Restore page itself and after the user dismisses it
- * for this browser session. The reminder is a prompt, not a claim that local
- * storage is safe.
+ * Hidden on Settings, where the backup tools live, and after the user
+ * dismisses it for this browser session. The reminder is a prompt, not a
+ * claim that local storage is safe.
  */
 export function BackupReminder() {
   const location = useLocation()
@@ -21,7 +21,7 @@ export function BackupReminder() {
     void refresh()
   }, [refresh])
 
-  if (!status?.due || dismissed || location.pathname === '/backup') return null
+  if (!status?.due || dismissed || location.pathname === '/settings') return null
 
   const message =
     status.reason === 'old'
@@ -38,7 +38,7 @@ export function BackupReminder() {
         <DatabaseBackup size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
         <p className="min-w-0 flex-1">
           {message}{' '}
-          <Link to="/backup" className="font-medium underline underline-offset-2">
+          <Link to="/settings#backup" className="font-medium underline underline-offset-2">
             Back up now
           </Link>
         </p>

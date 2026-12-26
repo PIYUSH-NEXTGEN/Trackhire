@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { BackupRestorePanel } from '@/features/backup/BackupRestorePanel'
+import { ResumeVersionsSection } from '@/features/settings/ResumeVersionsSection'
 import { useThemeStore } from '@/stores/themeStore'
 import { THEMES, type ThemePreference } from '@/types/domain'
 import { cn } from '@/lib/cn'
@@ -12,10 +15,19 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }
 ]
 
 export function SettingsPage() {
+  const location = useLocation()
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!location.hash) return
+    const target = document.getElementById(location.hash.slice(1))
+    if (!target) return
+    const frame = requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }))
+    return () => cancelAnimationFrame(frame)
+  }, [location.hash])
 
   async function handleThemeChange(next: ThemePreference) {
     if (next === theme || saving) return
@@ -32,7 +44,10 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title="Settings" description="Appearance and local data preferences." />
+      <PageHeader
+        title="Settings"
+        description="Appearance, resume versions, local data, backup, and restore preferences."
+      />
 
       <section aria-labelledby="appearance-heading" className="max-w-xl">
         <h2 id="appearance-heading" className="text-sm font-semibold text-text">
@@ -80,6 +95,8 @@ export function SettingsPage() {
         </p>
       </section>
 
+      <ResumeVersionsSection />
+
       <section aria-labelledby="storage-heading" className="max-w-xl">
         <h2 id="storage-heading" className="text-sm font-semibold text-text">
           Local data
@@ -97,6 +114,8 @@ export function SettingsPage() {
           <li>Export backups regularly to keep a safe copy of your data.</li>
         </ul>
       </section>
+
+      <BackupRestorePanel />
     </div>
   )
 }
