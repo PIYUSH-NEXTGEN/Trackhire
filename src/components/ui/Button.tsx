@@ -10,7 +10,7 @@ const variantClasses: Record<Variant, string> = {
   secondary:
     'bg-surface text-text border-border hover:bg-surface-hover',
   ghost: 'bg-transparent text-text-muted hover:text-text hover:bg-surface-hover border-transparent',
-  danger: 'bg-danger text-white border-transparent hover:opacity-90',
+  danger: 'bg-danger text-danger-text border-transparent hover:opacity-90',
 }
 
 const sizeClasses: Record<Size, string> = {

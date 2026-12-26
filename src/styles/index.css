@@ -1,28 +1,37 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/caveat-latin-700.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light;
 
-  --m-bg: #f7f7f8;
-  --m-surface: #ffffff;
-  --m-surface-muted: #f1f1f3;
-  --m-surface-hover: #ececef;
-  --m-border: #e2e2e6;
-  --m-border-strong: #cfcfd6;
-  --m-text: #18181b;
-  --m-text-muted: #62626d;
-  --m-text-subtle: #8b8b96;
-  --m-accent: #5450d6;
-  --m-accent-hover: #4844c0;
-  --m-accent-soft: #ecebfb;
-  --m-accent-text: #ffffff;
-  --m-danger: #c93a3a;
-  --m-danger-soft: #fbeaea;
-  --m-success: #1f8a5b;
-  --m-success-soft: #e6f5ee;
-  --m-warning: #a36a12;
-  --m-warning-soft: #fbf1e0;
-  --m-ring: #5450d6;
+  --m-bg: #e9ecef;
+  --m-surface: #f8f9fa;
+  --m-surface-muted: #e9ecef;
+  --m-surface-hover: #e9ecef;
+  --m-border: #dee2e6;
+  --m-border-strong: #ced4da;
+  --m-text: #212529;
+  --m-text-muted: #495057;
+  --m-text-subtle: #6c757d;
+  --m-accent: #212529;
+  --m-accent-hover: #343a40;
+  --m-accent-soft: #dee2e6;
+  --m-accent-text: #f8f9fa;
+  --m-danger: #212529;
+  --m-danger-soft: #adb5bd;
+  --m-danger-text: #f8f9fa;
+  --m-success: #343a40;
+  --m-success-soft: #dee2e6;
+  --m-warning: #495057;
+  --m-warning-soft: #ced4da;
+  --m-ring: #495057;
 
   --m-radius-sm: 6px;
   --m-radius-md: 8px;
@@ -36,26 +45,27 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --m-bg: #0c0c0f;
-  --m-surface: #141418;
-  --m-surface-muted: #1b1b21;
-  --m-surface-hover: #22222a;
-  --m-border: #26262e;
-  --m-border-strong: #35353f;
-  --m-text: #ededf2;
-  --m-text-muted: #a0a0ad;
-  --m-text-subtle: #71717f;
-  --m-accent: #7b78f2;
-  --m-accent-hover: #8f8cf5;
-  --m-accent-soft: #211f40;
-  --m-accent-text: #0c0c0f;
-  --m-danger: #f07171;
-  --m-danger-soft: #331a1a;
-  --m-success: #4cc38a;
-  --m-success-soft: #14291f;
-  --m-warning: #e0a84a;
-  --m-warning-soft: #2c2212;
-  --m-ring: #7b78f2;
+  --m-bg: #212529;
+  --m-surface: #343a40;
+  --m-surface-muted: #212529;
+  --m-surface-hover: #495057;
+  --m-border: #495057;
+  --m-border-strong: #6c757d;
+  --m-text: #f8f9fa;
+  --m-text-muted: #ced4da;
+  --m-text-subtle: #adb5bd;
+  --m-accent: #f8f9fa;
+  --m-accent-hover: #e9ecef;
+  --m-accent-soft: #495057;
+  --m-accent-text: #212529;
+  --m-danger: #f8f9fa;
+  --m-danger-soft: #212529;
+  --m-danger-text: #212529;
+  --m-success: #e9ecef;
+  --m-success-soft: #495057;
+  --m-warning: #ced4da;
+  --m-warning-soft: #495057;
+  --m-ring: #ced4da;
 }
 
 @theme inline {
@@ -74,6 +84,7 @@
   --color-accent-text: var(--m-accent-text);
   --color-danger: var(--m-danger);
   --color-danger-soft: var(--m-danger-soft);
+  --color-danger-text: var(--m-danger-text);
   --color-success: var(--m-success);
   --color-success-soft: var(--m-success-soft);
   --color-warning: var(--m-warning);
@@ -139,6 +150,59 @@
 
   dialog.motion-dialog[open]::backdrop {
     animation: m-fade-in 140ms ease-out both;
+  }
+
+  .animate-orb-spin {
+    animation: m-orb-spin 20s linear infinite;
+  }
+
+  .animate-rise {
+    animation: m-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-underline-draw {
+    animation: m-underline-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-button-sweep {
+    animation: m-button-sweep 3.6s ease-in-out infinite;
+  }
+
+}
+
+@keyframes m-orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes m-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes m-underline-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes m-button-sweep {
+  0% {
+    left: -60%;
+  }
+  55%,
+  100% {
+    left: 130%;
   }
 }
 
