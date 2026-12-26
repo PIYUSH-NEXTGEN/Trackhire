@@ -9,7 +9,6 @@ import {
   validateInterviewForm,
 } from '@/features/interviews/interviewForm'
 import type { Interview } from '@/types/domain'
-import { validateGoalForm, goalFormToInput, emptyGoalFormValues } from '@/features/goals/goalForm'
 
 describe('interview form', () => {
   it('requires an application, round, and valid date/time', () => {
@@ -83,32 +82,5 @@ describe('interview form', () => {
     const checklist = defaultInterviewChecklist()
     expect(checklist).toHaveLength(5)
     expect(checklist.every((item) => item.done === false)).toBe(true)
-  })
-})
-
-describe('goal form', () => {
-  it('rejects invalid targets', () => {
-    for (const target of ['0', '-2', '2.5', 'abc', '10001', '']) {
-      const result = validateGoalForm({ ...emptyGoalFormValues(), target })
-      expect(result.ok).toBe(false)
-    }
-  })
-
-  it('converts a valid goal form to repository input', () => {
-    const values = {
-      ...emptyGoalFormValues(),
-      activityType: 'linkedin_dm' as const,
-      target: '10',
-      period: 'weekly' as const,
-      enabled: false,
-    }
-    const result = validateGoalForm(values)
-    expect(result.ok).toBe(true)
-    expect(goalFormToInput(values)).toEqual({
-      activityType: 'linkedin_dm',
-      target: 10,
-      period: 'weekly',
-      enabled: false,
-    })
   })
 })

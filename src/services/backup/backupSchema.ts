@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { SCHEMA_VERSION } from '@/db/database'
 import { isDateOnly } from '@/lib/dates'
 import {
   ACTIVITY_ENTITY_TYPES,
@@ -15,7 +14,6 @@ import {
   type Company,
   type Contact,
   type FollowUp,
-  type Goal,
   type Interview,
   type Outreach,
   type Preference,
@@ -29,7 +27,7 @@ import {
  */
 export const BACKUP_FORMAT = 'mirai-backup'
 export const BACKUP_FORMAT_VERSION = 1
-export const BACKUP_SCHEMA_VERSION = SCHEMA_VERSION
+export const BACKUP_SCHEMA_VERSION = 1
 export const APP_VERSION = '0.1.0'
 /** Maximum size of a backup file that Mirai will read. */
 export const MAX_BACKUP_FILE_BYTES = 25 * 1024 * 1024
@@ -42,7 +40,6 @@ export const BACKUP_DATA_KEYS = [
   'interviews',
   'followUps',
   'resumeVersions',
-  'goals',
   'activityEvents',
   'preferences',
 ] as const
@@ -56,7 +53,6 @@ export interface BackupData {
   interviews: Interview[]
   followUps: FollowUp[]
   resumeVersions: ResumeVersion[]
-  goals: Goal[]
   activityEvents: ActivityEvent[]
   preferences: Preference[]
 }
@@ -225,18 +221,6 @@ const resumeVersionSchema = z
   })
   .strict()
 
-const goalSchema = z
-  .object({
-    id,
-    activityType: z.enum(['application', 'cold_email', 'linkedin_dm', 'outreach']),
-    target: z.number().int().min(1).max(10000),
-    period: z.enum(['daily', 'weekly']),
-    enabled: z.boolean(),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  })
-  .strict()
-
 const activityEventSchema = z
   .object({
     id,
@@ -285,7 +269,6 @@ export const backupDataSchema = z
     interviews: z.array(interviewSchema),
     followUps: z.array(followUpSchema),
     resumeVersions: z.array(resumeVersionSchema),
-    goals: z.array(goalSchema),
     activityEvents: z.array(activityEventSchema),
     preferences: z.array(preferenceSchema),
   })
@@ -516,7 +499,16 @@ export function parseBackupText(
     )
   }
 
-  const result = backupFileSchema.safeParse(parsed)
+  let sanitized = parsed
+  if (typeof header.data === 'object' && header.data !== null && !Array.isArray(header.data)) {
+    const data = { ...(header.data as Record<string, unknown>) }
+    if ('goals' in data) {
+      delete data.goals
+      sanitized = { ...header, data }
+    }
+  }
+
+  const result = backupFileSchema.safeParse(sanitized)
   if (!result.success) {
     return fail(
       'INVALID_DATA',

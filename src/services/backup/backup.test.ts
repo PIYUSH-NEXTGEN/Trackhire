@@ -5,7 +5,6 @@ import { createApplicationRepository } from '@/db/repositories/applications'
 import { createCompanyRepository } from '@/db/repositories/companies'
 import { createContactRepository } from '@/db/repositories/contacts'
 import { createFollowUpRepository } from '@/db/repositories/followUps'
-import { createGoalRepository } from '@/db/repositories/goals'
 import { createInterviewRepository } from '@/db/repositories/interviews'
 import { createOutreachRepository } from '@/db/repositories/outreach'
 import { createPreferencesRepository } from '@/db/repositories/preferences'
@@ -104,8 +103,6 @@ async function seed(target: MiraiDatabase) {
     applicationId: application.id,
     outreachId: record.id,
   })
-  const goals = createGoalRepository(target)
-  await goals.create({ activityType: 'application', target: 5, period: 'daily', enabled: true })
   const preferences = createPreferencesRepository(target)
   await preferences.set('theme', 'dark')
   await preferences.set('lastBackupAt', '2026-12-20T09:00:00.000Z')
@@ -127,7 +124,6 @@ function makeBackup(data: Partial<BackupData> = {}): BackupFile {
       interviews: [],
       followUps: [],
       resumeVersions: [],
-      goals: [],
       activityEvents: [],
       preferences: [],
       ...data,
@@ -175,7 +171,6 @@ describe('backup export', () => {
     expect(backup.data.interviews).toHaveLength(1)
     expect(backup.data.followUps).toHaveLength(1)
     expect(backup.data.resumeVersions).toHaveLength(1)
-    expect(backup.data.goals).toHaveLength(1)
     expect(backup.data.activityEvents.length).toBeGreaterThan(0)
     expect(backup.data.preferences).toHaveLength(2)
 
@@ -330,6 +325,15 @@ describe('backup validation', () => {
     })
   })
 
+  it('drops the removed goals table from older backups', () => {
+    const legacy = {
+      ...makeBackup(),
+      data: { ...makeBackup().data, goals: [] },
+    }
+    const parsed = parseOk(JSON.stringify(legacy))
+    expect('goals' in parsed.data).toBe(false)
+  })
+
   it('allows activity events that point to records no longer present', () => {
     const history = makeBackup({
       activityEvents: [
@@ -370,7 +374,7 @@ describe('round-trip import', () => {
 
     const emptyPreview = await previewImport(otherDb, backup)
     expect(emptyPreview.exportedAt).toBe(backup.exportedAt)
-    const recordCount = 8 + backup.data.activityEvents.length
+    const recordCount = 7 + backup.data.activityEvents.length
     expect(emptyPreview.totalRecords).toBe(recordCount)
     expect(emptyPreview.preferenceCount).toBe(2)
     expect(emptyPreview.skippedRecords).toBe(0)
@@ -416,7 +420,7 @@ describe('merge import', () => {
     const second = await applyImport(otherDb, backup, 'merge')
     expect(second.inserted.companies).toBe(0)
     expect(second.inserted.applications).toBe(0)
-    expect(second.skipped).toBe(8 + 2 + backup.data.activityEvents.length)
+    expect(second.skipped).toBe(7 + 2 + backup.data.activityEvents.length)
     expect(await collectBackupData(otherDb)).toEqual(before)
   })
 

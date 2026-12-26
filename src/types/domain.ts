@@ -176,7 +176,6 @@ export const ACTIVITY_ENTITY_TYPES = [
   'followUp',
   'contact',
   'company',
-  'goal',
   'resumeVersion',
 ] as const
 export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[number]
@@ -195,19 +194,6 @@ export interface ResumeVersion {
   id: string
   name: string
   description?: string
-  createdAt: ISODateTime
-  updatedAt: ISODateTime
-}
-
-export type GoalPeriod = 'daily' | 'weekly'
-export type GoalActivityType = 'application' | 'cold_email' | 'linkedin_dm' | 'outreach'
-
-export interface Goal {
-  id: string
-  activityType: GoalActivityType
-  target: number
-  period: GoalPeriod
-  enabled: boolean
   createdAt: ISODateTime
   updatedAt: ISODateTime
 }

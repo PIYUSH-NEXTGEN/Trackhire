@@ -5,7 +5,6 @@ import type {
   Company,
   Contact,
   FollowUp,
-  Goal,
   Interview,
   Outreach,
   Preference,
@@ -52,7 +51,6 @@ const TABLE_LABELS: Record<BackupDataKey, string> = {
   interviews: 'interview',
   followUps: 'follow-up',
   resumeVersions: 'resume version',
-  goals: 'goal',
   activityEvents: 'activity event',
   preferences: 'preference',
 }
@@ -73,7 +71,6 @@ export async function readExistingKeys(
       db.interviews,
       db.followUps,
       db.resumeVersions,
-      db.goals,
       db.activityEvents,
       db.preferences,
     ],
@@ -86,7 +83,6 @@ export async function readExistingKeys(
         interviews,
         followUps,
         resumeVersions,
-        goals,
         activityEvents,
         preferences,
       ] = await Promise.all([
@@ -97,7 +93,6 @@ export async function readExistingKeys(
         db.interviews.toCollection().primaryKeys(),
         db.followUps.toCollection().primaryKeys(),
         db.resumeVersions.toCollection().primaryKeys(),
-        db.goals.toCollection().primaryKeys(),
         db.activityEvents.toCollection().primaryKeys(),
         db.preferences.toCollection().primaryKeys(),
       ])
@@ -109,7 +104,6 @@ export async function readExistingKeys(
         interviews: sortedKeys(interviews),
         followUps: sortedKeys(followUps),
         resumeVersions: sortedKeys(resumeVersions),
-        goals: sortedKeys(goals),
         activityEvents: sortedKeys(activityEvents),
         preferences: sortedKeys(preferences),
       }
@@ -200,7 +194,6 @@ async function replaceAll(
     db.interviews.clear(),
     db.followUps.clear(),
     db.resumeVersions.clear(),
-    db.goals.clear(),
     db.activityEvents.clear(),
     db.preferences.clear(),
   ])
@@ -212,7 +205,6 @@ async function replaceAll(
     data.interviews.length > 0 ? db.interviews.bulkAdd(data.interviews) : undefined,
     data.followUps.length > 0 ? db.followUps.bulkAdd(data.followUps) : undefined,
     data.resumeVersions.length > 0 ? db.resumeVersions.bulkAdd(data.resumeVersions) : undefined,
-    data.goals.length > 0 ? db.goals.bulkAdd(data.goals) : undefined,
     data.activityEvents.length > 0 ? db.activityEvents.bulkAdd(data.activityEvents) : undefined,
     data.preferences.length > 0 ? db.preferences.bulkAdd(data.preferences) : undefined,
   ])
@@ -269,7 +261,6 @@ async function mergeAll(db: MiraiDatabase, data: BackupData): Promise<ImportResu
     mergeTable<Interview, string>(db.interviews, data.interviews, (r) => r.id),
     mergeTable<FollowUp, string>(db.followUps, data.followUps, (r) => r.id),
     mergeTable<ResumeVersion, string>(db.resumeVersions, data.resumeVersions, (r) => r.id),
-    mergeTable<Goal, string>(db.goals, data.goals, (r) => r.id),
     mergeTable<ActivityEvent, string>(db.activityEvents, data.activityEvents, (r) => r.id),
     mergeTable<Preference, string>(db.preferences, data.preferences, (r) => r.key),
   ])
@@ -313,7 +304,6 @@ export async function applyImport(
       db.interviews,
       db.followUps,
       db.resumeVersions,
-      db.goals,
       db.activityEvents,
       db.preferences,
     ],

@@ -5,7 +5,6 @@ import type {
   Company,
   Contact,
   FollowUp,
-  Goal,
   Interview,
   Outreach,
   Preference,
@@ -13,7 +12,7 @@ import type {
 } from '@/types/domain'
 
 export const DB_NAME = 'mirai-db'
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 /**
  * IndexedDB schema. Tables are typed as Record-shaped entities keyed by `id`;
@@ -31,12 +30,11 @@ export class MiraiDatabase extends Dexie {
   followUps!: EntityTable<FollowUp, 'id'>
   activityEvents!: EntityTable<ActivityEvent, 'id'>
   resumeVersions!: EntityTable<ResumeVersion, 'id'>
-  goals!: EntityTable<Goal, 'id'>
   preferences!: EntityTable<Preference, 'key'>
 
   constructor(name: string = DB_NAME) {
     super(name)
-    this.version(SCHEMA_VERSION).stores({
+    this.version(1).stores({
       companies: 'id, name, updatedAt',
       applications: 'id, companyId, status, applicationDate, source, updatedAt',
       contacts: 'id, companyId, name',
@@ -46,6 +44,17 @@ export class MiraiDatabase extends Dexie {
       activityEvents: 'id, occurredAt, entityType, entityId, eventType',
       resumeVersions: 'id, name',
       goals: 'id, activityType, period',
+      preferences: 'key',
+    })
+    this.version(2).stores({
+      companies: 'id, name, updatedAt',
+      applications: 'id, companyId, status, applicationDate, source, updatedAt',
+      contacts: 'id, companyId, name',
+      outreach: 'id, companyId, contactId, applicationId, type, responseStatus, sentAt',
+      interviews: 'id, applicationId, scheduledAt',
+      followUps: 'id, status, dueAt, applicationId, outreachId',
+      activityEvents: 'id, occurredAt, entityType, entityId, eventType',
+      resumeVersions: 'id, name',
       preferences: 'key',
     })
   }

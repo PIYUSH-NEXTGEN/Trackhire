@@ -27,7 +27,6 @@ export async function collectBackupData(db: MiraiDatabase = defaultDb): Promise<
       db.interviews,
       db.followUps,
       db.resumeVersions,
-      db.goals,
       db.activityEvents,
       db.preferences,
     ],
@@ -40,7 +39,6 @@ export async function collectBackupData(db: MiraiDatabase = defaultDb): Promise<
         interviews,
         followUps,
         resumeVersions,
-        goals,
         activityEvents,
         preferences,
       ] = await Promise.all([
@@ -51,7 +49,6 @@ export async function collectBackupData(db: MiraiDatabase = defaultDb): Promise<
         db.interviews.toArray(),
         db.followUps.toArray(),
         db.resumeVersions.toArray(),
-        db.goals.toArray(),
         db.activityEvents.toArray(),
         db.preferences.toArray(),
       ])
@@ -63,7 +60,6 @@ export async function collectBackupData(db: MiraiDatabase = defaultDb): Promise<
         interviews: sortById(interviews),
         followUps: sortById(followUps),
         resumeVersions: sortById(resumeVersions),
-        goals: sortById(goals),
         activityEvents: sortById(activityEvents),
         preferences: [...preferences].sort((a, b) => a.key.localeCompare(b.key)),
       }
