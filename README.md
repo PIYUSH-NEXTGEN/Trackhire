@@ -1,8 +1,8 @@
-# Mirai
+# TRACKHIRE
 
 Your private, local-first job search command center.
 
-Mirai tracks job applications, cold outreach, companies, contacts, interviews, and follow-ups. It needs no account and no server. Your records stay in your browser (IndexedDB).
+Trackhire tracks job applications, cold outreach, companies, contacts, interviews, and follow-ups. It needs no account and no server. Your records stay in your browser (IndexedDB).
 
 ## Current status
 
