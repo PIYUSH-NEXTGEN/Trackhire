@@ -1,0 +1,86 @@
+import { create } from 'zustand'
+import { preferencesRepository } from '@/db/repositories/preferences'
+import { THEMES, type ThemePreference } from '@/types/domain'
+
+const STORAGE_KEY = 'mirai-theme'
+const PREFERENCE_KEY = 'theme'
+
+type ResolvedTheme = 'light' | 'dark'
+
+function systemPrefersDark(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-color-scheme: dark)').matches
+    : false
+}
+
+function resolveTheme(theme: ThemePreference): ResolvedTheme {
+  if (theme === 'system') return systemPrefersDark() ? 'dark' : 'light'
+  return theme
+}
+
+function readCachedTheme(): ThemePreference {
+  try {
+    const cached = localStorage.getItem(STORAGE_KEY)
+    return (THEMES as readonly string[]).includes(cached ?? '') ? (cached as ThemePreference) : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
+function applyTheme(theme: ThemePreference): ResolvedTheme {
+  const resolved = resolveTheme(theme)
+  document.documentElement.setAttribute('data-theme', resolved)
+  document.documentElement.style.colorScheme = resolved
+  try {
+    localStorage.setItem(STORAGE_KEY, theme)
+  } catch {
+    // Appearance cache is optional; IndexedDB remains the source of truth.
+  }
+  return resolved
+}
+
+interface ThemeState {
+  theme: ThemePreference
+  resolved: ResolvedTheme
+  hydrated: boolean
+  init: () => Promise<void>
+  setTheme: (theme: ThemePreference) => Promise<void>
+}
+
+let mediaListenerAttached = false
+
+export const useThemeStore = create<ThemeState>((set, get) => ({
+  theme: readCachedTheme(),
+  resolved: resolveTheme(readCachedTheme()),
+  hydrated: false,
+
+  init: async () => {
+    let persisted: unknown = undefined
+    try {
+      persisted = await preferencesRepository.get<unknown>(PREFERENCE_KEY, undefined)
+    } catch {
+      // The database may be unavailable; fall back to the cached appearance.
+    }
+    const theme: ThemePreference = (THEMES as readonly unknown[]).includes(persisted)
+      ? (persisted as ThemePreference)
+      : get().theme
+    const resolved = applyTheme(theme)
+    set({ theme, resolved, hydrated: true })
+
+    if (!mediaListenerAttached && typeof window !== 'undefined' && window.matchMedia) {
+      mediaListenerAttached = true
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        const current = get().theme
+        if (current === 'system') {
+          set({ resolved: applyTheme('system') })
+        }
+      })
+    }
+  },
+
+  setTheme: async (theme) => {
+    // Persist first so the UI never claims a preference that was not saved.
+    await preferencesRepository.set(PREFERENCE_KEY, theme)
+    set({ theme, resolved: applyTheme(theme) })
+  },
+}))
