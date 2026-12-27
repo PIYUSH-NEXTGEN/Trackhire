@@ -1,0 +1,376 @@
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import {
+  Briefcase,
+  Check,
+  Copy,
+  Loader2,
+  MessageCircle,
+  Trash2,
+  Upload,
+  type LucideIcon,
+} from 'lucide-react'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { cn } from '@/lib/cn'
+import { RepositoryError } from '@/db/repositories/errors'
+import { savedLinkRepository } from '@/db/repositories/savedLinks'
+import {
+  MAX_FOLLOW_UP_DAYS,
+  describeLink,
+  followUpDateFrom,
+  parseFollowUpDays,
+} from '@/lib/links'
+import { formatDateOnly } from '@/lib/format'
+import type { ISODate, SavedLink, SavedLinkKind } from '@/types/domain'
+
+interface LinkKindConfig {
+  title: string
+  description: string
+  placeholder: string
+  empty: string
+  urlLabel: string
+  icon: LucideIcon
+  iconTone: string
+}
+
+const KIND_CONFIG: Record<SavedLinkKind, LinkKindConfig> = {
+  jobPortal: {
+    title: 'Job portal links',
+    description: 'Paste a job link from any portal. It stays saved here.',
+    placeholder: 'https://linkedin.com/jobs/view/…',
+    empty: 'No job links yet. Paste one above and save it.',
+    urlLabel: 'Job portal link',
+    icon: Briefcase,
+    iconTone: 'bg-surface-muted text-text-muted',
+  },
+  coldDm: {
+    title: 'Cold DM links',
+    description: 'Save a chat link and set how many days later to follow up.',
+    placeholder: 'https://linkedin.com/in/username',
+    empty: 'No cold DM links yet. Paste a chat link above.',
+    urlLabel: 'Cold DM chat link',
+    icon: MessageCircle,
+    iconTone: 'bg-accent-soft text-accent',
+  },
+}
+
+export interface SavedLinksSectionProps {
+  kind: SavedLinkKind
+  items: SavedLink[]
+  today: ISODate
+  onChanged: () => void
+}
+
+function FollowUpBadge({ link, today }: { link: SavedLink; today: ISODate }) {
+  const date = followUpDateFrom(link.createdAt, link.followUpDays)
+  if (!date) return null
+  if (date < today) {
+    return (
+      <Badge tone="danger" className="shrink-0 px-1.5 py-0 text-[11px]">
+        Follow up overdue · {formatDateOnly(date)}
+      </Badge>
+    )
+  }
+  if (date === today) {
+    return (
+      <Badge tone="warning" className="shrink-0 px-1.5 py-0 text-[11px]">
+        Follow up today
+      </Badge>
+    )
+  }
+  return (
+    <Badge className="shrink-0 px-1.5 py-0 text-[11px]">
+      Follow up {formatDateOnly(date)}
+    </Badge>
+  )
+}
+
+const iconButtonClass =
+  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-subtle transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-50'
+
+export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksSectionProps) {
+  const config = KIND_CONFIG[kind]
+  const Icon = config.icon
+  const headingId = useId()
+  const urlInputId = useId()
+  const daysInputId = useId()
+
+  const [url, setUrl] = useState('')
+  const [days, setDays] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [errorNonce, setErrorNonce] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [removingId, setRemovingId] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current)
+    },
+    [],
+  )
+
+  function showError(message: string) {
+    setError(message)
+    setErrorNonce((value) => value + 1)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    if (url.trim() === '') {
+      showError('Paste a link first.')
+      return
+    }
+
+    let followUpDays: number | undefined
+    if (kind === 'coldDm') {
+      const parsed = parseFollowUpDays(days)
+      if (!parsed.ok) {
+        showError(`Follow-up days must be a whole number from 1 to ${MAX_FOLLOW_UP_DAYS}.`)
+        return
+      }
+      followUpDays = parsed.days
+    }
+
+    setSaving(true)
+    setError(null)
+    try {
+      await savedLinkRepository.create({ kind, url, followUpDays })
+      setUrl('')
+      setDays('')
+      onChanged()
+    } catch (caught) {
+      showError(
+        caught instanceof RepositoryError
+          ? caught.message
+          : 'Could not save the link. It was not saved. Try again.',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleCopy(link: SavedLink) {
+    try {
+      await navigator.clipboard.writeText(link.url)
+      setCopiedId(link.id)
+      if (copyTimer.current) clearTimeout(copyTimer.current)
+      copyTimer.current = setTimeout(() => setCopiedId(null), 1600)
+    } catch {
+      showError('Could not copy the link.')
+    }
+  }
+
+  async function handleRemove(link: SavedLink) {
+    if (removingId) return
+    setRemovingId(link.id)
+    setError(null)
+    try {
+      await savedLinkRepository.remove(link.id)
+      onChanged()
+    } catch (caught) {
+      showError(
+        caught instanceof RepositoryError
+          ? caught.message
+          : 'Could not remove the link. Try again.',
+      )
+    } finally {
+      setRemovingId(null)
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong/70"
+    >
+      <div className="flex items-start justify-between gap-3 px-4 pt-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border',
+              config.iconTone,
+            )}
+          >
+            <Icon size={16} strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <h2 id={headingId} className="text-sm font-semibold tracking-tight text-text">
+              {config.title}
+            </h2>
+            <p className="mt-0.5 text-xs text-text-muted">{config.description}</p>
+          </div>
+        </div>
+        <Badge
+          aria-label={`${items.length} saved ${items.length === 1 ? 'link' : 'links'}`}
+          className="shrink-0 tabular-nums"
+        >
+          {items.length}
+        </Badge>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="mt-3 px-4">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div
+            className={cn(
+              'relative min-w-0 flex-1',
+              kind === 'coldDm' && 'w-full sm:w-auto',
+            )}
+          >
+            <label htmlFor={urlInputId} className="sr-only">
+              {config.urlLabel}
+            </label>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-text-subtle"
+            >
+              <Icon size={14} strokeWidth={1.75} />
+            </span>
+            <Input
+              id={urlInputId}
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              value={url}
+              onChange={(event) => {
+                setUrl(event.target.value)
+                if (error) setError(null)
+              }}
+              placeholder={config.placeholder}
+              aria-invalid={Boolean(error)}
+              className={cn(
+                'h-10 rounded-lg bg-surface-muted/40 pl-9 text-[13px]',
+                error && `border-danger ${errorNonce ? 'animate-shake' : ''}`,
+              )}
+            />
+          </div>
+
+          {kind === 'coldDm' && (
+            <div className="relative min-w-0 flex-1 sm:w-32 sm:flex-none">
+              <label htmlFor={daysInputId} className="sr-only">
+                Follow-up days
+              </label>
+              <Input
+                id={daysInputId}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_FOLLOW_UP_DAYS}
+                step={1}
+                value={days}
+                onChange={(event) => setDays(event.target.value)}
+                placeholder="3"
+                title={`Follow up after this many days (1–${MAX_FOLLOW_UP_DAYS})`}
+                className="h-10 rounded-lg bg-surface-muted/40 pl-3 pr-10 text-[13px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] text-text-subtle"
+              >
+                days
+              </span>
+            </div>
+          )}
+
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={saving || url.trim() === ''}
+            className="h-10 shrink-0 rounded-lg px-4 transition-transform active:scale-[0.97]"
+            aria-label={saving ? 'Saving link' : `Save ${config.urlLabel.toLowerCase()}`}
+          >
+            {saving ? (
+              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload size={15} aria-hidden="true" />
+            )}
+            {saving ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
+
+        {error && (
+          <p
+            key={errorNonce}
+            role="alert"
+            className="animate-link-in mt-2 text-xs text-danger"
+          >
+            {error}
+          </p>
+        )}
+      </form>
+
+      <div className="mt-4 border-t border-border">
+        {items.length === 0 ? (
+          <div className="flex flex-col items-center gap-1 px-4 py-7 text-center">
+            <Icon size={18} strokeWidth={1.5} className="text-text-subtle" aria-hidden="true" />
+            <p className="text-xs text-text-muted">{config.empty}</p>
+          </div>
+        ) : (
+          <ul className="max-h-72 divide-y divide-border overflow-y-auto">
+            {items.map((link) => {
+              const { host, path } = describeLink(link.url)
+              const removing = removingId === link.id
+              const copied = copiedId === link.id
+              return (
+                <li
+                  key={link.id}
+                  className="animate-link-in group flex items-center gap-2 px-4 py-2.5 transition-colors hover:bg-surface-hover/60"
+                >
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-w-0 flex-1 flex-col rounded-sm py-0.5"
+                  >
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="truncate text-sm font-medium text-text decoration-text-subtle underline-offset-2 group-hover:underline">
+                        {host}
+                      </span>
+                      {kind === 'coldDm' && <FollowUpBadge link={link} today={today} />}
+                    </span>
+                    <span className="truncate text-xs text-text-subtle">{path || link.url}</span>
+                  </a>
+
+                  <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-60 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(link)}
+                      className={iconButtonClass}
+                      aria-label={copied ? 'Link copied' : `Copy ${host} link`}
+                      title={copied ? 'Copied' : 'Copy link'}
+                    >
+                      {copied ? (
+                        <Check size={14} aria-hidden="true" />
+                      ) : (
+                        <Copy size={14} aria-hidden="true" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemove(link)}
+                      disabled={removing}
+                      className={cn(iconButtonClass, 'hover:text-danger')}
+                      aria-label={`Remove ${host} link`}
+                      title="Remove link"
+                    >
+                      {removing ? (
+                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Trash2 size={14} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}

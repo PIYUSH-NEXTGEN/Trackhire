@@ -203,5 +203,19 @@ export interface Preference {
   value: unknown
 }
 
+export const SAVED_LINK_KINDS = ['jobPortal', 'coldDm'] as const
+export type SavedLinkKind = (typeof SAVED_LINK_KINDS)[number]
+
+/** A job portal link or a cold DM chat link saved from the Dashboard. */
+export interface SavedLink {
+  id: string
+  kind: SavedLinkKind
+  url: string
+  /** Cold DM links only: follow up this many days after the link was saved. */
+  followUpDays?: number
+  createdAt: ISODateTime
+  updatedAt: ISODateTime
+}
+
 export const THEMES = ['light', 'dark', 'system'] as const
 export type ThemePreference = (typeof THEMES)[number]

@@ -9,10 +9,11 @@ import type {
   Outreach,
   Preference,
   ResumeVersion,
+  SavedLink,
 } from '@/types/domain'
 
 export const DB_NAME = 'trackhire-db'
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 /**
  * IndexedDB schema. Tables are typed as Record-shaped entities keyed by `id`;
@@ -30,6 +31,7 @@ export class TrackHireDatabase extends Dexie {
   followUps!: EntityTable<FollowUp, 'id'>
   activityEvents!: EntityTable<ActivityEvent, 'id'>
   resumeVersions!: EntityTable<ResumeVersion, 'id'>
+  savedLinks!: EntityTable<SavedLink, 'id'>
   preferences!: EntityTable<Preference, 'key'>
 
   constructor(name: string = DB_NAME) {
@@ -55,6 +57,18 @@ export class TrackHireDatabase extends Dexie {
       followUps: 'id, status, dueAt, applicationId, outreachId',
       activityEvents: 'id, occurredAt, entityType, entityId, eventType',
       resumeVersions: 'id, name',
+      preferences: 'key',
+    })
+    this.version(3).stores({
+      companies: 'id, name, updatedAt',
+      applications: 'id, companyId, status, applicationDate, source, updatedAt',
+      contacts: 'id, companyId, name',
+      outreach: 'id, companyId, contactId, applicationId, type, responseStatus, sentAt',
+      interviews: 'id, applicationId, scheduledAt',
+      followUps: 'id, status, dueAt, applicationId, outreachId',
+      activityEvents: 'id, occurredAt, entityType, entityId, eventType',
+      resumeVersions: 'id, name',
+      savedLinks: 'id, kind, createdAt',
       preferences: 'key',
     })
   }

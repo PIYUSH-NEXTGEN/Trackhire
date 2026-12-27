@@ -4,10 +4,11 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
-import type { Application, Company, FollowUp } from '@/types/domain'
+import type { Application, Company, FollowUp, SavedLink } from '@/types/domain'
 import { applicationRepository } from '@/db/repositories/applications'
 import { companyRepository } from '@/db/repositories/companies'
 import { followUpRepository } from '@/db/repositories/followUps'
+import { savedLinkRepository } from '@/db/repositories/savedLinks'
 import { todayLocalDate } from '@/lib/dates'
 import { formatDateOnly } from '@/lib/format'
 import {
@@ -16,11 +17,13 @@ import {
   type SearchCounts,
 } from '@/features/landing/searchCounts'
 import { FollowUpFormDialog } from '@/features/followUps/FollowUpFormDialog'
+import { SavedLinksSection } from '@/features/dashboard/SavedLinksSection'
 
 interface DashboardData {
   applications: Application[]
   companies: Company[]
   followUps: FollowUp[]
+  savedLinks: SavedLink[]
 }
 
 function StatTile({ label, value }: { label: string; value: number }) {
@@ -51,15 +54,17 @@ export function DashboardPage() {
 
   const reload = useCallback(async () => {
     try {
-      const [applications, companies, followUps] = await Promise.all([
+      const [applications, companies, followUps, savedLinks] = await Promise.all([
         applicationRepository.list(),
         companyRepository.list(),
         followUpRepository.list(),
+        savedLinkRepository.list(),
       ])
       setData({
         applications,
         companies,
         followUps,
+        savedLinks,
       })
       setLoadError(null)
     } catch {
@@ -90,9 +95,21 @@ export function DashboardPage() {
     [data],
   )
 
+  const jobLinks = useMemo(
+    () => (data ? data.savedLinks.filter((link) => link.kind === 'jobPortal') : []),
+    [data],
+  )
+
+  const coldDmLinks = useMemo(
+    () => (data ? data.savedLinks.filter((link) => link.kind === 'coldDm') : []),
+    [data],
+  )
+
   const hasAnyData = Boolean(
     data &&
-      (data.followUps.length > 0 || Object.values(counts).some((value) => value > 0)),
+      (data.followUps.length > 0 ||
+        data.savedLinks.length > 0 ||
+        Object.values(counts).some((value) => value > 0)),
   )
 
   return (
@@ -129,65 +146,87 @@ export function DashboardPage() {
         <p role="status" className="py-10 text-center text-sm text-text-muted">
           Loading dashboard…
         </p>
-      ) : !hasAnyData ? (
-        <EmptyState
-          icon={<Sparkles size={28} aria-hidden="true" />}
-          title="Your job search starts here"
-          description="Update your counts on the Home page, or schedule a follow-up."
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="primary" onClick={() => setFollowUpFormOpen(true)}>
-                <CalendarClock size={15} aria-hidden="true" />
-                Schedule follow-up
-              </Button>
-            </div>
-          }
-        />
       ) : (
         <>
-          <section
-            aria-label="Statistics"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-          >
-            <StatTile label="Jobs applied" value={counts.applied} />
-            <StatTile label="Cold DMs & emails" value={counts.outreach} />
-            <StatTile label="People replied" value={counts.replied} />
-            <StatTile label="Interviews" value={counts.interviews} />
-            <StatTile label="Rejected" value={counts.rejected} />
-            <StatTile label="Offers" value={counts.offers} />
-            <StatTile label="Pending follow-ups" value={pendingFollowUps.length} />
-          </section>
+          {!hasAnyData && (
+            <EmptyState
+              icon={<Sparkles size={28} aria-hidden="true" />}
+              title="Your job search starts here"
+              description="Paste a job link or a cold DM link below, update your counts on the Home page, or schedule a follow-up."
+              action={
+                <Button variant="primary" onClick={() => setFollowUpFormOpen(true)}>
+                  <CalendarClock size={15} aria-hidden="true" />
+                  Schedule follow-up
+                </Button>
+              }
+            />
+          )}
 
-          <Section title="Upcoming tasks">
-            <h3 className="text-xs font-medium text-text-subtle">Follow-ups</h3>
-            {pendingFollowUps.length === 0 ? (
-              <p className="mt-1.5 text-sm text-text-muted">No pending follow-ups.</p>
-            ) : (
-              <ul className="mt-1.5 flex flex-col gap-2.5">
-                {pendingFollowUps.slice(0, 6).map((followUp) => {
-                  const overdue = followUp.dueAt < today
-                  const dueToday = followUp.dueAt === today
-                  return (
-                    <li key={followUp.id} className="flex items-start justify-between gap-2 text-sm">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-text">{followUp.title}</p>
-                        <p className="text-xs text-text-muted">
-                          Due {formatDateOnly(followUp.dueAt)}
-                        </p>
-                      </div>
-                      {overdue ? (
-                        <Badge tone="danger">Overdue</Badge>
-                      ) : dueToday ? (
-                        <Badge tone="warning">Today</Badge>
-                      ) : (
-                        <Badge>Upcoming</Badge>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </Section>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <SavedLinksSection
+              kind="jobPortal"
+              items={jobLinks}
+              today={today}
+              onChanged={() => void reload()}
+            />
+            <SavedLinksSection
+              kind="coldDm"
+              items={coldDmLinks}
+              today={today}
+              onChanged={() => void reload()}
+            />
+          </div>
+
+          {hasAnyData && (
+            <>
+              <section
+                aria-label="Statistics"
+                className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+              >
+                <StatTile label="Jobs applied" value={counts.applied} />
+                <StatTile label="Cold DMs & emails" value={counts.outreach} />
+                <StatTile label="People replied" value={counts.replied} />
+                <StatTile label="Interviews" value={counts.interviews} />
+                <StatTile label="Rejected" value={counts.rejected} />
+                <StatTile label="Offers" value={counts.offers} />
+                <StatTile label="Pending follow-ups" value={pendingFollowUps.length} />
+              </section>
+
+              <Section title="Upcoming tasks">
+                <h3 className="text-xs font-medium text-text-subtle">Follow-ups</h3>
+                {pendingFollowUps.length === 0 ? (
+                  <p className="mt-1.5 text-sm text-text-muted">No pending follow-ups.</p>
+                ) : (
+                  <ul className="mt-1.5 flex flex-col gap-2.5">
+                    {pendingFollowUps.slice(0, 6).map((followUp) => {
+                      const overdue = followUp.dueAt < today
+                      const dueToday = followUp.dueAt === today
+                      return (
+                        <li
+                          key={followUp.id}
+                          className="flex items-start justify-between gap-2 text-sm"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-text">{followUp.title}</p>
+                            <p className="text-xs text-text-muted">
+                              Due {formatDateOnly(followUp.dueAt)}
+                            </p>
+                          </div>
+                          {overdue ? (
+                            <Badge tone="danger">Overdue</Badge>
+                          ) : dueToday ? (
+                            <Badge tone="warning">Today</Badge>
+                          ) : (
+                            <Badge>Upcoming</Badge>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </Section>
+            </>
+          )}
         </>
       )}
 

@@ -138,6 +138,22 @@ Events are append-only. Deleting an entity keeps its events as history.
 | description | string? | |
 | createdAt, updatedAt | string | ISO instants |
 
+### savedLinks
+
+Dashboard quick-save links (database version 3). Job portal links and cold DM links
+live here. Cold DM links can store a follow-up day count; the follow-up date is derived
+from `createdAt` + `followUpDays`. Backups export job portal links only.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | primary key |
+| kind | `jobPortal` \| `coldDm` | section on the Dashboard |
+| url | string | normalized http/https link, up to 1000 characters |
+| followUpDays | number? | cold DM links only; whole number 1..365 |
+| createdAt, updatedAt | string | ISO instants |
+
+Links are unique by `kind` + `url`. Deleting a link removes only that link.
+
 ### goals
 
 | Field | Type | Notes |

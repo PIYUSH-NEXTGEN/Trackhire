@@ -1,0 +1,78 @@
+import type { TrackHireDatabase } from '@/db/database'
+import { db as defaultDb } from '@/db/database'
+import { RepositoryError } from '@/db/repositories/errors'
+import { nowIso } from '@/lib/dates'
+import { newId } from '@/lib/id'
+import { MAX_FOLLOW_UP_DAYS, normalizeLinkUrl } from '@/lib/links'
+import type { SavedLink, SavedLinkKind } from '@/types/domain'
+
+export interface CreateSavedLinkInput {
+  kind: SavedLinkKind
+  url: string
+  followUpDays?: number
+}
+
+export function createSavedLinkRepository(db: TrackHireDatabase = defaultDb) {
+  return {
+    /** Saved links, newest first. Pass a kind to list one section only. */
+    async list(kind?: SavedLinkKind): Promise<SavedLink[]> {
+      const all = kind
+        ? await db.savedLinks.where('kind').equals(kind).toArray()
+        : await db.savedLinks.toArray()
+      return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    },
+
+    async create(input: CreateSavedLinkInput): Promise<SavedLink> {
+      const url = normalizeLinkUrl(input.url)
+      if (!url) {
+        throw new RepositoryError(
+          'INVALID_URL',
+          'Paste a full web link, such as https://linkedin.com/jobs/view/123.',
+        )
+      }
+
+      let followUpDays: number | undefined
+      if (input.kind === 'coldDm' && input.followUpDays !== undefined) {
+        if (
+          !Number.isInteger(input.followUpDays) ||
+          input.followUpDays < 1 ||
+          input.followUpDays > MAX_FOLLOW_UP_DAYS
+        ) {
+          throw new RepositoryError(
+            'INVALID_URL',
+            `Follow-up days must be a whole number from 1 to ${MAX_FOLLOW_UP_DAYS}.`,
+          )
+        }
+        followUpDays = input.followUpDays
+      }
+
+      return db.transaction('rw', [db.savedLinks], async () => {
+        const existing = await db.savedLinks.where('kind').equals(input.kind).toArray()
+        if (existing.some((link) => link.url === url)) {
+          throw new RepositoryError('DUPLICATE_LINK', 'This link is already saved.')
+        }
+        const now = nowIso()
+        const link: SavedLink = {
+          id: newId(),
+          kind: input.kind,
+          url,
+          ...(followUpDays !== undefined ? { followUpDays } : {}),
+          createdAt: now,
+          updatedAt: now,
+        }
+        await db.savedLinks.add(link)
+        return link
+      })
+    },
+
+    async remove(id: string): Promise<void> {
+      return db.transaction('rw', [db.savedLinks], async () => {
+        const existing = await db.savedLinks.get(id)
+        if (!existing) throw new RepositoryError('NOT_FOUND', 'Saved link not found.')
+        await db.savedLinks.delete(id)
+      })
+    },
+  }
+}
+
+export const savedLinkRepository = createSavedLinkRepository()

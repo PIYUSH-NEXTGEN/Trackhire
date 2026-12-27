@@ -20,6 +20,7 @@ function sortById<T extends { id: string }>(records: T[]): T[] {
 /**
  * Reads every table in one read transaction so the snapshot is consistent.
  * Records are sorted by ID (preferences by key) for stable files and diffs.
+ * Cold DM links are left out so they never leave the browser in a backup.
  */
 export async function collectBackupData(
   db: TrackHireDatabase = defaultDb,
@@ -34,6 +35,7 @@ export async function collectBackupData(
       db.interviews,
       db.followUps,
       db.resumeVersions,
+      db.savedLinks,
       db.activityEvents,
       db.preferences,
     ],
@@ -45,6 +47,7 @@ export async function collectBackupData(
         interviews,
         followUps,
         resumeVersions,
+        savedLinks,
         activityEvents,
         preferences,
       ] = await Promise.all([
@@ -54,6 +57,7 @@ export async function collectBackupData(
         db.interviews.toArray(),
         db.followUps.toArray(),
         db.resumeVersions.toArray(),
+        db.savedLinks.toArray(),
         db.activityEvents.toArray(),
         db.preferences.toArray(),
       ])
@@ -64,6 +68,8 @@ export async function collectBackupData(
         interviews: sortById(interviews),
         followUps: sortById(followUps),
         resumeVersions: sortById(resumeVersions),
+        // Exports include job portal links only. Cold DM links stay on this device.
+        savedLinks: sortById(savedLinks.filter((link) => link.kind === 'jobPortal')),
         activityEvents: sortById(activityEvents),
         preferences: [...preferences].sort((a, b) => a.key.localeCompare(b.key)),
         searchCounts: normalizeSearchCounts(loadCounts()),

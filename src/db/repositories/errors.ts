@@ -3,6 +3,8 @@ export type RepositoryErrorCode =
   | 'DUPLICATE_COMPANY'
   | 'COMPANY_HAS_DEPENDENTS'
   | 'MISSING_REFERENCE'
+  | 'INVALID_URL'
+  | 'DUPLICATE_LINK'
 
 export class RepositoryError extends Error {
   readonly code: RepositoryErrorCode

@@ -13,6 +13,7 @@ import type {
   Outreach,
   Preference,
   ResumeVersion,
+  SavedLink,
 } from '@/types/domain'
 import {
   BACKUP_DATA_KEYS,
@@ -54,6 +55,7 @@ const TABLE_LABELS: Record<BackupDataKey, string> = {
   interviews: 'interview',
   followUps: 'follow-up',
   resumeVersions: 'resume version',
+  savedLinks: 'job portal link',
   activityEvents: 'activity event',
   preferences: 'preference',
 }
@@ -73,6 +75,7 @@ export async function readExistingKeys(
       db.interviews,
       db.followUps,
       db.resumeVersions,
+      db.savedLinks,
       db.activityEvents,
       db.preferences,
     ],
@@ -84,6 +87,7 @@ export async function readExistingKeys(
         interviews,
         followUps,
         resumeVersions,
+        savedLinks,
         activityEvents,
         preferences,
       ] = await Promise.all([
@@ -93,6 +97,7 @@ export async function readExistingKeys(
         db.interviews.toCollection().primaryKeys(),
         db.followUps.toCollection().primaryKeys(),
         db.resumeVersions.toCollection().primaryKeys(),
+        db.savedLinks.toCollection().primaryKeys(),
         db.activityEvents.toCollection().primaryKeys(),
         db.preferences.toCollection().primaryKeys(),
       ])
@@ -103,6 +108,7 @@ export async function readExistingKeys(
         interviews: sortedKeys(interviews),
         followUps: sortedKeys(followUps),
         resumeVersions: sortedKeys(resumeVersions),
+        savedLinks: sortedKeys(savedLinks),
         activityEvents: sortedKeys(activityEvents),
         preferences: sortedKeys(preferences),
       }
@@ -192,6 +198,8 @@ async function replaceAll(
     db.interviews.clear(),
     db.followUps.clear(),
     db.resumeVersions.clear(),
+    // Cold DM links are not in backups, so replace keeps them on this device.
+    db.savedLinks.where('kind').equals('jobPortal').delete(),
     db.activityEvents.clear(),
     db.preferences.clear(),
   ])
@@ -202,6 +210,7 @@ async function replaceAll(
     data.interviews.length > 0 ? db.interviews.bulkAdd(data.interviews) : undefined,
     data.followUps.length > 0 ? db.followUps.bulkAdd(data.followUps) : undefined,
     data.resumeVersions.length > 0 ? db.resumeVersions.bulkAdd(data.resumeVersions) : undefined,
+    data.savedLinks.length > 0 ? db.savedLinks.bulkAdd(data.savedLinks) : undefined,
     data.activityEvents.length > 0 ? db.activityEvents.bulkAdd(data.activityEvents) : undefined,
     data.preferences.length > 0 ? db.preferences.bulkAdd(data.preferences) : undefined,
   ])
@@ -257,6 +266,7 @@ async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<Import
     mergeTable<Interview, string>(db.interviews, data.interviews, (r) => r.id),
     mergeTable<FollowUp, string>(db.followUps, data.followUps, (r) => r.id),
     mergeTable<ResumeVersion, string>(db.resumeVersions, data.resumeVersions, (r) => r.id),
+    mergeTable<SavedLink, string>(db.savedLinks, data.savedLinks, (r) => r.id),
     mergeTable<ActivityEvent, string>(db.activityEvents, data.activityEvents, (r) => r.id),
     mergeTable<Preference, string>(db.preferences, data.preferences, (r) => r.key),
   ])
@@ -287,6 +297,7 @@ function restoreSearchCounts(counts: SearchCounts, mode: ImportMode): void {
  *   no counter values yet.
  * - replace: clears every table and writes the backup data. Activity events and
  *   preferences are replaced too, and home counters are restored from the backup.
+ *   Cold DM links are not in backups, so they stay on this device.
  * If any database write fails, the transaction rolls back and the database is unchanged.
  */
 export async function applyImport(
@@ -310,6 +321,7 @@ export async function applyImport(
       db.interviews,
       db.followUps,
       db.resumeVersions,
+      db.savedLinks,
       db.activityEvents,
       db.preferences,
     ],

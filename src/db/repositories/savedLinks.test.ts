@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { TrackHireDatabase } from '@/db/database'
+import { createSavedLinkRepository } from '@/db/repositories/savedLinks'
+
+let seq = 0
+let db: TrackHireDatabase
+
+beforeEach(() => {
+  seq += 1
+  db = new TrackHireDatabase(`trackhire-saved-links-test-${seq}`)
+})
+
+afterEach(async () => {
+  await db.delete()
+})
+
+describe('saved link repository', () => {
+  it('saves job portal links and cold DM links with follow-up days', async () => {
+    const links = createSavedLinkRepository(db)
+    const job = await links.create({ kind: 'jobPortal', url: 'linkedin.com/jobs/1' })
+    expect(job.url).toBe('https://linkedin.com/jobs/1')
+    expect(job.followUpDays).toBeUndefined()
+
+    const dm = await links.create({
+      kind: 'coldDm',
+      url: 'https://chat.example/dm/2',
+      followUpDays: 4,
+    })
+    expect(dm.followUpDays).toBe(4)
+
+    expect(await links.list()).toHaveLength(2)
+    expect((await links.list('jobPortal')).map((link) => link.id)).toEqual([job.id])
+    expect((await links.list('coldDm')).map((link) => link.id)).toEqual([dm.id])
+  })
+
+  it('rejects invalid links and follow-up day counts', async () => {
+    const links = createSavedLinkRepository(db)
+    await expect(
+      links.create({ kind: 'jobPortal', url: 'javascript:alert(1)' }),
+    ).rejects.toMatchObject({ code: 'INVALID_URL' })
+    await expect(
+      links.create({ kind: 'coldDm', url: 'https://chat.example/1', followUpDays: 0 }),
+    ).rejects.toMatchObject({ code: 'INVALID_URL' })
+    await expect(
+      links.create({ kind: 'coldDm', url: 'https://chat.example/1', followUpDays: 400 }),
+    ).rejects.toMatchObject({ code: 'INVALID_URL' })
+  })
+
+  it('rejects a duplicate link in the same section only', async () => {
+    const links = createSavedLinkRepository(db)
+    await links.create({ kind: 'jobPortal', url: 'https://jobs.example/1' })
+    await expect(
+      links.create({ kind: 'jobPortal', url: 'https://jobs.example/1' }),
+    ).rejects.toMatchObject({ code: 'DUPLICATE_LINK' })
+    await expect(
+      links.create({ kind: 'coldDm', url: 'https://jobs.example/1' }),
+    ).resolves.toMatchObject({ kind: 'coldDm' })
+  })
+
+  it('removes a saved link and reports a missing link', async () => {
+    const links = createSavedLinkRepository(db)
+    const link = await links.create({ kind: 'jobPortal', url: 'https://jobs.example/1' })
+    await links.remove(link.id)
+    expect(await links.list()).toEqual([])
+    await expect(links.remove(link.id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+})

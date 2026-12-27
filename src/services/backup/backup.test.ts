@@ -9,6 +9,7 @@ import { createInterviewRepository } from '@/db/repositories/interviews'
 import { createOutreachRepository } from '@/db/repositories/outreach'
 import { createPreferencesRepository } from '@/db/repositories/preferences'
 import { createResumeVersionRepository } from '@/db/repositories/resumeVersions'
+import { createSavedLinkRepository } from '@/db/repositories/savedLinks'
 import {
   backupFilename,
   collectBackupData,
@@ -119,6 +120,9 @@ async function seed(target: TrackHireDatabase) {
     applicationId: application.id,
     outreachId: record.id,
   })
+  const savedLinks = createSavedLinkRepository(target)
+  await savedLinks.create({ kind: 'jobPortal', url: 'https://jobs.example/view/42' })
+  await savedLinks.create({ kind: 'coldDm', url: 'https://chat.example/dm/7', followUpDays: 3 })
   const preferences = createPreferencesRepository(target)
   await preferences.set('theme', 'dark')
   await preferences.set('lastBackupAt', '2026-12-20T09:00:00.000Z')
@@ -139,6 +143,7 @@ function makeBackup(data: Partial<BackupData> = {}): BackupFile {
       interviews: [],
       followUps: [],
       resumeVersions: [],
+      savedLinks: [],
       activityEvents: [],
       preferences: [],
       searchCounts: { ...DEFAULT_SEARCH_COUNTS },
@@ -177,6 +182,8 @@ describe('backup export', () => {
     expect(backup.data.interviews).toHaveLength(1)
     expect(backup.data.followUps).toHaveLength(1)
     expect(backup.data.resumeVersions).toHaveLength(1)
+    expect(backup.data.savedLinks).toHaveLength(1)
+    expect(backup.data.savedLinks[0].kind).toBe('jobPortal')
     expect(backup.data.activityEvents.length).toBeGreaterThan(0)
     expect(backup.data.preferences).toHaveLength(2)
     expect(backup.data.searchCounts).toEqual(sampleCounts)
@@ -386,6 +393,7 @@ describe('round-trip import', () => {
     const result = await applyImport(otherDb, backup, 'replace')
     expect(result.mode).toBe('replace')
     expect(result.inserted.companies).toBe(1)
+    expect(result.inserted.savedLinks).toBe(1)
     expect(result.inserted.preferences).toBe(2)
     expect(result.skipped).toBe(0)
     expect(loadSearchCounts()).toEqual(sampleCounts)
@@ -400,7 +408,7 @@ describe('round-trip import', () => {
 
     const emptyPreview = await previewImport(otherDb, backup)
     expect(emptyPreview.exportedAt).toBe(backup.exportedAt)
-    const recordCount = 6 + backup.data.activityEvents.length
+    const recordCount = 7 + backup.data.activityEvents.length
     expect(emptyPreview.totalRecords).toBe(recordCount)
     expect(emptyPreview.preferenceCount).toBe(2)
     expect(emptyPreview.skippedRecords).toBe(0)
@@ -453,8 +461,46 @@ describe('merge import', () => {
     const before = await collectBackupData(otherDb)
     const second = await applyImport(otherDb, backup, 'merge')
     expect(second.inserted.companies).toBe(0)
-    expect(second.skipped).toBe(6 + 2 + backup.data.activityEvents.length)
+    expect(second.skipped).toBe(7 + 2 + backup.data.activityEvents.length)
     expect(await collectBackupData(otherDb)).toEqual(before)
+  })
+
+  it('keeps cold DM links out of backups and keeps them on replace', async () => {
+    await seed(db)
+    const backup = parseOk(serializeBackup(await createBackup(db)))
+    expect(backup.data.savedLinks.map((link) => link.kind)).toEqual(['jobPortal'])
+
+    const links = createSavedLinkRepository(otherDb)
+    await links.create({ kind: 'jobPortal', url: 'https://old.example/job/1' })
+    await links.create({ kind: 'coldDm', url: 'https://chat.example/dm/9', followUpDays: 2 })
+    await applyImport(otherDb, backup, 'replace')
+
+    const after = await links.list()
+    expect(after).toHaveLength(2)
+    expect(after.filter((link) => link.kind === 'jobPortal').map((link) => link.url)).toEqual([
+      'https://jobs.example/view/42',
+    ])
+    expect(after.filter((link) => link.kind === 'coldDm').map((link) => link.url)).toEqual([
+      'https://chat.example/dm/9',
+    ])
+  })
+
+  it('rejects a backup that contains a cold DM link', () => {
+    const withColdDm = makeBackup({
+      savedLinks: [
+        {
+          id: 'link-1',
+          kind: 'coldDm',
+          url: 'https://chat.example/dm/1',
+          createdAt: '2026-12-20T10:00:00.000Z',
+          updatedAt: '2026-12-20T10:00:00.000Z',
+        } as never,
+      ],
+    })
+    expect(parseBackupText(JSON.stringify(withColdDm))).toMatchObject({
+      ok: false,
+      code: 'INVALID_DATA',
+    })
   })
 
   it('fills empty home counters from a merge and keeps existing counters', async () => {

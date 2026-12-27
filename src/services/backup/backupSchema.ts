@@ -19,6 +19,7 @@ import {
   type Outreach,
   type Preference,
   type ResumeVersion,
+  type SavedLink,
 } from '@/types/domain'
 
 /**
@@ -40,6 +41,7 @@ export const BACKUP_DATA_KEYS = [
   'interviews',
   'followUps',
   'resumeVersions',
+  'savedLinks',
   'activityEvents',
   'preferences',
 ] as const
@@ -52,6 +54,7 @@ export interface BackupData {
   interviews: Interview[]
   followUps: FollowUp[]
   resumeVersions: ResumeVersion[]
+  savedLinks: SavedLink[]
   activityEvents: ActivityEvent[]
   preferences: Preference[]
   searchCounts: SearchCounts
@@ -197,6 +200,28 @@ const resumeVersionSchema = z
   })
   .strict()
 
+// Backups carry job portal links only. Cold DM links stay on this device.
+const savedLinkSchema = z
+  .object({
+    id,
+    kind: z.literal('jobPortal'),
+    url: z
+      .string()
+      .max(1000)
+      .refine((value) => {
+        try {
+          const parsed = new URL(value)
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+        } catch {
+          return false
+        }
+      }, 'Use an http or https link.'),
+    followUpDays: z.number().int().min(1).max(365).optional(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  })
+  .strict()
+
 const activityEventSchema = z
   .object({
     id,
@@ -257,6 +282,7 @@ export const backupDataSchema = z
     interviews: z.array(interviewSchema),
     followUps: z.array(followUpSchema),
     resumeVersions: z.array(resumeVersionSchema),
+    savedLinks: z.array(savedLinkSchema).default(() => []),
     activityEvents: z.array(activityEventSchema),
     preferences: z.array(preferenceSchema),
     searchCounts: searchCountsSchema.default(() => ({ ...DEFAULT_SEARCH_COUNTS })),

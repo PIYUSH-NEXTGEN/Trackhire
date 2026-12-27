@@ -47,6 +47,7 @@ const TABLE_LABELS: { key: BackupDataKey; label: string }[] = [
   { key: 'interviews', label: 'Interviews' },
   { key: 'followUps', label: 'Follow-ups' },
   { key: 'resumeVersions', label: 'Resume versions' },
+  { key: 'savedLinks', label: 'Job portal links' },
   { key: 'activityEvents', label: 'Activity events' },
   { key: 'preferences', label: 'Preferences' },
 ]
@@ -87,7 +88,7 @@ function BackupIntro() {
       </h2>
       <p className="mt-1 text-sm text-text-muted">
         Export a JSON backup with every record and home-page counter, restore it, or save CSV
-        files. All files are made in this browser.
+        files. Backups include job portal links only; cold DM links stay on this device.
       </p>
     </div>
   )
@@ -369,9 +370,9 @@ export function BackupRestorePanel() {
             <div className="max-w-xl">
               <h3 className="text-sm font-semibold text-text">JSON backup</h3>
               <p className="mt-1 text-sm text-text-muted">
-                Save all records, home-page counters, activity history, and preferences in one
-                versioned file. Use this file to move TrackHire to another browser or to restore
-                your data later.
+                Save all records, job portal links, home-page counters, activity history, and
+                preferences in one versioned file. Cold DM links stay on this device. Use this
+                file to move TrackHire to another browser or to restore your data later.
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
@@ -568,8 +569,9 @@ export function BackupRestorePanel() {
                   <span>
                     <span className="font-medium text-text">Replace all data</span>
                     <span className="block text-xs text-text-muted">
-                      Deletes all current records, activity events, preferences, and home counters
-                      in this browser first, then writes this backup.
+                      Deletes all current records, job portal links, activity events, preferences,
+                      and home counters in this browser first, then writes this backup. Cold DM
+                      links saved on the Dashboard stay on this device.
                     </span>
                   </span>
                 </label>
@@ -593,11 +595,13 @@ export function BackupRestorePanel() {
               )
             ) : (
               <p className="text-xs text-danger">
-                All current records, activity events, preferences, and home counters in this
-                browser will be deleted and replaced with this backup ({preview.totalRecords}{' '}
-                {preview.totalRecords === 1 ? 'record' : 'records'} and {preview.preferenceCount}{' '}
-                {preview.preferenceCount === 1 ? 'preference' : 'preferences'}). This cannot be
-                undone. Export a backup of your current data first if you need it.
+                All current records, job portal links, activity events, preferences, and home
+                counters in this browser will be deleted and replaced with this backup (
+                {preview.totalRecords} {preview.totalRecords === 1 ? 'record' : 'records'} and{' '}
+                {preview.preferenceCount}{' '}
+                {preview.preferenceCount === 1 ? 'preference' : 'preferences'}). Cold DM links
+                stay on this device. This cannot be undone. Export a backup of your current data
+                first if you need it.
               </p>
             )}
 
@@ -636,8 +640,9 @@ export function BackupRestorePanel() {
         error={replaceDialogOpen ? importError : null}
       >
         <p>
-          This deletes all current records, activity events, preferences, and home counters in this
-          browser, then writes the backup &ldquo;{pendingFileName}&rdquo;.
+          This deletes all current records, job portal links, activity events, preferences, and
+          home counters in this browser, then writes the backup &ldquo;{pendingFileName}&rdquo;.
+          Cold DM links saved on the Dashboard stay on this device.
         </p>
         <p>It cannot be undone. Export a backup of your current data first if you need it.</p>
       </ConfirmDialog>

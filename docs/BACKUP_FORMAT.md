@@ -27,6 +27,7 @@ The code that implements this contract is in `src/services/backup/`.
     "interviews": [],
     "followUps": [],
     "resumeVersions": [],
+    "savedLinks": [],
     "activityEvents": [],
     "preferences": [],
     "searchCounts": {
@@ -74,6 +75,7 @@ captures it with the rest of the snapshot.
 | interviews | id | id, applicationId, round (≤100), type, scheduledAt, createdAt, updatedAt | interviewer, meetingUrl, preparationNotes, questionsAsked, feedback, outcome, checklist (`{ id, label, done }[]`, max 100) |
 | followUps | id | id, title (≤200), dueAt, status, createdAt, updatedAt | applicationId, outreachId, notes, completedAt |
 | resumeVersions | id | id, name (≤120), createdAt, updatedAt | description |
+| savedLinks | id | id, kind (`jobPortal`), url (http/https, ≤1000), createdAt, updatedAt | followUpDays (whole number 1..365) |
 | goals | id | id, activityType, target (whole number 1..10000), period, enabled, createdAt, updatedAt | none |
 | activityEvents | id | id, entityType, entityId, eventType, description, occurredAt | metadata (JSON object) |
 | preferences | key | key, value | none |
@@ -145,6 +147,9 @@ Modes:
 - **Replace all data**: clears every table (including activity events and preferences)
   and writes the backup, and restores the backup's home counters. A confirmation dialog
   is required. This cannot be undone from TrackHire, so export a backup first if needed.
+  Cold DM links are not part of backups, so replace keeps them on the device.
+
+Saved links in a backup are job portal links only. Cold DM links never leave the browser.
 
 All writes for one import run in one read-write IndexedDB transaction. If any write fails
 (for example because browser storage is full), the transaction rolls back and the database
