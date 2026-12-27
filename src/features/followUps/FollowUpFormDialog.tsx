@@ -3,7 +3,7 @@ import { Dialog } from '@/components/ui/Dialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Input, Select, Textarea } from '@/components/ui/Input'
-import type { Application, Company, FollowUp, Outreach } from '@/types/domain'
+import type { Application, Company, FollowUp } from '@/types/domain'
 import {
   emptyFollowUpFormValues,
   followUpFormToInput,
@@ -21,11 +21,9 @@ export interface FollowUpFormDialogProps {
   onSaved: (followUp: FollowUp) => void
   followUp?: FollowUp | null
   applications: Application[]
-  outreach: Outreach[]
   companies: Company[]
   /** Pre-select these when scheduling from a specific record. */
   defaultApplicationId?: string
-  defaultOutreachId?: string
 }
 
 export function FollowUpFormDialog({
@@ -34,10 +32,8 @@ export function FollowUpFormDialog({
   onSaved,
   followUp,
   applications,
-  outreach,
   companies,
   defaultApplicationId,
-  defaultOutreachId,
 }: FollowUpFormDialogProps) {
   const formId = useId()
   const [values, setValues] = useState<FollowUpFormValues>(emptyFollowUpFormValues)
@@ -53,13 +49,12 @@ export function FollowUpFormDialog({
       setValues({
         ...emptyFollowUpFormValues(),
         applicationId: defaultApplicationId ?? '',
-        outreachId: defaultOutreachId ?? '',
       })
     }
     setErrors({})
     setSubmitError(null)
     setSaving(false)
-  }, [open, followUp, defaultApplicationId, defaultOutreachId])
+  }, [open, followUp, defaultApplicationId])
 
   const companyMap = useMemo(
     () => new Map(companies.map((company) => [company.id, company.name])),
@@ -149,36 +144,20 @@ export function FollowUpFormDialog({
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Related application" htmlFor={`${formId}-application`}>
-            <Select
-              id={`${formId}-application`}
-              value={values.applicationId}
-              onChange={(e) => update('applicationId', e.target.value)}
-            >
-              <option value="">None</option>
-              {applications.map((application) => (
-                <option key={application.id} value={application.id}>
-                  {application.position} — {companyMap.get(application.companyId) ?? 'Unknown company'}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Related outreach" htmlFor={`${formId}-outreach`}>
-            <Select
-              id={`${formId}-outreach`}
-              value={values.outreachId}
-              onChange={(e) => update('outreachId', e.target.value)}
-            >
-              <option value="">None</option>
-              {outreach.map((record) => (
-                <option key={record.id} value={record.id}>
-                  {record.type} — {companyMap.get(record.companyId) ?? 'Unknown company'}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+        <Field label="Related application" htmlFor={`${formId}-application`}>
+          <Select
+            id={`${formId}-application`}
+            value={values.applicationId}
+            onChange={(e) => update('applicationId', e.target.value)}
+          >
+            <option value="">None</option>
+            {applications.map((application) => (
+              <option key={application.id} value={application.id}>
+                {application.position} — {companyMap.get(application.companyId) ?? 'Unknown company'}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
         <Field label="Notes" htmlFor={`${formId}-notes`} error={errors.notes}>
           <Textarea

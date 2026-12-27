@@ -71,7 +71,7 @@ export function ApplicationFormDialog({
     event.preventDefault()
     if (saving) return
     setSubmitError(null)
-    const result = validateApplicationForm(values)
+    const result = validateApplicationForm(values, { requirePosition: Boolean(application) })
     if (!result.ok) {
       setErrors(result.errors)
       return
@@ -113,12 +113,33 @@ export function ApplicationFormDialog({
     }
   }
 
+  const sourceField = (
+    <Field label="Source" htmlFor={`${formId}-source`} error={errors.source}>
+      <Input
+        id={`${formId}-source`}
+        list={sourcesListId}
+        value={values.source}
+        onChange={(e) => update('source', e.target.value)}
+        placeholder="Select or type"
+      />
+      <datalist id={sourcesListId}>
+        {APPLICATION_SOURCES.map((source) => (
+          <option key={source} value={source} />
+        ))}
+      </datalist>
+    </Field>
+  )
+
   return (
     <Dialog
       open={open}
       onClose={saving ? () => undefined : onClose}
       title={application ? 'Edit application' : 'Add application'}
-      description="Only company, position, date, and status are required."
+      description={
+        application
+          ? 'Update the application details.'
+          : 'Only company, date, and status are required.'
+      }
       size="lg"
       footer={
         <>
@@ -175,7 +196,7 @@ export function ApplicationFormDialog({
                 aria-invalid={Boolean(errors.newCompanyName)}
               />
             </Field>
-          ) : (
+          ) : application ? (
             <Field label="Position" htmlFor={`${formId}-position`} required error={errors.position}>
               <Input
                 id={`${formId}-position`}
@@ -185,10 +206,10 @@ export function ApplicationFormDialog({
                 aria-invalid={Boolean(errors.position)}
               />
             </Field>
-          )}
+          ) : null}
         </div>
 
-        {values.companyId === NEW_COMPANY && (
+        {application && values.companyId === NEW_COMPANY && (
           <Field label="Position" htmlFor={`${formId}-position`} required error={errors.position}>
             <Input
               id={`${formId}-position`}
@@ -225,113 +246,108 @@ export function ApplicationFormDialog({
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Job posting URL" htmlFor={`${formId}-url`} error={errors.jobUrl}>
-            <Input
-              id={`${formId}-url`}
-              type="url"
-              inputMode="url"
-              value={values.jobUrl}
-              onChange={(e) => update('jobUrl', e.target.value)}
-              placeholder="https://…"
-              aria-invalid={Boolean(errors.jobUrl)}
-            />
-          </Field>
-          <Field label="Location" htmlFor={`${formId}-location`} error={errors.location}>
-            <Input
-              id={`${formId}-location`}
-              value={values.location}
-              onChange={(e) => update('location', e.target.value)}
-              placeholder="e.g. Berlin, Germany"
-            />
-          </Field>
-        </div>
+        {application && (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Job posting URL" htmlFor={`${formId}-url`} error={errors.jobUrl}>
+                <Input
+                  id={`${formId}-url`}
+                  type="url"
+                  inputMode="url"
+                  value={values.jobUrl}
+                  onChange={(e) => update('jobUrl', e.target.value)}
+                  placeholder="https://…"
+                  aria-invalid={Boolean(errors.jobUrl)}
+                />
+              </Field>
+              <Field label="Location" htmlFor={`${formId}-location`} error={errors.location}>
+                <Input
+                  id={`${formId}-location`}
+                  value={values.location}
+                  onChange={(e) => update('location', e.target.value)}
+                  placeholder="e.g. Berlin, Germany"
+                />
+              </Field>
+            </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Field label="Work arrangement" htmlFor={`${formId}-arrangement`} error={errors.workArrangement}>
-            <Select
-              id={`${formId}-arrangement`}
-              value={values.workArrangement}
-              onChange={(e) =>
-                update('workArrangement', e.target.value as ApplicationFormValues['workArrangement'])
-              }
-            >
-              <option value="">Not specified</option>
-              {WORK_ARRANGEMENTS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Employment type" htmlFor={`${formId}-employment`} error={errors.employmentType}>
-            <Select
-              id={`${formId}-employment`}
-              value={values.employmentType}
-              onChange={(e) =>
-                update('employmentType', e.target.value as ApplicationFormValues['employmentType'])
-              }
-            >
-              <option value="">Not specified</option>
-              {EMPLOYMENT_TYPES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Source" htmlFor={`${formId}-source`} error={errors.source}>
-            <Input
-              id={`${formId}-source`}
-              list={sourcesListId}
-              value={values.source}
-              onChange={(e) => update('source', e.target.value)}
-              placeholder="Select or type"
-            />
-            <datalist id={sourcesListId}>
-              {APPLICATION_SOURCES.map((source) => (
-                <option key={source} value={source} />
-              ))}
-            </datalist>
-          </Field>
-        </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Field label="Work arrangement" htmlFor={`${formId}-arrangement`} error={errors.workArrangement}>
+                <Select
+                  id={`${formId}-arrangement`}
+                  value={values.workArrangement}
+                  onChange={(e) =>
+                    update('workArrangement', e.target.value as ApplicationFormValues['workArrangement'])
+                  }
+                >
+                  <option value="">Not specified</option>
+                  {WORK_ARRANGEMENTS.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Employment type" htmlFor={`${formId}-employment`} error={errors.employmentType}>
+                <Select
+                  id={`${formId}-employment`}
+                  value={values.employmentType}
+                  onChange={(e) =>
+                    update('employmentType', e.target.value as ApplicationFormValues['employmentType'])
+                  }
+                >
+                  <option value="">Not specified</option>
+                  {EMPLOYMENT_TYPES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {sourceField}
+            </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Field label="Salary / stipend" htmlFor={`${formId}-salary`} error={errors.salary}>
-            <Input
-              id={`${formId}-salary`}
-              inputMode="decimal"
-              value={values.salary}
-              onChange={(e) => update('salary', e.target.value)}
-              placeholder="e.g. 60000"
-              aria-invalid={Boolean(errors.salary)}
-            />
-          </Field>
-          <Field label="Currency" htmlFor={`${formId}-currency`} error={errors.currency}>
-            <Input
-              id={`${formId}-currency`}
-              value={values.currency}
-              maxLength={3}
-              onChange={(e) => update('currency', e.target.value)}
-              placeholder="USD"
-              aria-invalid={Boolean(errors.currency)}
-            />
-          </Field>
-          <Field label="Resume version" htmlFor={`${formId}-resume`}>
-            <Select
-              id={`${formId}-resume`}
-              value={values.resumeVersionId}
-              onChange={(e) => update('resumeVersionId', e.target.value)}
-            >
-              <option value="">None</option>
-              {resumeVersions.map((resume) => (
-                <option key={resume.id} value={resume.id}>
-                  {resume.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Field label="Salary / stipend" htmlFor={`${formId}-salary`} error={errors.salary}>
+                <Input
+                  id={`${formId}-salary`}
+                  inputMode="decimal"
+                  value={values.salary}
+                  onChange={(e) => update('salary', e.target.value)}
+                  placeholder="e.g. 60000"
+                  aria-invalid={Boolean(errors.salary)}
+                />
+              </Field>
+              <Field label="Currency" htmlFor={`${formId}-currency`} error={errors.currency}>
+                <Input
+                  id={`${formId}-currency`}
+                  value={values.currency}
+                  maxLength={3}
+                  onChange={(e) => update('currency', e.target.value)}
+                  placeholder="USD"
+                  aria-invalid={Boolean(errors.currency)}
+                />
+              </Field>
+              <Field label="Resume version" htmlFor={`${formId}-resume`}>
+                <Select
+                  id={`${formId}-resume`}
+                  value={values.resumeVersionId}
+                  onChange={(e) => update('resumeVersionId', e.target.value)}
+                >
+                  <option value="">None</option>
+                  {resumeVersions.map((resume) => (
+                    <option key={resume.id} value={resume.id}>
+                      {resume.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </>
+        )}
+
+        {!application && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{sourceField}</div>
+        )}
 
         <Field label="Notes" htmlFor={`${formId}-notes`} error={errors.notes}>
           <Textarea

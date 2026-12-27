@@ -11,31 +11,22 @@ import type {
   ApplicationStatus,
   Company,
   FollowUp,
-  Interview,
-  Outreach,
   ResumeVersion,
 } from '@/types/domain'
-import { applicationRepository } from '@/db/repositories/applications'
+import { applicationRepository, UNTITLED_ROLE } from '@/db/repositories/applications'
 import { companyRepository } from '@/db/repositories/companies'
 import { resumeVersionRepository } from '@/db/repositories/resumeVersions'
-import { outreachRepository } from '@/db/repositories/outreach'
-import { interviewRepository } from '@/db/repositories/interviews'
 import { followUpRepository } from '@/db/repositories/followUps'
 import { activityEventRepository } from '@/db/repositories/activityEvents'
 import { formatDateOnly, formatDateTime, formatSalary } from '@/lib/format'
 import { safeUrl } from '@/lib/url'
 import { StatusSelect } from '@/features/applications/StatusSelect'
 import { ApplicationFormDialog } from '@/features/applications/ApplicationFormDialog'
-import {
-  FOLLOW_UP_STATUS_TONES,
-  RESPONSE_STATUS_TONES,
-} from '@/features/applications/statusMeta'
+import { FOLLOW_UP_STATUS_TONES } from '@/features/applications/statusMeta'
 
 interface DetailData {
   application: Application
   company?: Company
-  outreach: Outreach[]
-  interviews: Interview[]
   followUps: FollowUp[]
   events: ActivityEvent[]
   companies: Company[]
@@ -89,21 +80,16 @@ export function ApplicationDetailPage() {
         setLoading(false)
         return
       }
-      const [company, outreach, interviews, followUps, events, companies, resumeVersions] =
-        await Promise.all([
-          companyRepository.get(application.companyId),
-          outreachRepository.listByApplication(id),
-          interviewRepository.listByApplication(id),
-          followUpRepository.listByApplication(id),
-          activityEventRepository.listByEntity('application', id),
-          companyRepository.list(),
-          resumeVersionRepository.list(),
-        ])
+      const [company, followUps, events, companies, resumeVersions] = await Promise.all([
+        companyRepository.get(application.companyId),
+        followUpRepository.listByApplication(id),
+        activityEventRepository.listByEntity('application', id),
+        companyRepository.list(),
+        resumeVersionRepository.list(),
+      ])
       setData({
         application,
         company,
-        outreach: outreach.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        interviews: interviews.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)),
         followUps: followUps.sort((a, b) => a.dueAt.localeCompare(b.dueAt)),
         events,
         companies,
@@ -210,6 +196,9 @@ export function ApplicationDetailPage() {
 
   const { application, company } = data
   const jobUrl = safeUrl(application.jobUrl)
+  const hasPosition =
+    application.position.trim() !== '' && application.position.trim() !== UNTITLED_ROLE
+  const pageTitle = hasPosition ? application.position : (company?.name ?? 'Application')
 
   return (
     <div className="flex flex-col gap-6">
@@ -223,8 +212,10 @@ export function ApplicationDetailPage() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-text">{application.position}</h1>
-          <p className="mt-1 text-sm text-text-muted">{company?.name ?? 'Unknown company'}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-text">{pageTitle}</h1>
+          {hasPosition && (
+            <p className="mt-1 text-sm text-text-muted">{company?.name ?? 'Unknown company'}</p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusSelect
@@ -269,38 +260,44 @@ export function ApplicationDetailPage() {
               <DetailItem label="Application date">
                 {formatDateOnly(application.applicationDate)}
               </DetailItem>
-              <DetailItem label="Location">{application.location ?? '—'}</DetailItem>
-              <DetailItem label="Work arrangement">
-                {application.workArrangement ?? '—'}
-              </DetailItem>
-              <DetailItem label="Employment type">
-                {application.employmentType ?? '—'}
-              </DetailItem>
-              <DetailItem label="Salary / stipend">
-                {formatSalary(application.salary, application.currency)}
-              </DetailItem>
               <DetailItem label="Source">{application.source ?? '—'}</DetailItem>
-              <DetailItem label="Resume version">{resumeName ?? '—'}</DetailItem>
-              <DetailItem label="Job posting link">
-                {jobUrl ? (
-                  <a
-                    href={jobUrl}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="inline-flex items-center gap-1 text-accent hover:underline"
-                  >
-                    Open job posting
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                ) : application.jobUrl ? (
-                  <span className="text-text-muted">Not a valid link</span>
-                ) : (
-                  '—'
-                )}
-              </DetailItem>
               <DetailItem label="Last updated">
                 {formatDateTime(application.updatedAt)}
               </DetailItem>
+              {application.location && (
+                <DetailItem label="Location">{application.location}</DetailItem>
+              )}
+              {application.workArrangement && (
+                <DetailItem label="Work arrangement">{application.workArrangement}</DetailItem>
+              )}
+              {application.employmentType && (
+                <DetailItem label="Employment type">{application.employmentType}</DetailItem>
+              )}
+              {application.salary !== undefined && (
+                <DetailItem label="Salary / stipend">
+                  {formatSalary(application.salary, application.currency)}
+                </DetailItem>
+              )}
+              {application.resumeVersionId && (
+                <DetailItem label="Resume version">{resumeName ?? '—'}</DetailItem>
+              )}
+              {application.jobUrl && (
+                <DetailItem label="Job posting link">
+                  {jobUrl ? (
+                    <a
+                      href={jobUrl}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="inline-flex items-center gap-1 text-accent hover:underline"
+                    >
+                      Open job posting
+                      <ExternalLink size={13} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <span className="text-text-muted">Not a valid link</span>
+                  )}
+                </DetailItem>
+              )}
             </dl>
           </Section>
 
@@ -360,50 +357,6 @@ export function ApplicationDetailPage() {
             )}
           </Section>
 
-          <Section title="Interviews">
-            {data.interviews.length === 0 ? (
-              <p className="text-sm text-text-muted">No interviews recorded for this application.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {data.interviews.map((interview) => (
-                  <li key={interview.id} className="text-sm">
-                    <p className="font-medium text-text">
-                      {interview.round} · {interview.type}
-                    </p>
-                    <p className="text-xs text-text-muted">
-                      {formatDateTime(interview.scheduledAt)}
-                    </p>
-                    {interview.outcome && (
-                      <p className="mt-1 text-xs text-text-muted">Outcome: {interview.outcome}</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section title="Outreach">
-            {data.outreach.length === 0 ? (
-              <p className="text-sm text-text-muted">No outreach linked to this application.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {data.outreach.map((item) => (
-                  <li key={item.id} className="flex items-start justify-between gap-3 text-sm">
-                    <div className="min-w-0">
-                      <p className="font-medium text-text">{item.type}</p>
-                      <p className="text-xs text-text-muted">
-                        {item.sentAt ? `Sent ${formatDateOnly(item.sentAt)}` : 'Not sent yet'}
-                      </p>
-                    </div>
-                    <Badge tone={RESPONSE_STATUS_TONES[item.responseStatus]}>
-                      {item.responseStatus}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
           <Section title="Follow-ups">
             {data.followUps.length === 0 ? (
               <p className="text-sm text-text-muted">No follow-ups linked to this application.</p>
@@ -439,7 +392,7 @@ export function ApplicationDetailPage() {
           if (!deleteBusy) setDeleteOpen(false)
         }}
         onConfirm={() => void handleDeleteConfirm()}
-        title={`Delete ${application.position}?`}
+        title={`Delete ${pageTitle}?`}
         confirmLabel="Delete application"
         danger
         busy={deleteBusy}
@@ -447,9 +400,8 @@ export function ApplicationDetailPage() {
       >
         <p>
           This permanently deletes the application at{' '}
-          <span className="font-medium text-text">{company?.name ?? 'this company'}</span>. Its
-          interviews will be deleted. Related outreach and follow-ups will be kept without the
-          application link. Activity history will be kept.
+          <span className="font-medium text-text">{company?.name ?? 'this company'}</span>. Related
+          follow-ups will be kept without the application link. Activity history will be kept.
         </p>
       </ConfirmDialog>
     </div>

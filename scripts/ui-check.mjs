@@ -55,6 +55,20 @@ await step('landing page loads and opens the workspace', async () => {
   await page.getByRole('switch', { name: 'Switch to light theme' }).click()
   await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light')
 
+  const landingCounts = {
+    'Jobs applied': '7',
+    'Cold DMs & emails': '11',
+    'People replied': '4',
+    Interviews: '2',
+    Rejected: '3',
+    Offers: '1',
+  }
+  for (const [label, value] of Object.entries(landingCounts)) {
+    await page.getByLabel(label, { exact: true }).fill(value)
+  }
+  await page.keyboard.press('Tab')
+  await page.waitForTimeout(150)
+
   await page.getByRole('link', { name: 'Start tracking' }).click()
   await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor()
 })
@@ -80,12 +94,53 @@ await step('create application with new company', async () => {
   await page.getByRole('button', { name: 'Add application' }).first().click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('heading', { name: 'Add application' }).waitFor()
+  for (const label of [
+    'Position',
+    'Location',
+    'Job posting URL',
+    'Work arrangement',
+    'Employment type',
+    'Salary / stipend',
+    'Currency',
+    'Resume version',
+  ]) {
+    assert.equal(
+      await dialog.getByLabel(label, { exact: true }).count(),
+      0,
+      `${label} should not be shown when adding an application`,
+    )
+  }
   await dialog.getByLabel(/^Company/).selectOption({ label: '+ New company…' })
   await dialog.getByLabel(/^New company name/).fill('Acme Corp')
-  await dialog.getByLabel(/^Position/).fill('Backend Developer')
   await dialog.getByLabel(/^Source/).fill('LinkedIn')
   await dialog.getByRole('button', { name: 'Add application' }).click()
   await dialog.waitFor({ state: 'hidden' })
+  await page.locator('table').getByRole('link', { name: 'Untitled role', exact: true }).waitFor()
+  await page.getByText('Showing 1 of 1 application').waitFor()
+
+  await page.locator('table').getByRole('link', { name: 'Untitled role', exact: true }).click()
+  await page.getByRole('heading', { name: 'Acme Corp', level: 1 }).waitFor()
+  for (const label of [
+    'Location',
+    'Work arrangement',
+    'Employment type',
+    'Salary / stipend',
+    'Resume version',
+    'Job posting link',
+  ]) {
+    assert.equal(
+      await page.getByText(label, { exact: true }).count(),
+      0,
+      `${label} should not be shown for an application without it`,
+    )
+  }
+  await page.getByRole('button', { name: 'Edit' }).click()
+  const editDialog = page.getByRole('dialog')
+  await editDialog.getByLabel(/^Position/).fill('Backend Developer')
+  await editDialog.getByRole('button', { name: 'Save changes' }).click()
+  await editDialog.waitFor({ state: 'hidden' })
+  await page.getByRole('heading', { name: 'Backend Developer', level: 1 }).waitFor()
+  await page.getByRole('link', { name: 'Back to applications' }).click()
   await page.locator('table').getByRole('link', { name: 'Backend Developer', exact: true }).waitFor()
   await page.getByText('Showing 1 of 1 application').waitFor()
   await page.screenshot({ path: `${SHOTS}/applications-desktop.png`, fullPage: true })
@@ -95,7 +150,6 @@ await step('create second application for existing company', async () => {
   await page.getByRole('button', { name: 'Add application' }).first().click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Company/).selectOption({ label: 'Acme Corp' })
-  await dialog.getByLabel(/^Position/).fill('Frontend Developer')
   await dialog.getByRole('button', { name: 'Add application' }).click()
   await dialog.waitFor({ state: 'hidden' })
   await page.getByText('Showing 2 of 2 applications').waitFor()
@@ -130,8 +184,9 @@ await step('application details timeline', async () => {
 })
 
 await step('edit application', async () => {
-  await page.getByRole('button', { name: 'Edit Frontend Developer at Acme Corp' }).click()
+  await page.getByRole('button', { name: 'Edit Untitled role at Acme Corp' }).click()
   const dialog = page.getByRole('dialog')
+  await dialog.getByLabel(/^Position/).fill('Frontend Developer')
   await dialog.getByLabel('Location').fill('Berlin')
   await dialog.getByRole('button', { name: 'Save changes' }).click()
   await dialog.waitFor({ state: 'hidden' })
@@ -148,93 +203,47 @@ await step('delete application with confirmation', async () => {
   await page.getByText('Showing 1 of 1 application').waitFor()
 })
 
-await step('outreach records via dashboard quick action', async () => {
+await step('dashboard removes outreach, contact, and interview controls', async () => {
   await page.getByRole('link', { name: 'Dashboard' }).click()
   await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor()
   await page.getByRole('region', { name: 'Statistics' }).waitFor()
 
-  await page.getByRole('button', { name: 'Add outreach' }).first().click()
-  let dialog = page.getByRole('dialog')
-  await dialog.getByLabel(/^Company/).selectOption({ label: 'Acme Corp' })
-  await dialog.getByLabel('Subject').fill('Quick question about the role')
-  await dialog.getByRole('button', { name: 'Add outreach' }).click()
-  await dialog.waitFor({ state: 'hidden' })
-
-  await page.getByRole('button', { name: 'Add outreach' }).first().click()
-  dialog = page.getByRole('dialog')
-  await dialog.getByLabel(/^Company/).selectOption({ label: 'Acme Corp' })
-  await dialog.getByLabel('Outreach type').selectOption('LinkedIn DM')
-  await dialog.getByLabel('Response status').selectOption('Replied')
-  await dialog.getByRole('button', { name: 'Add outreach' }).click()
-  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(await page.getByRole('button', { name: 'Add outreach' }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Add contact' }).count(), 0)
+  assert.equal(await page.getByRole('tab', { name: 'Interviews', exact: true }).count(), 0)
+  assert.equal(await page.getByRole('tab', { name: 'Contacts', exact: true }).count(), 0)
+  assert.equal(await page.getByRole('heading', { name: 'Upcoming interviews' }).count(), 0)
 })
 
-await step('contacts and companies on the dashboard', async () => {
-  await page.getByRole('tab', { name: 'Contacts', exact: true }).click()
-  await page.getByRole('heading', { name: 'Contacts', level: 2, exact: true }).waitFor()
-  await page.getByRole('heading', { name: 'No contacts yet' }).waitFor()
-  await page.getByRole('button', { name: 'Add contact' }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Full name').fill('Jane Doe')
-  await dialog.getByLabel('Designation').fill('Recruiter')
-  await dialog.getByLabel(/^Company/).selectOption({ label: 'Acme Corp' })
-  await dialog.getByLabel('Email').fill('jane@example.com')
-  await dialog.getByRole('button', { name: 'Add contact' }).click()
-  await dialog.waitFor({ state: 'hidden' })
-  await page.locator('table').getByText('jane@example.com').waitFor()
-  await page.screenshot({ path: `${SHOTS}/contacts-desktop.png`, fullPage: true })
-
-  await page.getByRole('tab', { name: /Companies/ }).click()
-  await page.locator('table').getByRole('cell', { name: 'Acme Corp', exact: true }).waitFor()
-  await page.screenshot({ path: `${SHOTS}/companies-desktop.png`, fullPage: true })
-
-  await page.locator('table').getByRole('button', { name: 'Delete Acme Corp' }).click()
-  const confirm = page.getByRole('dialog')
-  await confirm.getByRole('button', { name: 'Delete company' }).click()
-  await confirm.getByText(/Cannot delete "Acme Corp"/).waitFor()
-  await confirm.getByRole('button', { name: 'Cancel' }).click()
-  await confirm.waitFor({ state: 'hidden' })
-})
-
-await step('dashboard shows stats, heatmap, funnel, and upcoming tasks', async () => {
-  await page.getByRole('tab', { name: 'Overview', exact: true }).click()
+await step('dashboard shows counter stats and upcoming tasks', async () => {
   await page.getByRole('region', { name: 'Statistics' }).waitFor()
 
   const statsRegion = page.getByRole('region', { name: 'Statistics' })
-  const stats = await statsRegion.locator(':scope > div').evaluateAll((elements) =>
-    Object.fromEntries(
-      elements.map((element) => {
-        const paragraphs = element.querySelectorAll('p')
-        return [paragraphs[0].textContent.trim(), paragraphs[1].textContent.trim()]
-      }),
-    ),
-  )
+  const readStats = () =>
+    statsRegion.locator(':scope > div').evaluateAll((elements) =>
+      Object.fromEntries(
+        elements.map((element) => {
+          const paragraphs = element.querySelectorAll('p')
+          return [paragraphs[0].textContent.trim(), paragraphs[1].textContent.trim()]
+        }),
+      ),
+    )
+  const stats = await readStats()
   assert.deepEqual(stats, {
-    'Total applications': '1',
-    'Active applications': '0',
-    'Cold emails': '1',
-    'Cold DMs': '1',
-    'Total outreach': '2',
-    Responses: '1',
-    Interviews: '0',
+    'Jobs applied': '7',
+    'Cold DMs & emails': '11',
+    'People replied': '4',
+    Interviews: '2',
+    Rejected: '3',
     Offers: '1',
-    Rejections: '0',
     'Pending follow-ups': '0',
   })
 
-  await page.getByRole('img', { name: /^Activity heatmap: 1 application in the last 12 months/ }).waitFor()
-  await page.getByRole('button', { name: 'Cold DMs', exact: true }).click()
-  await page.getByText('1 cold dm in the last 12 months').waitFor()
-  await page.getByRole('button', { name: 'Applications', exact: true }).click()
-  await page.getByText('1 application in the last 12 months').waitFor()
-
-  const funnel = page.getByRole('region', { name: 'Application funnel' }).or(page.locator('section', { hasText: 'Application funnel' })).first()
-  await funnel.getByText('Shares are of all 1 application.').waitFor()
-  await funnel.getByText('Offer').waitFor()
+  assert.equal(await page.getByRole('heading', { name: 'Activity', exact: true }).count(), 0)
+  assert.equal(await page.getByRole('heading', { name: 'Application funnel', exact: true }).count(), 0)
 
   await page.getByText('Status changed from Interview Scheduled to Offer Received').waitFor()
   await page.getByText('No pending follow-ups.').waitFor()
-  await page.getByText('No upcoming interviews.').waitFor()
 
   // Quick action: schedule a follow-up due today.
   await page.getByRole('button', { name: 'Schedule follow-up' }).click()
@@ -245,55 +254,10 @@ await step('dashboard shows stats, heatmap, funnel, and upcoming tasks', async (
   await dialog.waitFor({ state: 'hidden' })
   await page.getByText('Ping recruiter about offer', { exact: true }).waitFor()
   await page.getByText('Today', { exact: true }).waitFor()
-  const statAfter = await statsRegion.locator(':scope > div').evaluateAll((elements) =>
-    Object.fromEntries(
-      elements.map((element) => {
-        const paragraphs = element.querySelectorAll('p')
-        return [paragraphs[0].textContent.trim(), paragraphs[1].textContent.trim()]
-      }),
-    ),
-  )
+  const statAfter = await readStats()
   assert.equal(statAfter['Pending follow-ups'], '1')
   await page.getByText('Follow-up scheduled: Ping recruiter about offer').waitFor()
   await page.screenshot({ path: `${SHOTS}/dashboard-desktop.png`, fullPage: true })
-})
-
-await step('interviews on the dashboard: add with checklist, edit outcome, filter', async () => {
-  await page.getByRole('tab', { name: 'Interviews', exact: true }).click()
-  await page.getByRole('heading', { name: 'Interviews', level: 2, exact: true }).waitFor()
-  await page.getByRole('heading', { name: 'No interviews yet' }).waitFor()
-
-  await page.getByRole('button', { name: 'Add interview' }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('heading', { name: 'Add interview' }).waitFor()
-  await dialog.getByLabel(/^Application/).selectOption({ index: 1 })
-  await dialog.getByLabel(/^Scheduled date and time/).fill('2026-12-28T14:30')
-  await dialog.getByLabel(/^Interviewer/).fill('Jane Doe')
-  await dialog.getByLabel(/^Meeting URL/).fill('meet.example.com/abc')
-  await dialog.getByLabel('Research company', { exact: true }).check()
-  await dialog.getByLabel('New preparation task').fill('Practice system design')
-  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
-  await dialog.getByLabel('Practice system design', { exact: true }).check()
-  await dialog.getByLabel(/^Outcome/).fill('Waiting')
-  await dialog.getByRole('button', { name: 'Add interview' }).click()
-  await dialog.waitFor({ state: 'hidden' })
-
-  await page.locator('table').getByText('Round 1').waitFor()
-  await page.locator('table').getByText('2/6 done').waitFor()
-
-  await page.locator('table').getByRole('button', { name: 'Edit Round 1 interview' }).click()
-  const editDialog = page.getByRole('dialog')
-  await editDialog.getByRole('heading', { name: 'Edit interview' }).waitFor()
-  await editDialog.getByLabel(/^Outcome/).fill('Passed')
-  await editDialog.getByRole('button', { name: 'Save changes' }).click()
-  await editDialog.waitFor({ state: 'hidden' })
-  await page.locator('table').getByRole('cell', { name: 'Passed' }).waitFor()
-  await page.screenshot({ path: `${SHOTS}/interviews-desktop.png`, fullPage: true })
-
-  await page.getByLabel('Filter by time').selectOption('Past')
-  await page.getByRole('heading', { name: 'No interviews match your filters' }).waitFor()
-  await page.getByRole('button', { name: 'Clear filters' }).first().click()
-  await page.locator('table').getByText('Round 1').waitFor()
 })
 
 await step('calendar page: complete, reopen, edit, add, and delete follow-ups', async () => {
@@ -322,7 +286,7 @@ await step('calendar page: complete, reopen, edit, add, and delete follow-ups', 
   await addDialog.waitFor({ state: 'hidden' })
   await page.getByText('Check application status', { exact: true }).waitFor()
 
-  await page.getByText('Round 1 · Technical').waitFor()
+  assert.equal(await page.getByRole('heading', { name: 'Upcoming interviews' }).count(), 0)
   await page.screenshot({ path: `${SHOTS}/calendar-desktop.png`, fullPage: true })
 
   await page.getByRole('button', { name: 'Delete follow-up: Check application status' }).click()
@@ -384,15 +348,7 @@ await step('theme switching persists across reload', async () => {
 })
 
 await step('desktop pages have no horizontal overflow', async () => {
-  for (const path of [
-    '/',
-    '/dashboard',
-    '/dashboard?tab=interviews',
-    '/dashboard?tab=contacts',
-    '/applications',
-    '/calendar',
-    '/settings',
-  ]) {
+  for (const path of ['/', '/dashboard', '/applications', '/calendar', '/settings']) {
     await page.goto(`${BASE}${path}`)
     await page.waitForLoadState('networkidle')
     await expectNoOverflow(`desktop ${path}`)
@@ -417,24 +373,11 @@ await step('mobile navigation and layouts', async () => {
   assert.equal(await page.getByRole('button', { name: 'Open navigation' }).count(), 0)
   await page.getByRole('link', { name: 'Dashboard' }).click()
   await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor()
-  await page.getByRole('tab', { name: 'Contacts', exact: true }).click()
-  await page.getByRole('heading', { name: 'Contacts', level: 2, exact: true }).waitFor()
-  await page.locator('ul[class*="sm:hidden"]').getByText('Jane Doe').waitFor()
-  await expectNoOverflow('mobile /dashboard?tab=contacts')
-  await page.screenshot({ path: `${SHOTS}/mobile-contacts.png`, fullPage: true })
-
-  await page.getByRole('tab', { name: /Companies/ }).click()
-  await page.locator('ul[class*="sm:hidden"]').getByText('Acme Corp').waitFor()
-  await expectNoOverflow('mobile /dashboard?tab=contacts (companies)')
-  await page.screenshot({ path: `${SHOTS}/mobile-companies.png`, fullPage: true })
-
-  await page.getByRole('tab', { name: 'Overview', exact: true }).click()
   await page.getByRole('region', { name: 'Statistics' }).waitFor()
   await expectNoOverflow('mobile /dashboard')
   await page.screenshot({ path: `${SHOTS}/mobile-dashboard.png`, fullPage: true })
 
   for (const [path, label] of [
-    ['/dashboard?tab=interviews', 'mobile /dashboard?tab=interviews'],
     ['/calendar', 'mobile /calendar'],
     ['/settings', 'mobile /settings'],
   ]) {
@@ -443,9 +386,6 @@ await step('mobile navigation and layouts', async () => {
     await page.waitForLoadState('networkidle')
     await expectNoOverflow(label)
   }
-  await page.goto(`${BASE}/dashboard?tab=interviews`)
-  await page.getByRole('heading', { name: 'Interviews', level: 2, exact: true }).waitFor()
-  await page.screenshot({ path: `${SHOTS}/mobile-interviews.png`, fullPage: true })
   await page.goto(`${BASE}/calendar`)
   await page.locator('main h1').waitFor()
   await page.screenshot({ path: `${SHOTS}/mobile-calendar.png`, fullPage: true })
@@ -532,9 +472,9 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
   assert.equal(backup.schemaVersion, 1)
   assert.equal(backup.data.companies.length, 1)
   assert.equal(backup.data.applications.length, 1)
-  assert.equal(backup.data.contacts.length, 1)
-  assert.equal(backup.data.outreach.length, 2)
-  assert.equal(backup.data.interviews.length, 1)
+  assert.equal(backup.data.contacts.length, 0)
+  assert.equal(backup.data.outreach.length, 0)
+  assert.equal(backup.data.interviews.length, 0)
   assert.equal(backup.data.followUps.length, 1)
   assert.ok(backup.data.activityEvents.length > 0)
   await page.getByText(/^Backup exported: trackhire-backup-\d{8}-\d{6}\.json\.$/).waitFor()

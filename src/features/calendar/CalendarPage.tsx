@@ -1,22 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { CalendarClock, Check, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import type {
-  Application,
-  Company,
-  FollowUp,
-  Interview,
-  Outreach,
-} from '@/types/domain'
+import type { Application, Company, FollowUp } from '@/types/domain'
 import { followUpRepository } from '@/db/repositories/followUps'
 import { applicationRepository } from '@/db/repositories/applications'
-import { outreachRepository } from '@/db/repositories/outreach'
-import { interviewRepository } from '@/db/repositories/interviews'
 import { companyRepository } from '@/db/repositories/companies'
 import { todayLocalDate } from '@/lib/dates'
 import { formatDateOnly, formatDateTime } from '@/lib/format'
@@ -124,9 +116,7 @@ function Group({
 export function CalendarPage() {
   const [followUps, setFollowUps] = useState<FollowUp[]>([])
   const [applications, setApplications] = useState<Application[]>([])
-  const [outreach, setOutreach] = useState<Outreach[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
-  const [interviews, setInterviews] = useState<Interview[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -140,19 +130,14 @@ export function CalendarPage() {
 
   const reload = useCallback(async () => {
     try {
-      const [followUpList, applicationList, outreachList, companyList, interviewList] =
-        await Promise.all([
-          followUpRepository.list(),
-          applicationRepository.list(),
-          outreachRepository.list(),
-          companyRepository.list(),
-          interviewRepository.list(),
-        ])
+      const [followUpList, applicationList, companyList] = await Promise.all([
+        followUpRepository.list(),
+        applicationRepository.list(),
+        companyRepository.list(),
+      ])
       setFollowUps(followUpList)
       setApplications(applicationList)
-      setOutreach(outreachList)
       setCompanies(companyList)
-      setInterviews(interviewList)
       setLoadError(null)
     } catch {
       setLoadError('Could not load your calendar from browser storage. Try again.')
@@ -176,15 +161,10 @@ export function CalendarPage() {
   }, [loading, searchParams, setSearchParams])
 
   const today = todayLocalDate()
-  const now = new Date().toISOString()
 
   const applicationById = useMemo(
     () => new Map(applications.map((application) => [application.id, application])),
     [applications],
-  )
-  const outreachById = useMemo(
-    () => new Map(outreach.map((record) => [record.id, record])),
-    [outreach],
   )
   const companyName = useCallback(
     (companyId: string) =>
@@ -199,10 +179,6 @@ export function CalendarPage() {
         return `Application: ${application.position} — ${companyName(application.companyId)}`
       }
     }
-    if (followUp.outreachId) {
-      const record = outreachById.get(followUp.outreachId)
-      if (record) return `Outreach: ${record.type} — ${companyName(record.companyId)}`
-    }
     return null
   }
 
@@ -213,11 +189,6 @@ export function CalendarPage() {
     .filter((f) => f.status === 'completed')
     .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
   const pendingCount = overdue.length + dueToday.length + upcoming.length
-
-  const upcomingInterviews = interviews
-    .filter((interview) => interview.scheduledAt >= now)
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
-    .slice(0, 5)
 
   async function handleStatusChange(followUp: FollowUp, status: 'completed' | 'pending') {
     setActionError(null)
@@ -272,7 +243,7 @@ export function CalendarPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Calendar"
-        description="Follow-ups and upcoming interviews in one place."
+        description="Keep track of your follow-ups in one place."
         actions={
           <Button
             variant="primary"
@@ -329,7 +300,7 @@ export function CalendarPage() {
                 <EmptyState
                   icon={<CalendarClock size={26} aria-hidden="true" />}
                   title="No follow-ups yet"
-                  description="Schedule a follow-up so you do not forget to check in about an application or outreach message."
+                  description="Schedule a follow-up so you do not forget to check in about an application."
                   action={
                     <Button
                       variant="primary"
@@ -378,39 +349,6 @@ export function CalendarPage() {
               </div>
             )}
           </section>
-
-          <section className="rounded-lg border border-border bg-surface p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-text">Upcoming interviews</h2>
-              <Link to="/dashboard?tab=interviews" className="text-xs font-medium text-accent hover:underline">
-                Manage interviews
-              </Link>
-            </div>
-            {upcomingInterviews.length === 0 ? (
-              <p className="mt-3 text-sm text-text-muted">No upcoming interviews.</p>
-            ) : (
-              <ul className="mt-3 flex flex-col divide-y divide-border">
-                {upcomingInterviews.map((interview) => {
-                  const application = applicationById.get(interview.applicationId)
-                  return (
-                    <li key={interview.id} className="py-2.5 first:pt-0 last:pb-0">
-                      <p className="text-sm font-medium text-text">
-                        {interview.round} · {interview.type}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-text-muted">
-                        {application
-                          ? `${application.position} — ${companyName(application.companyId)}`
-                          : 'Application unavailable'}
-                      </p>
-                      <p className="mt-0.5 text-xs text-text-subtle">
-                        {formatDateTime(interview.scheduledAt)}
-                      </p>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
         </>
       )}
 
@@ -420,7 +358,6 @@ export function CalendarPage() {
         onSaved={() => void reload()}
         followUp={editing}
         applications={applications}
-        outreach={outreach}
         companies={companies}
       />
 
@@ -438,8 +375,8 @@ export function CalendarPage() {
       >
         <p>
           This permanently deletes the follow-up{' '}
-          <span className="font-medium text-text">{deleting?.title}</span>. Linked applications and
-          outreach records will be kept. Activity history will be kept.
+          <span className="font-medium text-text">{deleting?.title}</span>. Linked applications will
+          be kept. Activity history will be kept.
         </p>
       </ConfirmDialog>
     </div>

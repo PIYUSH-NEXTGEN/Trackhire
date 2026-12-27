@@ -81,7 +81,6 @@ await step('create a record, go offline, reload, and navigate lazy pages', async
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Company/).selectOption({ label: '+ New company…' })
   await dialog.getByLabel(/^New company name/).fill('Offline Co')
-  await dialog.getByLabel(/^Position/).fill('Offline Role')
   await dialog.getByRole('button', { name: 'Add application' }).click()
   await dialog.waitFor({ state: 'hidden' })
 
@@ -91,7 +90,7 @@ await step('create a record, go offline, reload, and navigate lazy pages', async
 
   await page.getByRole('link', { name: 'View applications' }).click()
   await page.getByRole('heading', { name: 'Applications', level: 1 }).waitFor()
-  await page.locator('table').getByRole('link', { name: 'Offline Role', exact: true }).waitFor()
+  await page.locator('table').getByRole('link', { name: 'Untitled role', exact: true }).waitFor()
 
   // These pages were never opened online, so this proves lazy chunks are precached.
   await page.getByRole('link', { name: 'Settings' }).click()

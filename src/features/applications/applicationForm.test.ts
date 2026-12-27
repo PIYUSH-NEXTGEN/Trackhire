@@ -50,6 +50,19 @@ describe('validateApplicationForm', () => {
     }
   })
 
+  it('allows a blank position when adding an application', () => {
+    const result = validateApplicationForm(
+      {
+        ...emptyApplicationFormValues(),
+        companyId: 'company-1',
+        position: '',
+      },
+      { requirePosition: false },
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.values.position).toBe('')
+  })
+
   it('requires a new company name when the new-company option is chosen', () => {
     const withEmpty = validateApplicationForm({
       ...emptyApplicationFormValues(),

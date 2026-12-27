@@ -6,6 +6,8 @@ import type { Application } from '@/types/domain'
 import { RepositoryError } from '@/db/repositories/errors'
 import { createActivityEventRepository } from '@/db/repositories/activityEvents'
 
+export const UNTITLED_ROLE = 'Untitled role'
+
 export type CreateApplicationInput = Omit<Application, 'id' | 'createdAt' | 'updatedAt'>
 export type UpdateApplicationInput = Partial<CreateApplicationInput>
 
@@ -44,7 +46,7 @@ export function createApplicationRepository(db: TrackHireDatabase = defaultDb) {
         const now = nowIso()
         const application: Application = {
           ...input,
-          position: input.position.trim(),
+          position: input.position.trim() || UNTITLED_ROLE,
           id: newId(),
           createdAt: now,
           updatedAt: now,
@@ -55,7 +57,9 @@ export function createApplicationRepository(db: TrackHireDatabase = defaultDb) {
           entityType: 'application',
           entityId: application.id,
           eventType: 'application.created',
-          description: `Application created for ${application.position || 'role'} at ${company?.name ?? 'company'}`,
+          description: input.position.trim()
+            ? `Application created for ${application.position} at ${company?.name ?? 'company'}`
+            : `Application created at ${company?.name ?? 'company'}`,
           metadata: { status: application.status },
         })
         return application

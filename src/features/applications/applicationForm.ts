@@ -79,48 +79,57 @@ const salaryField = z
     message: 'Enter the salary as a number, for example 60000.',
   })
 
-export const applicationFormSchema = z
-  .object({
-    companyId: z.string().min(1, 'Select a company.'),
-    newCompanyName: z.string().trim().max(120, 'Company name is too long.'),
-    position: z.string().trim().min(1, 'Position is required.').max(150, 'Position is too long.'),
-    jobUrl: httpUrlField,
-    location: z.string().trim().max(150, 'Location is too long.'),
-    workArrangement: z.union([z.enum(WORK_ARRANGEMENTS), z.literal('')]),
-    employmentType: z.union([z.enum(EMPLOYMENT_TYPES), z.literal('')]),
-    salary: salaryField,
-    currency: z
-      .string()
-      .trim()
-      .max(3, 'Use a 3-letter currency code, for example USD.')
-      .refine((value) => value === '' || /^[A-Za-z]{3}$/.test(value), {
-        message: 'Use a 3-letter currency code, for example USD.',
-      }),
-    applicationDate: z
-      .string()
-      .trim()
-      .refine((value) => isDateOnly(value), { message: 'Enter a valid application date.' }),
-    source: z.string().trim().max(100, 'Source is too long.'),
-    status: z.enum(APPLICATION_STATUSES),
-    resumeVersionId: z.string(),
-    notes: z.string().max(5000, 'Notes are too long.'),
-  })
-  .superRefine((values, ctx) => {
-    if (values.companyId === NEW_COMPANY && !values.newCompanyName.trim()) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['newCompanyName'],
-        message: 'Enter the company name.',
-      })
-    }
-  })
+function buildApplicationFormSchema(requirePosition: boolean) {
+  return z
+    .object({
+      companyId: z.string().min(1, 'Select a company.'),
+      newCompanyName: z.string().trim().max(120, 'Company name is too long.'),
+      position: requirePosition
+        ? z.string().trim().min(1, 'Position is required.').max(150, 'Position is too long.')
+        : z.string().trim().max(150, 'Position is too long.'),
+      jobUrl: httpUrlField,
+      location: z.string().trim().max(150, 'Location is too long.'),
+      workArrangement: z.union([z.enum(WORK_ARRANGEMENTS), z.literal('')]),
+      employmentType: z.union([z.enum(EMPLOYMENT_TYPES), z.literal('')]),
+      salary: salaryField,
+      currency: z
+        .string()
+        .trim()
+        .max(3, 'Use a 3-letter currency code, for example USD.')
+        .refine((value) => value === '' || /^[A-Za-z]{3}$/.test(value), {
+          message: 'Use a 3-letter currency code, for example USD.',
+        }),
+      applicationDate: z
+        .string()
+        .trim()
+        .refine((value) => isDateOnly(value), { message: 'Enter a valid application date.' }),
+      source: z.string().trim().max(100, 'Source is too long.'),
+      status: z.enum(APPLICATION_STATUSES),
+      resumeVersionId: z.string(),
+      notes: z.string().max(5000, 'Notes are too long.'),
+    })
+    .superRefine((values, ctx) => {
+      if (values.companyId === NEW_COMPANY && !values.newCompanyName.trim()) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['newCompanyName'],
+          message: 'Enter the company name.',
+        })
+      }
+    })
+}
+
+export const applicationFormSchema = buildApplicationFormSchema(true)
+const newApplicationFormSchema = buildApplicationFormSchema(false)
 
 export type ApplicationFieldErrors = Partial<Record<keyof ApplicationFormValues, string>>
 
 export function validateApplicationForm(
   values: ApplicationFormValues,
+  options: { requirePosition?: boolean } = {},
 ): { ok: true; values: ApplicationFormValues } | { ok: false; errors: ApplicationFieldErrors } {
-  const result = applicationFormSchema.safeParse(values)
+  const schema = options.requirePosition === false ? newApplicationFormSchema : applicationFormSchema
+  const result = schema.safeParse(values)
   if (result.success) return { ok: true, values: result.data }
   const fieldErrors = z.flattenError(result.error).fieldErrors
   const errors: ApplicationFieldErrors = {}
