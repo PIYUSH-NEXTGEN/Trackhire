@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
 import { SiteNavbar } from '@/components/shared/SiteNavbar'
 import { SearchCounterSection } from '@/features/landing/SearchCounterSection'
 import { useThemeStore } from '@/stores/themeStore'
@@ -314,8 +313,8 @@ export function LandingPage() {
           </p>
 
           <div className="mt-[30px] flex animate-rise justify-center">
-            <Link
-              to="/dashboard"
+            <a
+              href="#counters"
               className="group relative inline-flex h-14 items-center justify-center gap-2.5 overflow-hidden rounded-xl px-[34px] text-[17px] font-bold text-[var(--l-accent-fg)]"
               style={{
                 background: 'linear-gradient(to bottom, var(--l-accent-from), var(--l-accent-to))',
@@ -332,7 +331,7 @@ export function LandingPage() {
               <span className="relative transition-transform group-hover:translate-x-[3px]">
                 <ArrowIcon />
               </span>
-            </Link>
+            </a>
           </div>
         </main>
 

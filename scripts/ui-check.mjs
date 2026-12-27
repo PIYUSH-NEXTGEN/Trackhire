@@ -78,7 +78,9 @@ await step('landing page loads and opens the workspace', async () => {
   await page.waitForTimeout(150)
 
   await page.getByRole('link', { name: 'Start tracking' }).click()
-  await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor()
+  await page.getByRole('heading', { name: 'Count Everything.' }).waitFor()
+  await page.getByRole('button', { name: 'Export backup' }).waitFor()
+  await page.getByRole('link', { name: /Star on GitHub/ }).waitFor()
 })
 
 await step('dashboard loads without a sidebar or command palette', async () => {

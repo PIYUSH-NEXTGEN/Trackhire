@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { BlotsAvatar } from '@winkfold/avatars/blots'
-import { Minus, PartyPopper, Plus } from 'lucide-react'
+import { Download, Minus, PartyPopper, Plus, Star } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { downloadTextFile } from '@/lib/download'
+import { storageErrorMessage } from '@/lib/storageErrors'
+import { preferencesRepository } from '@/db/repositories/preferences'
+import { useBackupReminderStore } from '@/stores/backupStore'
+import { backupFilename, createBackup, serializeBackup } from '@/services/backup/backupExport'
 import { OfferCelebration } from '@/features/landing/OfferCelebration'
 import {
   clampSearchCount,
@@ -303,6 +308,13 @@ function OutcomeCounter({
   )
 }
 
+const REPO_URL = 'https://github.com/PIYUSH-NEXTGEN/MIRAI'
+const REPO_STARS_URL = 'https://api.github.com/repos/PIYUSH-NEXTGEN/MIRAI'
+
+function formatStars(count: number): string {
+  return count >= 1000 ? `${(count / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(count)
+}
+
 export interface SearchCounterSectionProps {
   themeStyle: CSSProperties
   isDark: boolean
@@ -311,12 +323,57 @@ export interface SearchCounterSectionProps {
 export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectionProps) {
   const [counts, setCounts] = useState<SearchCounts>(() => loadSearchCounts())
   const [celebration, setCelebration] = useState<{ count: number } | null>(null)
+  const [stars, setStars] = useState<number | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportMessage, setExportMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(
+    null,
+  )
+  const markExported = useBackupReminderStore((state) => state.markExported)
 
   const closeCelebration = useCallback(() => setCelebration(null), [])
 
   useEffect(() => {
     saveSearchCounts(counts)
   }, [counts])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(REPO_STARS_URL, { signal: controller.signal, headers: { Accept: 'application/vnd.github+json' } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { stargazers_count?: unknown } | null) => {
+        if (typeof data?.stargazers_count === 'number') setStars(data.stargazers_count)
+      })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [])
+
+  const handleExport = async () => {
+    if (exporting) return
+    setExporting(true)
+    setExportMessage(null)
+    try {
+      const backup = await createBackup()
+      const filename = backupFilename(backup.exportedAt)
+      downloadTextFile(filename, serializeBackup(backup), 'application/json')
+      setExportMessage({ tone: 'success', text: `Backup exported: ${filename}.` })
+      try {
+        await preferencesRepository.set('lastBackupAt', backup.exportedAt)
+        markExported(backup.exportedAt)
+      } catch {
+        setExportMessage({
+          tone: 'success',
+          text: `Backup exported: ${filename}. Could not save the reminder date in browser storage.`,
+        })
+      }
+    } catch (error) {
+      setExportMessage({
+        tone: 'error',
+        text: storageErrorMessage(error, 'Could not export the backup. Your data is unchanged.'),
+      })
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const updateCount = useCallback((key: keyof SearchCounts, value: number) => {
     setCounts((current) => ({ ...current, [key]: clampSearchCount(value) }))
@@ -331,18 +388,58 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
   return (
     <>
       <section
+        id="counters"
         aria-labelledby="search-tally-title"
-        className="relative z-10 flex min-h-screen flex-col bg-[var(--l-bg)] px-5 pb-4 pt-20 text-left sm:px-8 sm:pb-5 sm:pt-24"
+        className="relative z-10 flex min-h-screen scroll-mt-0 flex-col bg-[var(--l-bg)] px-5 pb-10 pt-20 text-left sm:px-8 sm:pb-14 sm:pt-24"
       >
         <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <h2
             id="search-tally-title"
             className="max-w-[680px] text-[clamp(34px,4.6vw,58px)] font-bold leading-[1.03] tracking-[-0.045em] text-[var(--l-text)]"
           >
-            Every send. Every reply.
-            <br />
-            Counted.
+            Count Everything.
           </h2>
+          <div className="flex flex-col items-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => void handleExport()}
+              disabled={exporting}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[var(--l-border)] bg-[var(--l-surface)] px-5 text-[14px] font-semibold text-[var(--l-text)] transition-[background-color,border-color,transform] hover:border-[var(--l-border-strong)] hover:bg-[var(--l-surface-hover)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+            >
+              <Download size={16} strokeWidth={2} aria-hidden="true" />
+              {exporting ? 'Exporting…' : 'Export backup'}
+            </button>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[var(--l-border)] bg-[var(--l-surface)] px-5 text-[14px] font-semibold text-[var(--l-text)] transition-[background-color,border-color,transform] hover:border-[var(--l-border-strong)] hover:bg-[var(--l-surface-hover)] active:scale-[0.98]"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
+              </svg>
+              Star on GitHub
+              <span className="ml-1 inline-flex items-center gap-1 rounded-lg border border-[var(--l-border)] bg-[var(--l-bg)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[var(--l-muted)]">
+                <Star size={12} strokeWidth={2} aria-hidden="true" />
+                {stars !== null ? formatStars(stars) : '—'}
+              </span>
+            </a>
+          </div>
+            {exportMessage ? (
+              <p
+                role={exportMessage.tone === 'error' ? 'alert' : 'status'}
+                className={cn(
+                  'text-right text-[12px]',
+                  exportMessage.tone === 'error' ? 'text-[var(--l-offer-ink)]' : 'text-[var(--l-muted)]',
+                )}
+              >
+                {exportMessage.text}
+              </p>
+            ) : null}
+          </div>
+          </div>
 
           <div className="mt-8 flex flex-1 flex-col sm:mt-10">
             <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--l-border)] bg-[var(--l-surface)] shadow-[0_24px_60px_-42px_rgba(0,0,0,0.55)]">
