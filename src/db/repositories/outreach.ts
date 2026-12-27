@@ -136,15 +136,10 @@ export function createOutreachRepository(db: TrackHireDatabase = defaultDb) {
       })
     },
 
-    /** Detaches follow-ups that reference this outreach record, then deletes it. */
     async remove(id: string): Promise<void> {
-      await db.transaction('rw', [db.outreach, db.followUps], async () => {
+      await db.transaction('rw', [db.outreach], async () => {
         const existing = await db.outreach.get(id)
         if (!existing) throw new RepositoryError('NOT_FOUND', 'Outreach record not found.')
-        const followUps = await db.followUps.where('outreachId').equals(id).toArray()
-        await db.followUps.bulkPut(
-          followUps.map((f) => ({ ...f, outreachId: undefined, updatedAt: nowIso() })),
-        )
         await db.outreach.delete(id)
       })
     },

@@ -14,7 +14,6 @@ import {
   type ActivityEvent,
   type Company,
   type Contact,
-  type FollowUp,
   type Interview,
   type Outreach,
   type Preference,
@@ -39,7 +38,6 @@ export const BACKUP_DATA_KEYS = [
   'contacts',
   'outreach',
   'interviews',
-  'followUps',
   'resumeVersions',
   'savedLinks',
   'activityEvents',
@@ -52,7 +50,6 @@ export interface BackupData {
   contacts: Contact[]
   outreach: Outreach[]
   interviews: Interview[]
-  followUps: FollowUp[]
   resumeVersions: ResumeVersion[]
   savedLinks: SavedLink[]
   activityEvents: ActivityEvent[]
@@ -175,21 +172,6 @@ const interviewSchema = z
   })
   .strict()
 
-const followUpSchema = z
-  .object({
-    id,
-    applicationId: id.optional(),
-    outreachId: id.optional(),
-    title: requiredText(200),
-    dueAt: dateOnly,
-    status: z.enum(['pending', 'completed', 'cancelled']),
-    notes: optionalText(5000),
-    completedAt: timestamp.optional(),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  })
-  .strict()
-
 const resumeVersionSchema = z
   .object({
     id,
@@ -216,7 +198,6 @@ const savedLinkSchema = z
           return false
         }
       }, 'Use an http or https link.'),
-    followUpDays: z.number().int().min(1).max(365).optional(),
     createdAt: timestamp,
     updatedAt: timestamp,
   })
@@ -280,7 +261,6 @@ export const backupDataSchema = z
     contacts: z.array(contactSchema),
     outreach: z.array(outreachSchema),
     interviews: z.array(interviewSchema),
-    followUps: z.array(followUpSchema),
     resumeVersions: z.array(resumeVersionSchema),
     savedLinks: z.array(savedLinkSchema).default(() => []),
     activityEvents: z.array(activityEventSchema),
@@ -357,7 +337,6 @@ export function validateBackupIntegrity(data: BackupData): string[] {
     }
   })
   const contactIds = new Set(data.contacts.map((contact) => contact.id))
-  const outreachIds = new Set(data.outreach.map((record) => record.id))
 
   data.contacts.forEach((contact, index) => {
     if (contact.companyId && !companyIds.has(contact.companyId)) {
@@ -378,14 +357,6 @@ export function validateBackupIntegrity(data: BackupData): string[] {
       )
     }
   })
-  data.followUps.forEach((followUp, index) => {
-    if (followUp.outreachId && !outreachIds.has(followUp.outreachId)) {
-      issues.push(
-        `followUps[${index}] (${followUp.id}): outreach "${followUp.outreachId}" does not exist in this backup.`,
-      )
-    }
-  })
-
   return issues
 }
 
@@ -495,6 +466,11 @@ export function parseBackupText(
     // so drop that table and keep the rest of the backup.
     if ('applications' in data) {
       delete data.applications
+      changed = true
+    }
+    // Scheduled follow-ups are removed; follow-ups are tracked by cold DM links.
+    if ('followUps' in data) {
+      delete data.followUps
       changed = true
     }
     if (changed) sanitized = { ...header, data }

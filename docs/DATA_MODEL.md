@@ -97,7 +97,11 @@ Indexes: `companyId`, `contactId`, `applicationId`, `type`, `responseStatus`, `s
 
 Indexes: `applicationId`, `scheduledAt`.
 
-### followUps
+### followUps (legacy)
+
+Scheduled follow-ups are removed from the app. Follow-ups are tracked by cold DM links
+through `savedLinks.followUpDays`. Legacy records stay in IndexedDB but are not shown or
+exported.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -180,8 +184,7 @@ Known keys: `theme` (`light` \| `dark` \| `system`), `lastBackupAt` (ISO instant
 
 - Company 1—N Applications, Contacts, Outreach.
 - Contact 1—N Outreach (optional link).
-- Application 1—N Interviews (required link); 0..N Outreach, FollowUps (optional links).
-- Outreach 1—N FollowUps (optional link).
+- Application 1—N Interviews (required link); 0..N Outreach (optional links).
 - ActivityEvent references any entity by `entityType` + `entityId` without a foreign key.
 
 ## Deletion rules

@@ -45,7 +45,6 @@ const TABLE_LABELS: { key: BackupDataKey; label: string }[] = [
   { key: 'contacts', label: 'Contacts' },
   { key: 'outreach', label: 'Outreach' },
   { key: 'interviews', label: 'Interviews' },
-  { key: 'followUps', label: 'Follow-ups' },
   { key: 'resumeVersions', label: 'Resume versions' },
   { key: 'savedLinks', label: 'Job portal links' },
   { key: 'activityEvents', label: 'Activity events' },

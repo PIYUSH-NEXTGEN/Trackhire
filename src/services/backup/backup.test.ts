@@ -4,7 +4,6 @@ import { createActivityEventRepository } from '@/db/repositories/activityEvents'
 import { createApplicationRepository } from '@/db/repositories/applications'
 import { createCompanyRepository } from '@/db/repositories/companies'
 import { createContactRepository } from '@/db/repositories/contacts'
-import { createFollowUpRepository } from '@/db/repositories/followUps'
 import { createInterviewRepository } from '@/db/repositories/interviews'
 import { createOutreachRepository } from '@/db/repositories/outreach'
 import { createPreferencesRepository } from '@/db/repositories/preferences'
@@ -113,12 +112,13 @@ async function seed(target: TrackHireDatabase) {
     interviewer: 'Jane Doe',
     checklist: [{ id: 't1', label: 'Research company', done: true }],
   })
-  const followUps = createFollowUpRepository(target)
-  await followUps.create({
-    title: 'Follow up with recruiter',
+  await target.followUps.add({
+    id: 'legacy-follow-up',
+    title: 'Legacy follow-up',
     dueAt: '2026-12-28',
-    applicationId: application.id,
-    outreachId: record.id,
+    status: 'pending',
+    createdAt: '2026-12-20T10:00:00.000Z',
+    updatedAt: '2026-12-20T10:00:00.000Z',
   })
   const savedLinks = createSavedLinkRepository(target)
   await savedLinks.create({ kind: 'jobPortal', url: 'https://jobs.example/view/42' })
@@ -141,7 +141,6 @@ function makeBackup(data: Partial<BackupData> = {}): BackupFile {
       contacts: [],
       outreach: [],
       interviews: [],
-      followUps: [],
       resumeVersions: [],
       savedLinks: [],
       activityEvents: [],
@@ -180,7 +179,7 @@ describe('backup export', () => {
     expect(backup.data.contacts).toHaveLength(1)
     expect(backup.data.outreach).toHaveLength(1)
     expect(backup.data.interviews).toHaveLength(1)
-    expect(backup.data.followUps).toHaveLength(1)
+    expect('followUps' in backup.data).toBe(false)
     expect(backup.data.resumeVersions).toHaveLength(1)
     expect(backup.data.savedLinks).toHaveLength(1)
     expect(backup.data.savedLinks[0].kind).toBe('jobPortal')
@@ -328,13 +327,27 @@ describe('backup validation', () => {
     })
   })
 
-  it('drops the removed goals table from older backups', () => {
+  it('drops the removed goals and followUps tables from older backups', () => {
     const legacy = {
       ...makeBackup(),
-      data: { ...makeBackup().data, goals: [] },
+      data: {
+        ...makeBackup().data,
+        goals: [],
+        followUps: [
+          {
+            id: 'f1',
+            title: 'Old follow-up',
+            dueAt: '2026-12-28',
+            status: 'pending',
+            createdAt: '2026-12-20T10:00:00.000Z',
+            updatedAt: '2026-12-20T10:00:00.000Z',
+          },
+        ],
+      },
     }
     const parsed = parseOk(JSON.stringify(legacy))
     expect('goals' in parsed.data).toBe(false)
+    expect('followUps' in parsed.data).toBe(false)
   })
 
   it('defaults missing home counters to zero and rejects invalid counters', () => {
@@ -408,7 +421,7 @@ describe('round-trip import', () => {
 
     const emptyPreview = await previewImport(otherDb, backup)
     expect(emptyPreview.exportedAt).toBe(backup.exportedAt)
-    const recordCount = 7 + backup.data.activityEvents.length
+    const recordCount = 6 + backup.data.activityEvents.length
     expect(emptyPreview.totalRecords).toBe(recordCount)
     expect(emptyPreview.preferenceCount).toBe(2)
     expect(emptyPreview.skippedRecords).toBe(0)
@@ -461,7 +474,7 @@ describe('merge import', () => {
     const before = await collectBackupData(otherDb)
     const second = await applyImport(otherDb, backup, 'merge')
     expect(second.inserted.companies).toBe(0)
-    expect(second.skipped).toBe(7 + 2 + backup.data.activityEvents.length)
+    expect(second.skipped).toBe(6 + 2 + backup.data.activityEvents.length)
     expect(await collectBackupData(otherDb)).toEqual(before)
   })
 

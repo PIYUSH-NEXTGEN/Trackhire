@@ -2,7 +2,6 @@ import type {
   ActivityEvent,
   Application,
   ApplicationStatus,
-  FollowUp,
   Interview,
   Outreach,
 } from '@/types/domain'
@@ -51,8 +50,6 @@ export interface DashboardStats {
   rejections: number
   /** Applications not in Offer Received, Rejected, Withdrawn, or Ghosted. */
   activeApplications: number
-  /** Follow-up records with status pending. */
-  pendingFollowUps: number
 }
 
 /**
@@ -63,9 +60,8 @@ export function computeDashboardStats(input: {
   applications: Application[]
   outreach: Outreach[]
   interviews: Interview[]
-  followUps: FollowUp[]
 }): DashboardStats {
-  const { applications, outreach, interviews, followUps } = input
+  const { applications, outreach, interviews } = input
 
   let totalColdEmails = 0
   let totalColdDMs = 0
@@ -98,7 +94,6 @@ export function computeDashboardStats(input: {
     offers,
     rejections,
     activeApplications,
-    pendingFollowUps: followUps.filter((followUp) => followUp.status === 'pending').length,
   }
 }
 

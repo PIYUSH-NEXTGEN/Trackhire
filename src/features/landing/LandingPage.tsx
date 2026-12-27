@@ -308,8 +308,8 @@ export function LandingPage() {
           </h1>
 
           <p className="mx-auto mt-[30px] max-w-[720px] animate-rise text-[19px] leading-[1.55] text-[var(--l-muted)]">
-            Track applications, follow-ups, and key totals from your job search in one private
-            workspace. No account, no server. Your records stay in this browser.
+            Track job links, cold DM follow-ups, and key totals from your job search in one
+            private workspace. No account, no server. Your records stay in this browser.
           </p>
 
           <div className="mt-[30px] flex animate-rise justify-center">

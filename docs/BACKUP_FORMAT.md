@@ -25,7 +25,6 @@ The code that implements this contract is in `src/services/backup/`.
     "contacts": [],
     "outreach": [],
     "interviews": [],
-    "followUps": [],
     "resumeVersions": [],
     "savedLinks": [],
     "activityEvents": [],
@@ -51,7 +50,7 @@ The code that implements this contract is in `src/services/backup/`.
 | schemaVersion | yes | Database schema version (`1`). A higher value is rejected with "update TrackHire" guidance. |
 | exportedAt | yes | ISO 8601 UTC instant of the export. |
 | appVersion | yes | App version string that wrote the file. |
-| data | yes | Object with every table below and `searchCounts`. Unknown keys are rejected; older backups without `searchCounts` default to zero counters. |
+| data | yes | Object with every table below and `searchCounts`. Unknown keys are rejected; older backups without `searchCounts` default to zero counters. Legacy `applications`, `goals`, and `followUps` keys in older backups are dropped on import. |
 
 ### Record rules
 
@@ -73,9 +72,8 @@ captures it with the rest of the snapshot.
 | contacts | id | id, name (≤150), createdAt, updatedAt | companyId, designation (≤120), email, linkedinUrl, phone (≤40), notes |
 | outreach | id | id, companyId, type, responseStatus, createdAt, updatedAt; sentAt when status is not `Not Sent` | contactId, applicationId, sentAt, subject (≤200), messageNotes, respondedAt, followUpDate |
 | interviews | id | id, applicationId, round (≤100), type, scheduledAt, createdAt, updatedAt | interviewer, meetingUrl, preparationNotes, questionsAsked, feedback, outcome, checklist (`{ id, label, done }[]`, max 100) |
-| followUps | id | id, title (≤200), dueAt, status, createdAt, updatedAt | applicationId, outreachId, notes, completedAt |
 | resumeVersions | id | id, name (≤120), createdAt, updatedAt | description |
-| savedLinks | id | id, kind (`jobPortal`), url (http/https, ≤1000), createdAt, updatedAt | followUpDays (whole number 1..365) |
+| savedLinks | id | id, kind (`jobPortal`), url (http/https, ≤1000), createdAt, updatedAt | none |
 | goals | id | id, activityType, target (whole number 1..10000), period, enabled, createdAt, updatedAt | none |
 | activityEvents | id | id, entityType, entityId, eventType, description, occurredAt | metadata (JSON object) |
 | preferences | key | key, value | none |
@@ -89,7 +87,6 @@ Enum values match `src/types/domain.ts`:
 - outreach type: Cold Email, LinkedIn DM, Referral Request, Recruiter Outreach, Other.
 - response status: Not Sent, Sent, Delivered, Replied, No Response, Follow-up Needed, Not Interested.
 - interview type: Technical, HR, Managerial, Behavioral, Assessment, Other.
-- follow-up status: pending, completed, cancelled.
 - goal activity type: application, cold_email, linkedin_dm, outreach; period: daily, weekly.
 - activity entity type: application, outreach, interview, followUp, contact, company, goal, resumeVersion.
 
@@ -105,9 +102,8 @@ After record validation, TrackHire checks the backup as one unit:
 - No duplicate `id` in any table. No duplicate preference `key`.
 - Company names are unique case-insensitively within the backup.
 - `applications.companyId` and `contacts.companyId` must exist in `companies`.
-- `applications.resumeVersionId`, `contacts.companyId`, `outreach.contactId`,
-  `outreach.applicationId`, `followUps.applicationId`, and `followUps.outreachId` must
-  exist in the matching table.
+- `applications.resumeVersionId`, `contacts.companyId`, `outreach.contactId`, and
+  `outreach.applicationId` must exist in the matching table.
 - `outreach.companyId` and `interviews.applicationId` must exist.
 - Activity events may point to records that no longer exist. They are history and are
   allowed.

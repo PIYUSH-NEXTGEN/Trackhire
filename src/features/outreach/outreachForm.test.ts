@@ -6,6 +6,7 @@ import {
   validateOutreachForm,
 } from '@/features/outreach/outreachForm'
 import { NEW_COMPANY } from '@/features/applications/applicationForm'
+import { todayLocalDate } from '@/lib/dates'
 import type { Outreach } from '@/types/domain'
 
 describe('outreach form validation', () => {
@@ -69,7 +70,7 @@ describe('outreach form mapping', () => {
       contactId: undefined,
       applicationId: undefined,
       type: 'Cold Email',
-      sentAt: '2026-12-26',
+      sentAt: todayLocalDate(),
       subject: undefined,
       messageNotes: undefined,
       responseStatus: 'Sent',

@@ -104,13 +104,13 @@ export function createApplicationRepository(db: TrackHireDatabase = defaultDb) {
     },
 
     /**
-     * Deletes an application with its interviews. Outreach and follow-ups that
-     * reference it are detached and kept. Activity events are kept as history.
+     * Deletes an application with its interviews. Outreach that references it
+     * is detached and kept. Activity events are kept as history.
      */
     async remove(id: string): Promise<void> {
       await db.transaction(
         'rw',
-        [db.applications, db.interviews, db.outreach, db.followUps],
+        [db.applications, db.interviews, db.outreach],
         async () => {
           const existing = await db.applications.get(id)
           if (!existing) throw new RepositoryError('NOT_FOUND', 'Application not found.')
@@ -119,14 +119,6 @@ export function createApplicationRepository(db: TrackHireDatabase = defaultDb) {
           await db.outreach.bulkPut(
             outreach.map((o) => ({
               ...o,
-              applicationId: undefined,
-              updatedAt: nowIso(),
-            })),
-          )
-          const followUps = await db.followUps.where('applicationId').equals(id).toArray()
-          await db.followUps.bulkPut(
-            followUps.map((f) => ({
-              ...f,
               applicationId: undefined,
               updatedAt: nowIso(),
             })),

@@ -8,7 +8,7 @@ const STORAGE_NOTES = [
   {
     icon: Database,
     title: 'Records & counters',
-    text: 'Applications, follow-ups, activity history, preferences, and home-page counters stay on this device.',
+    text: 'Saved job links, outreach, activity history, preferences, and home-page counters stay on this device.',
   },
   {
     icon: Lock,

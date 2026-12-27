@@ -4,12 +4,10 @@ import { createActivityEventRepository } from '@/db/repositories/activityEvents'
 import { createApplicationRepository } from '@/db/repositories/applications'
 import { createCompanyRepository } from '@/db/repositories/companies'
 import { createContactRepository } from '@/db/repositories/contacts'
-import { createFollowUpRepository } from '@/db/repositories/followUps'
 import { createInterviewRepository } from '@/db/repositories/interviews'
 import { createOutreachRepository } from '@/db/repositories/outreach'
 import { createPreferencesRepository } from '@/db/repositories/preferences'
 import { createResumeVersionRepository } from '@/db/repositories/resumeVersions'
-import { RepositoryError } from '@/db/repositories/errors'
 
 let seq = 0
 let db: TrackHireDatabase
@@ -103,12 +101,11 @@ describe('application repository', () => {
     expect(statusEvents[0].metadata).toEqual({ from: 'Applied', to: 'Interview Scheduled' })
   })
 
-  it('deleting an application removes interviews, detaches outreach and follow-ups, keeps events', async () => {
+  it('deleting an application removes interviews, detaches outreach, keeps events', async () => {
     const companies = createCompanyRepository(db)
     const applications = createApplicationRepository(db)
     const outreach = createOutreachRepository(db)
     const interviews = createInterviewRepository(db)
-    const followUps = createFollowUpRepository(db)
     const events = createActivityEventRepository(db)
 
     const acme = await companies.create({ name: 'Acme' })
@@ -132,13 +129,6 @@ describe('application repository', () => {
       scheduledAt: '2026-12-10T10:00:00.000Z',
       checklist: [],
     })
-    const followUp = await followUps.create({
-      applicationId: app.id,
-      outreachId: out.id,
-      title: 'Ping recruiter',
-      dueAt: '2026-12-08',
-    })
-
     await applications.remove(app.id)
 
     expect(await applications.get(app.id)).toBeUndefined()
@@ -146,15 +136,11 @@ describe('application repository', () => {
     const keptOutreach = await outreach.get(out.id)
     expect(keptOutreach).toBeDefined()
     expect(keptOutreach?.applicationId).toBeUndefined()
-    const keptFollowUp = await followUps.get(followUp.id)
-    expect(keptFollowUp).toBeDefined()
-    expect(keptFollowUp?.applicationId).toBeUndefined()
-    expect(keptFollowUp?.outreachId).toBe(out.id)
     expect((await events.listByEntity('application', app.id)).length).toBeGreaterThan(0)
   })
 })
 
-describe('contact, outreach, follow-up relationships', () => {
+describe('contact and outreach relationships', () => {
   it('detaches outreach when a contact is deleted', async () => {
     const companies = createCompanyRepository(db)
     const contacts = createContactRepository(db)
@@ -193,46 +179,9 @@ describe('contact, outreach, follow-up relationships', () => {
     expect(types).toContain('outreach.replied')
   })
 
-  it('marks follow-ups completed with a timestamp and records the event', async () => {
-    const followUps = createFollowUpRepository(db)
-    const events = createActivityEventRepository(db)
-    const followUp = await followUps.create({ title: 'Ping recruiter', dueAt: '2026-12-08' })
-    const completed = await followUps.update(followUp.id, { status: 'completed' })
-    expect(completed.completedAt).toBeDefined()
-    const types = (await events.listByEntity('followUp', followUp.id)).map((e) => e.eventType)
-    expect(types).toEqual(['follow_up.completed', 'follow_up.scheduled'])
-  })
-
-  it('rejects follow-ups linked to a missing outreach record', async () => {
-    const followUps = createFollowUpRepository(db)
-    await expect(
-      followUps.create({ outreachId: 'missing', title: 'Ping', dueAt: '2026-12-08' }),
-    ).rejects.toBeInstanceOf(RepositoryError)
-  })
 })
 
 describe('outreach and resume deletion rules', () => {
-  it('detaches follow-ups on outreach removal and keeps events', async () => {
-    const companies = createCompanyRepository(db)
-    const outreach = createOutreachRepository(db)
-    const followUps = createFollowUpRepository(db)
-    const acme = await companies.create({ name: 'Acme' })
-    const out = await outreach.create({
-      companyId: acme.id,
-      type: 'Cold Email',
-      responseStatus: 'Sent',
-      sentAt: '2026-12-02',
-    })
-    const followUp = await followUps.create({
-      outreachId: out.id,
-      title: 'Ping',
-      dueAt: '2026-12-08',
-    })
-    await outreach.remove(out.id)
-    const kept = await followUps.get(followUp.id)
-    expect(kept?.outreachId).toBeUndefined()
-  })
-
   it('detaches applications when a resume version is removed', async () => {
     const companies = createCompanyRepository(db)
     const applications = createApplicationRepository(db)

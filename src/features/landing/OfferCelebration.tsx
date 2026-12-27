@@ -284,8 +284,8 @@ export function OfferCelebration({
           id="offer-celebration-description"
           className="mx-auto mt-3 max-w-[320px] text-[14px] leading-[1.65] text-[var(--l-muted)]"
         >
-          Congratulations. All those applications, messages, and follow-ups led to a yes. Take a
-          moment to enjoy this one.
+          Congratulations. All those messages and follow-ups led to a yes. Take a moment to
+          enjoy this one.
         </p>
 
         <button

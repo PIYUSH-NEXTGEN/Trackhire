@@ -3,7 +3,7 @@ import {
   computeApplicationFunnel,
   computeDashboardStats,
 } from '@/services/analytics/dashboardMetrics'
-import type { ActivityEvent, Application, FollowUp, Interview, Outreach } from '@/types/domain'
+import type { ActivityEvent, Application, Interview, Outreach } from '@/types/domain'
 
 function app(id: string, status: Application['status']): Application {
   return {
@@ -52,17 +52,6 @@ const interview: Interview = {
   updatedAt: '2026-12-10T10:00:00.000Z',
 }
 
-function followUp(id: string, status: FollowUp['status']): FollowUp {
-  return {
-    id,
-    title: 'Ping',
-    dueAt: '2026-12-28',
-    status,
-    createdAt: '2026-12-20T10:00:00.000Z',
-    updatedAt: '2026-12-20T10:00:00.000Z',
-  }
-}
-
 describe('computeDashboardStats', () => {
   it('derives all statistics from records', () => {
     const applications = [
@@ -82,7 +71,6 @@ describe('computeDashboardStats', () => {
       applications,
       outreach,
       interviews: [interview],
-      followUps: [followUp('f1', 'pending'), followUp('f2', 'completed')],
     })
 
     expect(stats).toEqual({
@@ -95,7 +83,6 @@ describe('computeDashboardStats', () => {
       offers: 1,
       rejections: 1,
       activeApplications: 2,
-      pendingFollowUps: 1,
     })
   })
 
@@ -104,7 +91,6 @@ describe('computeDashboardStats', () => {
       applications: [],
       outreach: [],
       interviews: [],
-      followUps: [],
     })
     expect(Object.values(stats).every((value) => value === 0)).toBe(true)
   })
