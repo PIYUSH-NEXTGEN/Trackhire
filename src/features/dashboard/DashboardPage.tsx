@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { Mail, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -11,6 +11,17 @@ import { SavedLinksSection } from '@/features/dashboard/SavedLinksSection'
 interface DashboardData {
   savedLinks: SavedLink[]
 }
+
+const FEEDBACK_EMAIL = 'piyush.intech@gmail.com'
+const X_PROFILE_URL = 'https://x.com/Piyush_NextGen'
+const FEEDBACK_SUBJECT = 'TrackHire feedback'
+const FEEDBACK_BODY = 'Hi Piyush,\n\nI have an idea for TrackHire:\n\n'
+const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+  FEEDBACK_EMAIL,
+)}&su=${encodeURIComponent(FEEDBACK_SUBJECT)}&body=${encodeURIComponent(FEEDBACK_BODY)}`
+
+const contactLinkClass =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3.5 text-sm font-medium text-text transition-colors hover:bg-surface-hover'
 
 export function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null)
@@ -52,6 +63,34 @@ export function DashboardPage() {
       <PageHeader
         title="Dashboard"
         description="Your saved links and cold DM follow-ups at a glance."
+        actions={
+          <div className="flex flex-col gap-2 sm:items-end">
+            <p className="text-xs text-text-muted">
+              Want to add something to this app? Email me or DM me on X.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={GMAIL_COMPOSE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={contactLinkClass}
+                title={`Open a Gmail draft to ${FEEDBACK_EMAIL}`}
+              >
+                <Mail size={15} aria-hidden="true" />
+                Email me your idea
+              </a>
+              <a
+                href={X_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={contactLinkClass}
+                title="Message Piyush on X"
+              >
+                DM me on X
+              </a>
+            </div>
+          </div>
+        }
       />
 
       {loadError ? (
