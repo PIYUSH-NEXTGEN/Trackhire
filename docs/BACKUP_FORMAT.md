@@ -27,9 +27,16 @@ The code that implements this contract is in `src/services/backup/`.
     "interviews": [],
     "followUps": [],
     "resumeVersions": [],
-    "goals": [],
     "activityEvents": [],
-    "preferences": []
+    "preferences": [],
+    "searchCounts": {
+      "applied": 0,
+      "outreach": 0,
+      "replied": 0,
+      "interviews": 0,
+      "rejected": 0,
+      "offers": 0
+    }
   }
 }
 ```
@@ -43,7 +50,7 @@ The code that implements this contract is in `src/services/backup/`.
 | schemaVersion | yes | Database schema version (`1`). A higher value is rejected with "update TrackHire" guidance. |
 | exportedAt | yes | ISO 8601 UTC instant of the export. |
 | appVersion | yes | App version string that wrote the file. |
-| data | yes | Object with every table below. Missing or unknown keys are rejected. |
+| data | yes | Object with every table below and `searchCounts`. Unknown keys are rejected; older backups without `searchCounts` default to zero counters. |
 
 ### Record rules
 
@@ -52,6 +59,11 @@ fields may be omitted. Empty strings are allowed for optional text fields.
 Timestamps are ISO 8601 UTC instants (`YYYY-MM-DDTHH:mm:ss(.sss)Z`). Date-only
 fields use local calendar dates (`YYYY-MM-DD`) and must be real dates.
 IDs are non-empty strings, unique within their table.
+
+`searchCounts` stores the home-page tally: `applied`, `outreach`, `replied`,
+`interviews`, `rejected`, and `offers`. Every field is a whole number from `0` to
+`999999`. It lives in browser local storage rather than IndexedDB, and JSON export
+captures it with the rest of the snapshot.
 
 | Table | Key | Required fields | Optional fields |
 |---|---|---|---|
@@ -80,8 +92,9 @@ Enum values match `src/types/domain.ts`:
 - activity entity type: application, outreach, interview, followUp, contact, company, goal, resumeVersion.
 
 Known preferences: `theme` (`light`, `dark`, or `system`) and `lastBackupAt` (ISO instant).
-Other preference keys are allowed with any JSON value. Export includes `lastBackupAt` from
-before the export; TrackHire writes the new time after the download starts.
+New users start in `light` mode until they choose `dark`. Other preference keys are allowed
+with any JSON value. Export includes `lastBackupAt` from before the export; TrackHire writes
+the new time after the download starts.
 
 ### Integrity rules
 
@@ -124,12 +137,14 @@ Modes:
 
 - **Merge with current data** (default): adds entries whose ID (or preference key) is not
   in the database. Entries with an existing ID are skipped and not changed. Existing
-  preferences are kept. Merge is blocked when a backup company has the same name
-  (case-insensitive) as a company in the database with a different ID, because that would
-  create duplicate company names. Nothing is written if merge is blocked.
+  preferences are kept. Home counters are filled from the backup only when this browser's
+  counters are all zero; existing non-zero counters are kept. Merge is blocked when a
+  backup company has the same name (case-insensitive) as a company in the database with a
+  different ID, because that would create duplicate company names. Nothing is written if
+  merge is blocked.
 - **Replace all data**: clears every table (including activity events and preferences)
-  and writes the backup. A confirmation dialog is required. This cannot be undone from
-  TrackHire, so export a backup first if needed.
+  and writes the backup, and restores the backup's home counters. A confirmation dialog
+  is required. This cannot be undone from TrackHire, so export a backup first if needed.
 
 All writes for one import run in one read-write IndexedDB transaction. If any write fails
 (for example because browser storage is full), the transaction rolls back and the database
@@ -140,7 +155,8 @@ the backup reminder.
 
 ## CSV export
 
-Four exports are available: applications, outreach, contacts, interviews.
+Exports include applications, outreach, contacts, interviews, and home counters. The
+Settings page currently offers Applications and Home counters CSV files.
 
 - Encoding: UTF-8 with a byte order mark (U+FEFF).
 - Line endings: CRLF. Trailing CRLF after the last row.
@@ -151,7 +167,8 @@ Four exports are available: applications, outreach, contacts, interviews.
   user text that begins with a minus sign.
 - Files contain only their own record type plus names of linked records.
 - File names: `trackhire-applications-YYYY-MM-DD.csv`, `trackhire-outreach-YYYY-MM-DD.csv`,
-  `trackhire-contacts-YYYY-MM-DD.csv`, `trackhire-interviews-YYYY-MM-DD.csv` using the local date.
+  `trackhire-contacts-YYYY-MM-DD.csv`, `trackhire-interviews-YYYY-MM-DD.csv`, and
+  `trackhire-counters-YYYY-MM-DD.csv` using the local date.
 
 Columns:
 
@@ -166,6 +183,8 @@ Columns:
 - **interviews**: Company, Position, Round, Interview type, Scheduled at, Interviewer,
   Meeting URL, Preparation notes, Questions asked, Feedback, Outcome, Preparation tasks
   (`Label: done; Label: pending`), Created at, Updated at.
+- **counters**: Jobs applied, Cold DMs & emails, People replied, Interviews, Rejected,
+  Offers. One data row holds the current home-page tally totals.
 
 Missing optional values become empty cells. Linked names that cannot be found become empty
 cells (interviews) or `Unknown company` (applications/outreach interview labels where

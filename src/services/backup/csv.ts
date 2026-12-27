@@ -1,3 +1,7 @@
+import {
+  DEFAULT_SEARCH_COUNTS,
+  type SearchCounts,
+} from '@/features/landing/searchCounts'
 import type {
   Application,
   Company,
@@ -40,7 +44,7 @@ export function toCsv(headers: readonly string[], rows: readonly unknown[][]): s
   return `${BOM}${lines.join('\r\n')}\r\n`
 }
 
-export type CsvKind = 'applications' | 'outreach' | 'contacts' | 'interviews'
+export type CsvKind = 'applications' | 'outreach' | 'contacts' | 'interviews' | 'counters'
 
 export interface CsvExport {
   kind: CsvKind
@@ -57,6 +61,7 @@ export interface CsvSourceData {
   outreach: Outreach[]
   interviews: Interview[]
   resumeVersions: ResumeVersion[]
+  searchCounts?: SearchCounts
 }
 
 export const CSV_HEADERS = {
@@ -109,6 +114,14 @@ export const CSV_HEADERS = {
     'Preparation tasks',
     'Created at',
     'Updated at',
+  ],
+  counters: [
+    'Jobs applied',
+    'Cold DMs & emails',
+    'People replied',
+    'Interviews',
+    'Rejected',
+    'Offers',
   ],
 } as const
 
@@ -249,6 +262,29 @@ export function buildInterviewsCsv(
   }
 }
 
+export function buildCountersCsv(
+  data: Pick<CsvSourceData, 'searchCounts'>,
+  today: ISODate,
+): CsvExport {
+  const counts = data.searchCounts ?? DEFAULT_SEARCH_COUNTS
+  const rows = [
+    [
+      counts.applied,
+      counts.outreach,
+      counts.replied,
+      counts.interviews,
+      counts.rejected,
+      counts.offers,
+    ],
+  ]
+  return {
+    kind: 'counters',
+    filename: `trackhire-counters-${today}.csv`,
+    content: toCsv(CSV_HEADERS.counters, rows),
+    rowCount: rowCount(rows),
+  }
+}
+
 /** Builds one CSV export by kind from a full data snapshot. */
 export function buildCsvExport(
   kind: CsvKind,
@@ -264,5 +300,7 @@ export function buildCsvExport(
       return buildContactsCsv(data, today)
     case 'interviews':
       return buildInterviewsCsv(data, today)
+    case 'counters':
+      return buildCountersCsv(data, today)
   }
 }

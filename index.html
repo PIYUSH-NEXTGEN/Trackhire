@@ -15,10 +15,12 @@
     <title>TrackHire</title>
     <script>
       // Apply the cached appearance preference before first paint to avoid a flash.
+      // New users start in light mode; an explicit dark choice stays dark.
       // The preference's source of truth is IndexedDB; this cache only controls theme.
       ;(function () {
         try {
-          var theme = localStorage.getItem('trackhire-theme') || 'system'
+          var stored = localStorage.getItem('trackhire-theme')
+          var theme = stored === 'dark' || stored === 'light' || stored === 'system' ? stored : 'light'
           var dark =
             theme === 'dark' ||
             (theme === 'system' &&

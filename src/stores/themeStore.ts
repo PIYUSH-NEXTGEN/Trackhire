@@ -21,9 +21,9 @@ function resolveTheme(theme: ThemePreference): ResolvedTheme {
 function readCachedTheme(): ThemePreference {
   try {
     const cached = localStorage.getItem(STORAGE_KEY)
-    return (THEMES as readonly string[]).includes(cached ?? '') ? (cached as ThemePreference) : 'system'
+    return (THEMES as readonly string[]).includes(cached ?? '') ? (cached as ThemePreference) : 'light'
   } catch {
-    return 'system'
+    return 'light'
   }
 }
 
@@ -48,10 +48,11 @@ interface ThemeState {
 }
 
 let mediaListenerAttached = false
+const initialTheme = readCachedTheme()
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  theme: readCachedTheme(),
-  resolved: resolveTheme(readCachedTheme()),
+  theme: initialTheme,
+  resolved: resolveTheme(initialTheme),
   hydrated: false,
 
   init: async () => {

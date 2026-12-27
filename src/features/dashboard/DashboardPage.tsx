@@ -5,20 +5,13 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
-import type {
-  ActivityEvent,
-  Application,
-  Company,
-  FollowUp,
-  ResumeVersion,
-} from '@/types/domain'
-import { applicationRepository } from '@/db/repositories/applications'
+import type { Application, Company, FollowUp, ResumeVersion } from '@/types/domain'
+import { applicationRepository, UNTITLED_ROLE } from '@/db/repositories/applications'
 import { companyRepository } from '@/db/repositories/companies'
 import { followUpRepository } from '@/db/repositories/followUps'
 import { resumeVersionRepository } from '@/db/repositories/resumeVersions'
-import { activityEventRepository } from '@/db/repositories/activityEvents'
 import { todayLocalDate } from '@/lib/dates'
-import { formatDateOnly, formatDateTime } from '@/lib/format'
+import { formatDateOnly } from '@/lib/format'
 import {
   loadSearchCounts,
   SEARCH_COUNTS_STORAGE_KEY,
@@ -26,13 +19,13 @@ import {
 } from '@/features/landing/searchCounts'
 import { ApplicationFormDialog } from '@/features/applications/ApplicationFormDialog'
 import { FollowUpFormDialog } from '@/features/followUps/FollowUpFormDialog'
+import { STATUS_TONES } from '@/features/applications/statusMeta'
 
 interface DashboardData {
   applications: Application[]
   companies: Company[]
   followUps: FollowUp[]
   resumeVersions: ResumeVersion[]
-  recentEvents: ActivityEvent[]
 }
 
 function StatTile({ label, value }: { label: string; value: number }) {
@@ -64,21 +57,17 @@ export function DashboardPage() {
 
   const reload = useCallback(async () => {
     try {
-      const [applications, companies, followUps, resumeVersions, recentEvents] = await Promise.all(
-        [
-          applicationRepository.list(),
-          companyRepository.list(),
-          followUpRepository.list(),
-          resumeVersionRepository.list(),
-          activityEventRepository.listRecent(8),
-        ],
-      )
+      const [applications, companies, followUps, resumeVersions] = await Promise.all([
+        applicationRepository.list(),
+        companyRepository.list(),
+        followUpRepository.list(),
+        resumeVersionRepository.list(),
+      ])
       setData({
         applications,
         companies,
         followUps,
         resumeVersions,
-        recentEvents,
       })
       setLoadError(null)
     } catch {
@@ -109,11 +98,23 @@ export function DashboardPage() {
     [data],
   )
 
+  const companyById = useMemo(
+    () => new Map((data?.companies ?? []).map((company) => [company.id, company])),
+    [data],
+  )
+
+  const applications = useMemo(
+    () =>
+      data
+        ? [...data.applications].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        : [],
+    [data],
+  )
+
   const hasAnyData = Boolean(
     data &&
       (data.applications.length > 0 ||
         data.followUps.length > 0 ||
-        data.recentEvents.length > 0 ||
         Object.values(counts).some((value) => value > 0)),
   )
 
@@ -122,14 +123,6 @@ export function DashboardPage() {
       <PageHeader
         title="Dashboard"
         description="Your job search totals and upcoming tasks at a glance."
-        actions={
-          <Link
-            to="/applications"
-            className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-surface px-3.5 text-sm font-medium text-text transition-colors hover:bg-surface-hover"
-          >
-            View applications
-          </Link>
-        }
       />
 
       <div className="flex flex-wrap items-center gap-2" aria-label="Quick actions">
@@ -224,19 +217,37 @@ export function DashboardPage() {
               )}
             </Section>
 
-            <Section title="Recent activity">
-              {data.recentEvents.length === 0 ? (
-                <p className="text-sm text-text-muted">No activity recorded yet.</p>
+            <Section title="Applications">
+              {applications.length === 0 ? (
+                <p className="text-sm text-text-muted">No applications yet.</p>
               ) : (
-                <ul className="flex flex-col gap-3">
-                  {data.recentEvents.map((event) => (
-                    <li key={event.id} className="text-sm">
-                      <p className="text-text">{event.description}</p>
-                      <p className="mt-0.5 text-xs text-text-subtle">
-                        {formatDateTime(event.occurredAt)}
-                      </p>
-                    </li>
-                  ))}
+                <ul className="flex flex-col gap-2">
+                  {applications.map((application) => {
+                    const company = companyById.get(application.companyId)
+                    const companyName = company?.name ?? 'Unknown company'
+                    const hasPosition =
+                      application.position.trim() !== '' &&
+                      application.position.trim() !== UNTITLED_ROLE
+                    return (
+                      <li key={application.id}>
+                        <Link
+                          to={`/applications/${application.id}`}
+                          className="flex items-start justify-between gap-3 rounded-md border border-transparent px-2 py-2 text-sm transition-colors hover:border-border hover:bg-surface-hover"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-text">
+                              {hasPosition ? application.position : companyName}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-text-muted">
+                              {hasPosition ? `${companyName} · ` : ''}
+                              Applied {formatDateOnly(application.applicationDate)}
+                            </p>
+                          </div>
+                          <Badge tone={STATUS_TONES[application.status]}>{application.status}</Badge>
+                        </Link>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </Section>

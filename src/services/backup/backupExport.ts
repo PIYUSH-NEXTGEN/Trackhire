@@ -1,5 +1,10 @@
 import { db as defaultDb, type TrackHireDatabase } from '@/db/database'
 import {
+  loadSearchCounts,
+  normalizeSearchCounts,
+  type SearchCounts,
+} from '@/features/landing/searchCounts'
+import {
   APP_VERSION,
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
@@ -16,7 +21,10 @@ function sortById<T extends { id: string }>(records: T[]): T[] {
  * Reads every table in one read transaction so the snapshot is consistent.
  * Records are sorted by ID (preferences by key) for stable files and diffs.
  */
-export async function collectBackupData(db: TrackHireDatabase = defaultDb): Promise<BackupData> {
+export async function collectBackupData(
+  db: TrackHireDatabase = defaultDb,
+  loadCounts: () => SearchCounts = loadSearchCounts,
+): Promise<BackupData> {
   return db.transaction(
     'r',
     [
@@ -62,17 +70,19 @@ export async function collectBackupData(db: TrackHireDatabase = defaultDb): Prom
         resumeVersions: sortById(resumeVersions),
         activityEvents: sortById(activityEvents),
         preferences: [...preferences].sort((a, b) => a.key.localeCompare(b.key)),
+        searchCounts: normalizeSearchCounts(loadCounts()),
       }
     },
   )
 }
 
-/** Builds a versioned backup from the current database snapshot. */
+/** Builds a versioned backup from the current database and home-counter snapshot. */
 export async function createBackup(
   db: TrackHireDatabase = defaultDb,
   now: () => string = () => new Date().toISOString(),
+  loadCounts: () => SearchCounts = loadSearchCounts,
 ): Promise<BackupFile> {
-  const data = await collectBackupData(db)
+  const data = await collectBackupData(db, loadCounts)
   return {
     format: BACKUP_FORMAT,
     formatVersion: BACKUP_FORMAT_VERSION,

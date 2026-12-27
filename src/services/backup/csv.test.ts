@@ -3,6 +3,7 @@ import {
   CSV_HEADERS,
   buildApplicationsCsv,
   buildContactsCsv,
+  buildCountersCsv,
   buildCsvExport,
   buildInterviewsCsv,
   buildOutreachCsv,
@@ -113,6 +114,7 @@ describe('CSV exports', () => {
     outreach: [outreachRecord],
     interviews: [interview],
     resumeVersions: [resume],
+    searchCounts: { applied: 7, outreach: 11, replied: 4, interviews: 2, rejected: 3, offers: 1 },
   }
 
   it('exports applications with linked names and safe notes', () => {
@@ -168,10 +170,22 @@ describe('CSV exports', () => {
     expect(csv.content.split('\r\n').filter(Boolean)).toHaveLength(1)
   })
 
+  it('exports home counters as one summary row', () => {
+    const csv = buildCountersCsv(source, TODAY)
+    expect(csv.kind).toBe('counters')
+    expect(csv.filename).toBe('trackhire-counters-2026-12-26.csv')
+    expect(csv.rowCount).toBe(1)
+    expect(csv.content).toContain(
+      `"${CSV_HEADERS.counters.join('","')}"\r\n`,
+    )
+    expect(csv.content).toContain('"7","11","4","2","3","1"')
+  })
+
   it('builds each kind through buildCsvExport', () => {
     expect(buildCsvExport('applications', source, TODAY)).toEqual(buildApplicationsCsv(source, TODAY))
     expect(buildCsvExport('outreach', source, TODAY)).toEqual(buildOutreachCsv(source, TODAY))
     expect(buildCsvExport('contacts', source, TODAY)).toEqual(buildContactsCsv(source, TODAY))
     expect(buildCsvExport('interviews', source, TODAY)).toEqual(buildInterviewsCsv(source, TODAY))
+    expect(buildCsvExport('counters', source, TODAY)).toEqual(buildCountersCsv(source, TODAY))
   })
 })

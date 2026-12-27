@@ -18,7 +18,10 @@ async function step(name, fn) {
 }
 
 const browser = await chromium.launch()
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 900 },
+  colorScheme: 'dark',
+})
 const page = await context.newPage()
 page.setDefaultTimeout(8000)
 const errors = []
@@ -44,6 +47,11 @@ await step('landing page loads and opens the workspace', async () => {
   await page.goto(BASE)
   await page.getByRole('heading', { name: /Your job tracking/i, level: 1 }).waitFor()
   await page.waitForTimeout(900)
+  assert.equal(
+    await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+    'light',
+    'First-time users should start in light mode even when the OS prefers dark',
+  )
   await page.screenshot({ path: `${SHOTS}/landing-desktop.png`, fullPage: true })
   await expectNoOverflow('landing /')
 
@@ -86,7 +94,7 @@ await step('dashboard loads without a sidebar or command palette', async () => {
 })
 
 await step('applications empty state', async () => {
-  await page.getByRole('link', { name: 'View applications' }).click()
+  await page.goto(`${BASE}/applications`)
   await page.getByRole('heading', { name: 'No applications yet' }).waitFor()
 })
 
@@ -242,7 +250,12 @@ await step('dashboard shows counter stats and upcoming tasks', async () => {
   assert.equal(await page.getByRole('heading', { name: 'Activity', exact: true }).count(), 0)
   assert.equal(await page.getByRole('heading', { name: 'Application funnel', exact: true }).count(), 0)
 
-  await page.getByText('Status changed from Interview Scheduled to Offer Received').waitFor()
+  assert.equal(await page.getByRole('heading', { name: 'Recent activity', exact: true }).count(), 0)
+  const applicationsSection = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Applications', exact: true }) })
+  await applicationsSection.getByRole('link', { name: /Backend Developer/ }).waitFor()
+  await applicationsSection.getByText('Offer Received').waitFor()
   await page.getByText('No pending follow-ups.').waitFor()
 
   // Quick action: schedule a follow-up due today.
@@ -256,7 +269,6 @@ await step('dashboard shows counter stats and upcoming tasks', async () => {
   await page.getByText('Today', { exact: true }).waitFor()
   const statAfter = await readStats()
   assert.equal(statAfter['Pending follow-ups'], '1')
-  await page.getByText('Follow-up scheduled: Ping recruiter about offer').waitFor()
   await page.screenshot({ path: `${SHOTS}/dashboard-desktop.png`, fullPage: true })
 })
 
@@ -297,53 +309,28 @@ await step('calendar page: complete, reopen, edit, add, and delete follow-ups', 
   assert.equal(await page.getByText('Check application status', { exact: true }).count(), 0)
 })
 
-await step('settings page: resume versions', async () => {
+await step('settings page: local data and backup sections only', async () => {
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor()
+  await page.getByRole('heading', { name: 'Local data', level: 2 }).waitFor()
+  await page.getByRole('heading', { name: 'Backup & Restore', level: 2 }).waitFor()
 
-  const resumeRegion = page.getByRole('region', { name: 'Resume versions' })
-  await resumeRegion.getByText('No resume versions yet. Add one below.').waitFor()
-  await page.getByLabel('Add resume version').fill('Backend resume')
-  await page.getByRole('button', { name: 'Add resume' }).click()
-  await resumeRegion.locator('li').filter({ hasText: 'Backend resume' }).waitFor()
-
-  // Duplicate names are rejected.
-  await page.getByLabel('Add resume version').fill('backend resume')
-  await page.getByRole('button', { name: 'Add resume' }).click()
-  await resumeRegion.getByText('A resume version with this name already exists.').waitFor()
-
-  // Link the resume to the application.
-  await page.goto(`${BASE}/applications`)
-  await page.getByRole('button', { name: 'Edit Backend Developer at Acme Corp' }).click()
-  const appDialog = page.getByRole('dialog')
-  await appDialog.getByLabel('Resume version').selectOption({ label: 'Backend resume' })
-  await appDialog.getByRole('button', { name: 'Save changes' }).click()
-  await appDialog.waitFor({ state: 'hidden' })
-
-  await page.getByRole('link', { name: 'Settings' }).click()
-  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor()
-  const resumeAfter = page.getByRole('region', { name: 'Resume versions' })
-  const resumeRow = resumeAfter.locator('li').filter({ hasText: 'Backend resume' })
-  await resumeRow.waitFor()
+  assert.equal(await page.getByRole('heading', { name: 'Appearance' }).count(), 0)
+  assert.equal(await page.getByRole('region', { name: 'Resume versions' }).count(), 0)
+  assert.equal(await page.getByLabel('Add resume version').count(), 0)
   await page.screenshot({ path: `${SHOTS}/settings-desktop.png`, fullPage: true })
-
-  // Delete the resume version: applications keep their records and lose the link.
-  await resumeAfter.getByRole('button', { name: 'Delete resume version: Backend resume' }).click()
-  const deleteDialog = page.getByRole('dialog')
-  await deleteDialog.getByRole('button', { name: 'Delete resume version' }).click()
-  await deleteDialog.waitFor({ state: 'hidden' })
-  await resumeAfter.getByText('No resume versions yet. Add one below.').waitFor()
 })
 
 await step('theme switching persists across reload', async () => {
   await page.getByRole('link', { name: 'Settings' }).click()
-  await page.getByRole('radio', { name: 'Dark' }).click()
+  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor()
+  await page.getByRole('switch', { name: 'Switch to dark theme' }).click()
   await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark')
   await page.waitForTimeout(300)
   await page.screenshot({ path: `${SHOTS}/settings-dark.png`, fullPage: true })
   await page.reload()
   await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark')
-  await page.getByRole('radio', { name: 'Light' }).click()
+  await page.getByRole('switch', { name: 'Switch to light theme' }).click()
   await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light')
 })
 
@@ -477,6 +464,14 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
   assert.equal(backup.data.interviews.length, 0)
   assert.equal(backup.data.followUps.length, 1)
   assert.ok(backup.data.activityEvents.length > 0)
+  assert.deepEqual(backup.data.searchCounts, {
+    applied: 7,
+    outreach: 11,
+    replied: 4,
+    interviews: 2,
+    rejected: 3,
+    offers: 1,
+  })
   await page.getByText(/^Backup exported: trackhire-backup-\d{8}-\d{6}\.json\.$/).waitFor()
   await page.getByText('No backup exported yet').waitFor({ state: 'hidden' })
 
@@ -552,7 +547,13 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
   const merged = await readStore('applications')
   assert.ok(merged.some((item) => item.position === 'Merged Role'))
 
-  // Replace with the original backup: the merged records are removed again.
+  // Replace with the original backup: merged records are removed and counters are restored.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'trackhire.search-tally.v1',
+      JSON.stringify({ applied: 0, outreach: 0, replied: 0, interviews: 0, rejected: 0, offers: 0 }),
+    ),
+  )
   await fileInput.setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
@@ -561,7 +562,9 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
   await page.getByRole('heading', { name: 'Backup preview' }).waitFor()
   await page.getByRole('radio', { name: /Replace all data/ }).check()
   await page
-    .getByText(/All current records, activity events, and preferences in this browser will be deleted/)
+    .getByText(
+      /All current records, activity events, preferences, and home counters in this browser will be deleted/,
+    )
     .waitFor()
   await page.getByRole('button', { name: 'Replace all data' }).click()
   const replaceDialog = page.getByRole('dialog')
@@ -573,13 +576,15 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
   assert.equal(replaced.length, 1)
   assert.equal(replaced[0].position, 'Backend Developer')
   assert.equal((await readStore('preferences')).some((item) => item.key === 'customTestPref'), false)
+  assert.deepEqual(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('trackhire.search-tally.v1') ?? 'null')),
+    { applied: 7, outreach: 11, replied: 4, interviews: 2, rejected: 3, offers: 1 },
+  )
 
   // CSV downloads.
   for (const [label, slug] of [
     ['Applications', 'applications'],
-    ['Outreach', 'outreach'],
-    ['Contacts', 'contacts'],
-    ['Interviews', 'interviews'],
+    ['Home counters', 'counters'],
   ]) {
     const [csvDownload] = await Promise.all([
       page.waitForEvent('download'),
@@ -592,6 +597,7 @@ await step('settings backup: export, invalid file, merge, replace, CSV downloads
     const csvText = await readFile(await csvDownload.path(), 'utf8')
     assert.ok(csvText.startsWith('\uFEFF'))
     assert.ok(csvText.includes('"'))
+    if (slug === 'counters') assert.ok(csvText.includes('"7","11","4","2","3","1"'))
   }
   await page.getByRole('status').filter({ hasText: /\.csv exported \(/ }).waitFor()
 })

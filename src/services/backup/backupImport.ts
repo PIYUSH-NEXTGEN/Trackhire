@@ -1,4 +1,9 @@
 import { db as defaultDb, type TrackHireDatabase } from '@/db/database'
+import {
+  loadSearchCounts,
+  saveSearchCounts,
+  type SearchCounts,
+} from '@/features/landing/searchCounts'
 import type {
   ActivityEvent,
   Application,
@@ -273,14 +278,25 @@ async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<Import
   return { mode: 'merge', inserted, skipped }
 }
 
+function restoreSearchCounts(counts: SearchCounts, mode: ImportMode): void {
+  if (mode === 'replace') {
+    saveSearchCounts(counts)
+    return
+  }
+  const current = loadSearchCounts()
+  const hasCurrentCounts = Object.values(current).some((value) => value > 0)
+  if (!hasCurrentCounts) saveSearchCounts(counts)
+}
+
 /**
  * Applies a validated backup in one read-write transaction.
  * - merge: adds records whose ID is not in the database; skips existing IDs and
  *   existing preference keys without changing them. Company name conflicts with a
- *   different ID block the merge.
+ *   different ID block the merge. Home counters are only filled when the browser has
+ *   no counter values yet.
  * - replace: clears every table and writes the backup data. Activity events and
- *   preferences are replaced too.
- * If any write fails, the transaction rolls back and the database is unchanged.
+ *   preferences are replaced too, and home counters are restored from the backup.
+ * If any database write fails, the transaction rolls back and the database is unchanged.
  */
 export async function applyImport(
   db: TrackHireDatabase = defaultDb,
@@ -294,7 +310,7 @@ export async function applyImport(
     )
   }
 
-  return db.transaction(
+  const result = await db.transaction(
     'rw',
     [
       db.companies,
@@ -312,6 +328,8 @@ export async function applyImport(
       return mergeAll(db, backup.data)
     },
   )
+  restoreSearchCounts(backup.data.searchCounts, mode)
+  return result
 }
 
 /** Human-readable table name for messages. */

@@ -59,19 +59,9 @@ const CSV_OPTIONS: { kind: CsvKind; label: string; description: string }[] = [
     description: 'One row per application with company, status, source, and resume.',
   },
   {
-    kind: 'outreach',
-    label: 'Outreach',
-    description: 'One row per outreach record with contact, channel, and reply status.',
-  },
-  {
-    kind: 'contacts',
-    label: 'Contacts',
-    description: 'One row per contact with company and contact details.',
-  },
-  {
-    kind: 'interviews',
-    label: 'Interviews',
-    description: 'One row per interview with schedule, preparation, and outcome.',
+    kind: 'counters',
+    label: 'Home counters',
+    description: 'Your home-page tally totals in one row for spreadsheets.',
   },
 ]
 
@@ -107,7 +97,7 @@ function Section({
   return (
     <section
       aria-label={title}
-      className={cn('min-w-0 rounded-lg border border-border bg-surface p-4', className)}
+      className={cn('min-w-0 rounded-xl border border-border bg-surface p-5', className)}
     >
       <h2 className="text-sm font-semibold text-text">{title}</h2>
       {children}
@@ -122,7 +112,8 @@ function BackupIntro() {
         Backup &amp; Restore
       </h2>
       <p className="mt-1 text-sm text-text-muted">
-        Export a JSON backup, restore it, or export CSV files. All files are made in this browser.
+        Export a JSON backup with every record and home-page counter, restore it, or save CSV
+        files. All files are made in this browser.
       </p>
     </div>
   )
@@ -378,7 +369,7 @@ export function BackupRestorePanel() {
     >
       <BackupIntro />
 
-      <section aria-label="Backup status" className="rounded-lg border border-border bg-surface p-4">
+      <section aria-label="Backup status" className="rounded-xl border border-border bg-surface p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs text-text-muted">Last backup export</p>
@@ -400,8 +391,9 @@ export function BackupRestorePanel() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5 [&>*]:min-w-0">
         <Section title="JSON backup" className="lg:col-span-2">
           <p className="mt-1 text-sm text-text-muted">
-            Save all records, activity history, and preferences in one versioned file. Use this
-            file to move TrackHire to another browser or to restore your data later.
+            Save all records, home-page counters, activity history, and preferences in one
+            versioned file. Use this file to move TrackHire to another browser or to restore your
+            data later.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button
@@ -419,12 +411,11 @@ export function BackupRestorePanel() {
 
         <Section title="CSV export" className="lg:col-span-3">
           <p className="mt-1 text-sm text-text-muted">
-            Export flat files for spreadsheets. Each file contains one record type and the names it
-            links to.
+            Export flat files for spreadsheets. Each file covers one data set with clear headers.
           </p>
           <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {CSV_OPTIONS.map((option) => (
-              <li key={option.kind} className="flex flex-col gap-2 rounded-md border border-border px-3 py-2.5">
+              <li key={option.kind} className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted/20 px-3 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium text-text">{option.label}</p>
                   <Button
@@ -534,6 +525,15 @@ export function BackupRestorePanel() {
                 </div>
               ))}
             </dl>
+            <p className="mt-2 text-xs text-text-muted">
+              Home counters:{' '}
+              {pendingBackup.data.searchCounts.applied} applied,{' '}
+              {pendingBackup.data.searchCounts.outreach} outreach,{' '}
+              {pendingBackup.data.searchCounts.replied} replied,{' '}
+              {pendingBackup.data.searchCounts.interviews} interviews,{' '}
+              {pendingBackup.data.searchCounts.rejected} rejected,{' '}
+              {pendingBackup.data.searchCounts.offers} offers.
+            </p>
 
             <fieldset className="mt-4">
               <legend className="text-xs font-medium text-text-muted">Import mode</legend>
@@ -552,7 +552,8 @@ export function BackupRestorePanel() {
                     <span className="font-medium text-text">Merge with current data</span>
                     <span className="block text-xs text-text-muted">
                       Adds entries that are not in this browser yet. Entries with an existing ID or
-                      preference key are skipped and not changed.
+                      preference key are skipped and not changed. Home counters are restored only
+                      when this browser has no counter values yet.
                     </span>
                   </span>
                 </label>
@@ -569,8 +570,8 @@ export function BackupRestorePanel() {
                   <span>
                     <span className="font-medium text-text">Replace all data</span>
                     <span className="block text-xs text-text-muted">
-                      Deletes all current records, activity events, and preferences in this browser
-                      first, then writes this backup.
+                      Deletes all current records, activity events, preferences, and home counters
+                      in this browser first, then writes this backup.
                     </span>
                   </span>
                 </label>
@@ -588,13 +589,14 @@ export function BackupRestorePanel() {
                 <p className="mt-3 text-xs text-text-muted">
                   {preview.newRecords} new{' '}
                   {preview.newRecords === 1 ? 'entry will be added' : 'entries will be added'}.
-                  Existing entries are skipped. Existing preferences are kept.
+                  Existing entries are skipped. Existing preferences and home counters are kept
+                  (empty counters are filled from the backup).
                 </p>
               )
             ) : (
               <p className="mt-3 text-xs text-danger">
-                All current records, activity events, and preferences in this browser will be
-                deleted and replaced with this backup ({preview.totalRecords}{' '}
+                All current records, activity events, preferences, and home counters in this
+                browser will be deleted and replaced with this backup ({preview.totalRecords}{' '}
                 {preview.totalRecords === 1 ? 'record' : 'records'} and {preview.preferenceCount}{' '}
                 {preview.preferenceCount === 1 ? 'preference' : 'preferences'}). This cannot be
                 undone. Export a backup of your current data first if you need it.
@@ -635,8 +637,8 @@ export function BackupRestorePanel() {
         error={replaceDialogOpen ? importError : null}
       >
         <p>
-          This deletes all current records, activity events, and preferences in this browser, then
-          writes the backup &ldquo;{pendingFileName}&rdquo;.
+          This deletes all current records, activity events, preferences, and home counters in this
+          browser, then writes the backup &ldquo;{pendingFileName}&rdquo;.
         </p>
         <p>It cannot be undone. Export a backup of your current data first if you need it.</p>
       </ConfirmDialog>

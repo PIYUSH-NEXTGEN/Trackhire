@@ -28,6 +28,12 @@ import {
   type BackupData,
   type BackupFile,
 } from '@/services/backup/backupSchema'
+import {
+  DEFAULT_SEARCH_COUNTS,
+  loadSearchCounts,
+  saveSearchCounts,
+  type SearchCounts,
+} from '@/features/landing/searchCounts'
 import { isQuotaExceededError, storageErrorMessage } from '@/lib/storageErrors'
 import type { Application, Company } from '@/types/domain'
 
@@ -35,8 +41,18 @@ let seq = 0
 let db: TrackHireDatabase
 let otherDb: TrackHireDatabase
 
+const sampleCounts: SearchCounts = {
+  applied: 7,
+  outreach: 11,
+  replied: 4,
+  interviews: 2,
+  rejected: 3,
+  offers: 1,
+}
+
 beforeEach(() => {
   seq += 1
+  localStorage.clear()
   db = new TrackHireDatabase(`trackhire-backup-test-${seq}`)
   otherDb = new TrackHireDatabase(`trackhire-backup-test-${seq}-copy`)
 })
@@ -126,6 +142,7 @@ function makeBackup(data: Partial<BackupData> = {}): BackupFile {
       resumeVersions: [],
       activityEvents: [],
       preferences: [],
+      searchCounts: { ...DEFAULT_SEARCH_COUNTS },
       ...data,
     },
   }
@@ -155,8 +172,9 @@ const application = (id: string, companyId: string): Application => ({
 })
 
 describe('backup export', () => {
-  it('creates a versioned snapshot of every table', async () => {
+  it('creates a versioned snapshot of every table and home counters', async () => {
     await seed(db)
+    saveSearchCounts(sampleCounts)
     const backup = await createBackup(db, () => '2026-12-26T10:15:00.000Z')
 
     expect(backup.format).toBe('trackhire-backup')
@@ -173,6 +191,7 @@ describe('backup export', () => {
     expect(backup.data.resumeVersions).toHaveLength(1)
     expect(backup.data.activityEvents.length).toBeGreaterThan(0)
     expect(backup.data.preferences).toHaveLength(2)
+    expect(backup.data.searchCounts).toEqual(sampleCounts)
 
     const parsed = parseOk(serializeBackup(backup))
     expect(parsed).toEqual(backup)
@@ -334,6 +353,33 @@ describe('backup validation', () => {
     expect('goals' in parsed.data).toBe(false)
   })
 
+  it('defaults missing home counters to zero and rejects invalid counters', () => {
+    const legacyBase = makeBackup()
+    const legacyData = { ...legacyBase.data } as Record<string, unknown>
+    delete legacyData.searchCounts
+    const parsed = parseOk(JSON.stringify({ ...legacyBase, data: legacyData }))
+    expect(parsed.data.searchCounts).toEqual(DEFAULT_SEARCH_COUNTS)
+
+    const negative = makeBackup({
+      searchCounts: { ...DEFAULT_SEARCH_COUNTS, applied: -1 },
+    })
+    const negativeResult = parseBackupText(JSON.stringify(negative))
+    expect(negativeResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
+    if (!negativeResult.ok) {
+      expect(negativeResult.issues?.some((issue) => issue.includes('searchCounts.applied'))).toBe(
+        true,
+      )
+    }
+
+    const fractional = makeBackup({
+      searchCounts: { ...DEFAULT_SEARCH_COUNTS, offers: 1.5 },
+    })
+    expect(parseBackupText(JSON.stringify(fractional))).toMatchObject({
+      ok: false,
+      code: 'INVALID_DATA',
+    })
+  })
+
   it('allows activity events that point to records no longer present', () => {
     const history = makeBackup({
       activityEvents: [
@@ -353,16 +399,19 @@ describe('backup validation', () => {
 })
 
 describe('round-trip import', () => {
-  it('replaces all data and matches the original records exactly', async () => {
+  it('replaces all data and matches the original records and counters exactly', async () => {
     await seed(db)
+    saveSearchCounts(sampleCounts)
     const backup = parseOk(serializeBackup(await createBackup(db)))
     const expected = await collectBackupData(db)
+    localStorage.clear()
 
     const result = await applyImport(otherDb, backup, 'replace')
     expect(result.mode).toBe('replace')
     expect(result.inserted.companies).toBe(1)
     expect(result.inserted.preferences).toBe(2)
     expect(result.skipped).toBe(0)
+    expect(loadSearchCounts()).toEqual(sampleCounts)
 
     const actual = await collectBackupData(otherDb)
     expect(actual).toEqual(expected)
@@ -422,6 +471,20 @@ describe('merge import', () => {
     expect(second.inserted.applications).toBe(0)
     expect(second.skipped).toBe(7 + 2 + backup.data.activityEvents.length)
     expect(await collectBackupData(otherDb)).toEqual(before)
+  })
+
+  it('fills empty home counters from a merge and keeps existing counters', async () => {
+    const incomingCounts: SearchCounts = { ...DEFAULT_SEARCH_COUNTS, applied: 9, offers: 2 }
+    const incoming = parseOk(JSON.stringify(makeBackup({ searchCounts: incomingCounts })))
+    const existingCounts: SearchCounts = { ...DEFAULT_SEARCH_COUNTS, applied: 4 }
+    saveSearchCounts(existingCounts)
+
+    await applyImport(otherDb, incoming, 'merge')
+    expect(loadSearchCounts()).toEqual(existingCounts)
+
+    localStorage.clear()
+    await applyImport(otherDb, incoming, 'merge')
+    expect(loadSearchCounts()).toEqual(incomingCounts)
   })
 
   it('blocks merge when a company name exists with a different ID', async () => {

@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { isDateOnly } from '@/lib/dates'
 import {
+  DEFAULT_SEARCH_COUNTS,
+  MAX_SEARCH_COUNT,
+  type SearchCounts,
+} from '@/features/landing/searchCounts'
+import {
   ACTIVITY_ENTITY_TYPES,
   APPLICATION_STATUSES,
   EMPLOYMENT_TYPES,
@@ -55,6 +60,7 @@ export interface BackupData {
   resumeVersions: ResumeVersion[]
   activityEvents: ActivityEvent[]
   preferences: Preference[]
+  searchCounts: SearchCounts
 }
 
 /** Entity tables only (preferences are settings, not user records). */
@@ -233,6 +239,19 @@ const activityEventSchema = z
   })
   .strict()
 
+const searchCountSchema = z.number().int().min(0).max(MAX_SEARCH_COUNT)
+
+const searchCountsSchema = z
+  .object({
+    applied: searchCountSchema,
+    outreach: searchCountSchema,
+    replied: searchCountSchema,
+    interviews: searchCountSchema,
+    rejected: searchCountSchema,
+    offers: searchCountSchema,
+  })
+  .strict()
+
 const preferenceSchema = z
   .object({
     key: requiredText(100),
@@ -271,6 +290,7 @@ export const backupDataSchema = z
     resumeVersions: z.array(resumeVersionSchema),
     activityEvents: z.array(activityEventSchema),
     preferences: z.array(preferenceSchema),
+    searchCounts: searchCountsSchema.default(() => ({ ...DEFAULT_SEARCH_COUNTS })),
   })
   .strict()
 
