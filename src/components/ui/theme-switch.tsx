@@ -69,6 +69,17 @@ const THEME_SWITCH_CSS = `
   -webkit-box-shadow: 0em 0.05em 0.187em rgba(0, 0, 0, 0.25) inset, 0em 0.05em 0.187em rgba(0, 0, 0, 0.25) inset;
   box-shadow: 0em 0.05em 0.187em rgba(0, 0, 0, 0.25) inset, 0em 0.05em 0.187em rgba(0, 0, 0, 0.25) inset;
   border-radius: var(--container-radius);
+  pointer-events: none;
+}
+.trackhire-theme-switch__night{
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--container-night-bg);
+  opacity: 0;
+  pointer-events: none;
+  -webkit-transition: opacity var(--transition);
+  transition: opacity var(--transition);
 }
 .trackhire-theme-switch__circle-container{
   width: var(--circle-container-diameter);
@@ -77,6 +88,9 @@ const THEME_SWITCH_CSS = `
   position: absolute;
   left: var(--circle-container-offset);
   top: var(--circle-container-offset);
+  -webkit-transform: translateX(0em);
+  transform: translateX(0em);
+  will-change: transform;
   border-radius: var(--container-radius);
   -webkit-box-shadow: inset 0 0 0 3.375em rgba(255, 255, 255, 0.1), inset 0 0 0 3.375em rgba(255, 255, 255, 0.1), 0 0 0 0.625em rgba(255, 255, 255, 0.1), 0 0 0 1.25em rgba(255, 255, 255, 0.1);
   box-shadow: inset 0 0 0 3.375em rgba(255, 255, 255, 0.1), inset 0 0 0 3.375em rgba(255, 255, 255, 0.1), 0 0 0 0.625em rgba(255, 255, 255, 0.1), 0 0 0 1.25em rgba(255, 255, 255, 0.1);
@@ -152,6 +166,9 @@ const THEME_SWITCH_CSS = `
   position: absolute;
   bottom: -0.625em;
   left: 0.312em;
+  -webkit-transform: translateY(0em);
+  transform: translateY(0em);
+  will-change: transform;
   -webkit-box-shadow: 0.937em 0.312em var(--clouds-color), -0.312em -0.312em var(--back-clouds-color), 1.437em 0.375em var(--clouds-color), 0.5em -0.125em var(--back-clouds-color), 2.187em 0 var(--clouds-color), 1.25em -0.062em var(--back-clouds-color), 2.937em 0.312em var(--clouds-color), 2em -0.312em var(--back-clouds-color), 3.625em -0.062em var(--clouds-color), 2.625em 0em var(--back-clouds-color), 4.5em -0.312em var(--clouds-color), 3.375em -0.437em var(--back-clouds-color), 4.625em -1.75em 0 0.437em var(--clouds-color), 4em -0.625em var(--back-clouds-color), 4.125em -2.125em 0 0.437em var(--back-clouds-color);
   box-shadow: 0.937em 0.312em var(--clouds-color), -0.312em -0.312em var(--back-clouds-color), 1.437em 0.375em var(--clouds-color), 0.5em -0.125em var(--back-clouds-color), 2.187em 0 var(--clouds-color), 1.25em -0.062em var(--back-clouds-color), 2.937em 0.312em var(--clouds-color), 2em -0.312em var(--back-clouds-color), 3.625em -0.062em var(--clouds-color), 2.625em 0em var(--back-clouds-color), 4.5em -0.312em var(--clouds-color), 3.375em -0.437em var(--back-clouds-color), 4.625em -1.75em 0 0.437em var(--clouds-color), 4em -0.625em var(--back-clouds-color), 4.125em -2.125em 0 0.437em var(--back-clouds-color);
   -webkit-transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
@@ -161,25 +178,31 @@ const THEME_SWITCH_CSS = `
 .trackhire-theme-switch__stars-container{
   position: absolute;
   color: var(--stars-color);
-  top: -100%;
+  top: 50%;
   left: 0.312em;
   width: 2.75em;
   height: auto;
+  -webkit-transform: translateY(calc(var(--container-height) * -1.5));
+  transform: translateY(calc(var(--container-height) * -1.5));
+  will-change: transform;
   -webkit-transition: var(--transition);
   -o-transition: var(--transition);
   transition: var(--transition);
 }
-.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__container{
-  background-color: var(--container-night-bg);
+.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__night{
+  opacity: 1;
 }
 .trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__circle-container{
-  left: calc(100% - var(--circle-container-offset) - var(--circle-container-diameter));
+  -webkit-transform: translateX(calc(var(--container-width) - var(--circle-container-diameter) - var(--circle-container-offset) * 2));
+  transform: translateX(calc(var(--container-width) - var(--circle-container-diameter) - var(--circle-container-offset) * 2));
 }
 .trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__circle-container:hover{
-  left: calc(100% - var(--circle-container-offset) - var(--circle-container-diameter) - 0.187em);
+  -webkit-transform: translateX(calc(var(--container-width) - var(--circle-container-diameter) - var(--circle-container-offset) * 2 - 0.187em));
+  transform: translateX(calc(var(--container-width) - var(--circle-container-diameter) - var(--circle-container-offset) * 2 - 0.187em));
 }
 .trackhire-theme-switch__circle-container:hover{
-  left: calc(var(--circle-container-offset) + 0.187em);
+  -webkit-transform: translateX(0.187em);
+  transform: translateX(0.187em);
 }
 .trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__moon{
   -webkit-transform: translate(0);
@@ -187,10 +210,10 @@ const THEME_SWITCH_CSS = `
   transform: translate(0);
 }
 .trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__clouds{
-  bottom: -4.062em;
+  -webkit-transform: translateY(-3.437em);
+  transform: translateY(-3.437em);
 }
 .trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__stars-container{
-  top: 50%;
   -webkit-transform: translateY(-50%);
   -ms-transform: translateY(-50%);
   transform: translateY(-50%);
@@ -220,6 +243,7 @@ export function ThemeSwitch({
     >
       <style dangerouslySetInnerHTML={{ __html: THEME_SWITCH_CSS }} />
       <div className="trackhire-theme-switch__container">
+        <div className="trackhire-theme-switch__night" />
         <div className="trackhire-theme-switch__clouds" />
         <div className="trackhire-theme-switch__stars-container">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 55" fill="none">
