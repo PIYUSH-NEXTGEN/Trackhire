@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { BlotsAvatar } from '@winkfold/avatars/blots'
 import { Download, Minus, PartyPopper, Plus, Star } from 'lucide-react'
+import { ShineButton } from '@/components/ui/shine-button'
 import { cn } from '@/lib/cn'
 import { downloadTextFile } from '@/lib/download'
 import { storageErrorMessage } from '@/lib/storageErrors'
@@ -402,30 +403,20 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
           </h2>
           <div className="flex flex-col items-end gap-2">
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => void handleExport()}
-              disabled={exporting}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[var(--l-border)] bg-[var(--l-surface)] px-5 text-[14px] font-semibold text-[var(--l-text)] transition-[background-color,border-color,transform] hover:border-[var(--l-border-strong)] hover:bg-[var(--l-surface-hover)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
-            >
+            <ShineButton onClick={() => void handleExport()} disabled={exporting}>
               <Download size={16} strokeWidth={2} aria-hidden="true" />
               {exporting ? 'Exporting…' : 'Export backup'}
-            </button>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[var(--l-border)] bg-[var(--l-surface)] px-5 text-[14px] font-semibold text-[var(--l-text)] transition-[background-color,border-color,transform] hover:border-[var(--l-border-strong)] hover:bg-[var(--l-surface-hover)] active:scale-[0.98]"
-            >
+            </ShineButton>
+            <ShineButton href={REPO_URL} ariaLabel="Star on GitHub">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                 <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
               </svg>
               Star on GitHub
-              <span className="ml-1 inline-flex items-center gap-1 rounded-lg border border-[var(--l-border)] bg-[var(--l-bg)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[var(--l-muted)]">
+              <strong className="ml-1 inline-flex items-center gap-1 rounded-lg border border-current px-2 py-0.5 text-[12px] font-semibold tabular-nums opacity-70">
                 <Star size={12} strokeWidth={2} aria-hidden="true" />
                 {stars !== null ? formatStars(stars) : '—'}
-              </span>
-            </a>
+              </strong>
+            </ShineButton>
           </div>
             {exportMessage ? (
               <p
