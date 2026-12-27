@@ -42,7 +42,6 @@ type Notice = { tone: 'success' | 'warning' | 'error'; text: string }
 
 const TABLE_LABELS: { key: BackupDataKey; label: string }[] = [
   { key: 'companies', label: 'Companies' },
-  { key: 'applications', label: 'Applications' },
   { key: 'contacts', label: 'Contacts' },
   { key: 'outreach', label: 'Outreach' },
   { key: 'interviews', label: 'Interviews' },
@@ -53,11 +52,6 @@ const TABLE_LABELS: { key: BackupDataKey; label: string }[] = [
 ]
 
 const CSV_OPTIONS: { kind: CsvKind; label: string; description: string }[] = [
-  {
-    kind: 'applications',
-    label: 'Applications',
-    description: 'One row per application with company, status, source, and resume.',
-  },
   {
     kind: 'counters',
     label: 'Home counters',
@@ -176,7 +170,7 @@ export function BackupRestorePanel() {
     setCsvNotice(null)
     try {
       const snapshot = await collectBackupData()
-      const csv = buildCsvExport(kind, snapshot, todayLocalDate())
+      const csv = buildCsvExport(kind, { ...snapshot, applications: [] }, todayLocalDate())
       downloadTextFile(csv.filename, csv.content, 'text/csv;charset=utf-8')
       setCsvNotice({
         tone: 'success',

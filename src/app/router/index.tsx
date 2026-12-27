@@ -8,16 +8,6 @@ const LandingPage = lazy(() =>
 const DashboardPage = lazy(() =>
   import('@/features/dashboard/DashboardPage').then((module) => ({ default: module.DashboardPage })),
 )
-const ApplicationsPage = lazy(() =>
-  import('@/features/applications/ApplicationsPage').then((module) => ({
-    default: module.ApplicationsPage,
-  })),
-)
-const ApplicationDetailPage = lazy(() =>
-  import('@/features/applications/ApplicationDetailPage').then((module) => ({
-    default: module.ApplicationDetailPage,
-  })),
-)
 const CalendarPage = lazy(() =>
   import('@/features/calendar/CalendarPage').then((module) => ({ default: module.CalendarPage })),
 )
@@ -34,8 +24,8 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: 'dashboard', element: <DashboardPage /> },
-      { path: 'applications', element: <ApplicationsPage /> },
-      { path: 'applications/:id', element: <ApplicationDetailPage /> },
+      { path: 'applications', element: <Navigate to="/dashboard" replace /> },
+      { path: 'applications/:id', element: <Navigate to="/dashboard" replace /> },
       { path: 'contacts', element: <Navigate to="/dashboard" replace /> },
       { path: 'interviews', element: <Navigate to="/dashboard" replace /> },
       { path: 'calendar', element: <CalendarPage /> },

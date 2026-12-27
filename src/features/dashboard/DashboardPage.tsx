@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { Briefcase, CalendarClock, Plus, Sparkles } from 'lucide-react'
+import { CalendarClock, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
-import type { Application, Company, FollowUp, ResumeVersion } from '@/types/domain'
-import { applicationRepository, UNTITLED_ROLE } from '@/db/repositories/applications'
+import type { Application, Company, FollowUp } from '@/types/domain'
+import { applicationRepository } from '@/db/repositories/applications'
 import { companyRepository } from '@/db/repositories/companies'
 import { followUpRepository } from '@/db/repositories/followUps'
-import { resumeVersionRepository } from '@/db/repositories/resumeVersions'
 import { todayLocalDate } from '@/lib/dates'
 import { formatDateOnly } from '@/lib/format'
 import {
@@ -17,15 +15,12 @@ import {
   SEARCH_COUNTS_STORAGE_KEY,
   type SearchCounts,
 } from '@/features/landing/searchCounts'
-import { ApplicationFormDialog } from '@/features/applications/ApplicationFormDialog'
 import { FollowUpFormDialog } from '@/features/followUps/FollowUpFormDialog'
-import { STATUS_TONES } from '@/features/applications/statusMeta'
 
 interface DashboardData {
   applications: Application[]
   companies: Company[]
   followUps: FollowUp[]
-  resumeVersions: ResumeVersion[]
 }
 
 function StatTile({ label, value }: { label: string; value: number }) {
@@ -52,22 +47,19 @@ export function DashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [counts, setCounts] = useState<SearchCounts>(() => loadSearchCounts())
 
-  const [applicationFormOpen, setApplicationFormOpen] = useState(false)
   const [followUpFormOpen, setFollowUpFormOpen] = useState(false)
 
   const reload = useCallback(async () => {
     try {
-      const [applications, companies, followUps, resumeVersions] = await Promise.all([
+      const [applications, companies, followUps] = await Promise.all([
         applicationRepository.list(),
         companyRepository.list(),
         followUpRepository.list(),
-        resumeVersionRepository.list(),
       ])
       setData({
         applications,
         companies,
         followUps,
-        resumeVersions,
       })
       setLoadError(null)
     } catch {
@@ -98,24 +90,9 @@ export function DashboardPage() {
     [data],
   )
 
-  const companyById = useMemo(
-    () => new Map((data?.companies ?? []).map((company) => [company.id, company])),
-    [data],
-  )
-
-  const applications = useMemo(
-    () =>
-      data
-        ? [...data.applications].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        : [],
-    [data],
-  )
-
   const hasAnyData = Boolean(
     data &&
-      (data.applications.length > 0 ||
-        data.followUps.length > 0 ||
-        Object.values(counts).some((value) => value > 0)),
+      (data.followUps.length > 0 || Object.values(counts).some((value) => value > 0)),
   )
 
   return (
@@ -126,11 +103,7 @@ export function DashboardPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2" aria-label="Quick actions">
-        <Button variant="primary" onClick={() => setApplicationFormOpen(true)}>
-          <Plus size={16} aria-hidden="true" />
-          Add application
-        </Button>
-        <Button onClick={() => setFollowUpFormOpen(true)}>
+        <Button variant="primary" onClick={() => setFollowUpFormOpen(true)}>
           <CalendarClock size={15} aria-hidden="true" />
           Schedule follow-up
         </Button>
@@ -160,12 +133,12 @@ export function DashboardPage() {
         <EmptyState
           icon={<Sparkles size={28} aria-hidden="true" />}
           title="Your job search starts here"
-          description="Add your first application, or update your counts on the Home page."
+          description="Update your counts on the Home page, or schedule a follow-up."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="primary" onClick={() => setApplicationFormOpen(true)}>
-                <Briefcase size={15} aria-hidden="true" />
-                Add application
+              <Button variant="primary" onClick={() => setFollowUpFormOpen(true)}>
+                <CalendarClock size={15} aria-hidden="true" />
+                Schedule follow-up
               </Button>
             </div>
           }
@@ -185,84 +158,39 @@ export function DashboardPage() {
             <StatTile label="Pending follow-ups" value={pendingFollowUps.length} />
           </section>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Section title="Upcoming tasks">
-              <h3 className="text-xs font-medium text-text-subtle">Follow-ups</h3>
-              {pendingFollowUps.length === 0 ? (
-                <p className="mt-1.5 text-sm text-text-muted">No pending follow-ups.</p>
-              ) : (
-                <ul className="mt-1.5 flex flex-col gap-2.5">
-                  {pendingFollowUps.slice(0, 6).map((followUp) => {
-                    const overdue = followUp.dueAt < today
-                    const dueToday = followUp.dueAt === today
-                    return (
-                      <li key={followUp.id} className="flex items-start justify-between gap-2 text-sm">
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-text">{followUp.title}</p>
-                          <p className="text-xs text-text-muted">
-                            Due {formatDateOnly(followUp.dueAt)}
-                          </p>
-                        </div>
-                        {overdue ? (
-                          <Badge tone="danger">Overdue</Badge>
-                        ) : dueToday ? (
-                          <Badge tone="warning">Today</Badge>
-                        ) : (
-                          <Badge>Upcoming</Badge>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </Section>
-
-            <Section title="Applications">
-              {applications.length === 0 ? (
-                <p className="text-sm text-text-muted">No applications yet.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {applications.map((application) => {
-                    const company = companyById.get(application.companyId)
-                    const companyName = company?.name ?? 'Unknown company'
-                    const hasPosition =
-                      application.position.trim() !== '' &&
-                      application.position.trim() !== UNTITLED_ROLE
-                    return (
-                      <li key={application.id}>
-                        <Link
-                          to={`/applications/${application.id}`}
-                          className="flex items-start justify-between gap-3 rounded-md border border-transparent px-2 py-2 text-sm transition-colors hover:border-border hover:bg-surface-hover"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-text">
-                              {hasPosition ? application.position : companyName}
-                            </p>
-                            <p className="mt-0.5 truncate text-xs text-text-muted">
-                              {hasPosition ? `${companyName} · ` : ''}
-                              Applied {formatDateOnly(application.applicationDate)}
-                            </p>
-                          </div>
-                          <Badge tone={STATUS_TONES[application.status]}>{application.status}</Badge>
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </Section>
-          </div>
+          <Section title="Upcoming tasks">
+            <h3 className="text-xs font-medium text-text-subtle">Follow-ups</h3>
+            {pendingFollowUps.length === 0 ? (
+              <p className="mt-1.5 text-sm text-text-muted">No pending follow-ups.</p>
+            ) : (
+              <ul className="mt-1.5 flex flex-col gap-2.5">
+                {pendingFollowUps.slice(0, 6).map((followUp) => {
+                  const overdue = followUp.dueAt < today
+                  const dueToday = followUp.dueAt === today
+                  return (
+                    <li key={followUp.id} className="flex items-start justify-between gap-2 text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-text">{followUp.title}</p>
+                        <p className="text-xs text-text-muted">
+                          Due {formatDateOnly(followUp.dueAt)}
+                        </p>
+                      </div>
+                      {overdue ? (
+                        <Badge tone="danger">Overdue</Badge>
+                      ) : dueToday ? (
+                        <Badge tone="warning">Today</Badge>
+                      ) : (
+                        <Badge>Upcoming</Badge>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Section>
         </>
       )}
 
-      <ApplicationFormDialog
-        open={applicationFormOpen}
-        onClose={() => setApplicationFormOpen(false)}
-        onSaved={() => void reload()}
-        companies={data?.companies ?? []}
-        resumeVersions={data?.resumeVersions ?? []}
-        onCompanyCreated={() => void reload()}
-      />
       <FollowUpFormDialog
         open={followUpFormOpen}
         onClose={() => setFollowUpFormOpen(false)}

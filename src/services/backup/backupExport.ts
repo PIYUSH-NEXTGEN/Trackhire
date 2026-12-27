@@ -29,7 +29,6 @@ export async function collectBackupData(
     'r',
     [
       db.companies,
-      db.applications,
       db.contacts,
       db.outreach,
       db.interviews,
@@ -41,7 +40,6 @@ export async function collectBackupData(
     async () => {
       const [
         companies,
-        applications,
         contacts,
         outreach,
         interviews,
@@ -51,7 +49,6 @@ export async function collectBackupData(
         preferences,
       ] = await Promise.all([
         db.companies.toArray(),
-        db.applications.toArray(),
         db.contacts.toArray(),
         db.outreach.toArray(),
         db.interviews.toArray(),
@@ -62,7 +59,6 @@ export async function collectBackupData(
       ])
       return {
         companies: sortById(companies),
-        applications: sortById(applications),
         contacts: sortById(contacts),
         outreach: sortById(outreach),
         interviews: sortById(interviews),

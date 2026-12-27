@@ -6,7 +6,6 @@ import {
 } from '@/features/landing/searchCounts'
 import type {
   ActivityEvent,
-  Application,
   Company,
   Contact,
   FollowUp,
@@ -50,7 +49,6 @@ function sortedKeys(keys: unknown[]): Set<string> {
 
 const TABLE_LABELS: Record<BackupDataKey, string> = {
   companies: 'company',
-  applications: 'application',
   contacts: 'contact',
   outreach: 'outreach record',
   interviews: 'interview',
@@ -70,7 +68,6 @@ export async function readExistingKeys(
     'r',
     [
       db.companies,
-      db.applications,
       db.contacts,
       db.outreach,
       db.interviews,
@@ -82,7 +79,6 @@ export async function readExistingKeys(
     async () => {
       const [
         companies,
-        applications,
         contacts,
         outreach,
         interviews,
@@ -92,7 +88,6 @@ export async function readExistingKeys(
         preferences,
       ] = await Promise.all([
         db.companies.toCollection().primaryKeys(),
-        db.applications.toCollection().primaryKeys(),
         db.contacts.toCollection().primaryKeys(),
         db.outreach.toCollection().primaryKeys(),
         db.interviews.toCollection().primaryKeys(),
@@ -103,7 +98,6 @@ export async function readExistingKeys(
       ])
       return {
         companies: sortedKeys(companies),
-        applications: sortedKeys(applications),
         contacts: sortedKeys(contacts),
         outreach: sortedKeys(outreach),
         interviews: sortedKeys(interviews),
@@ -193,7 +187,6 @@ async function replaceAll(
 ): Promise<ImportResult> {
   await Promise.all([
     db.companies.clear(),
-    db.applications.clear(),
     db.contacts.clear(),
     db.outreach.clear(),
     db.interviews.clear(),
@@ -204,7 +197,6 @@ async function replaceAll(
   ])
   await Promise.all([
     data.companies.length > 0 ? db.companies.bulkAdd(data.companies) : undefined,
-    data.applications.length > 0 ? db.applications.bulkAdd(data.applications) : undefined,
     data.contacts.length > 0 ? db.contacts.bulkAdd(data.contacts) : undefined,
     data.outreach.length > 0 ? db.outreach.bulkAdd(data.outreach) : undefined,
     data.interviews.length > 0 ? db.interviews.bulkAdd(data.interviews) : undefined,
@@ -260,7 +252,6 @@ async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<Import
 
   const results = await Promise.all([
     mergeTable<Company, string>(db.companies, data.companies, (r) => r.id),
-    mergeTable<Application, string>(db.applications, data.applications, (r) => r.id),
     mergeTable<Contact, string>(db.contacts, data.contacts, (r) => r.id),
     mergeTable<Outreach, string>(db.outreach, data.outreach, (r) => r.id),
     mergeTable<Interview, string>(db.interviews, data.interviews, (r) => r.id),
@@ -314,7 +305,6 @@ export async function applyImport(
     'rw',
     [
       db.companies,
-      db.applications,
       db.contacts,
       db.outreach,
       db.interviews,

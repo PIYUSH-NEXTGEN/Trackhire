@@ -5,15 +5,13 @@ import { SiteNavbar } from '@/components/shared/SiteNavbar'
 
 function resolvePageTitle(pathname: string): string | null {
   if (pathname === '/dashboard') return 'Dashboard'
-  if (pathname === '/applications') return 'Applications'
-  if (pathname.startsWith('/applications/')) return 'Application details'
   if (pathname === '/calendar') return 'Calendar'
   if (pathname === '/settings') return 'Settings'
   return null
 }
 
 function resolveActiveNav(pathname: string): number {
-  if (pathname === '/dashboard' || pathname.startsWith('/applications')) return 1
+  if (pathname === '/dashboard') return 1
   if (pathname === '/calendar') return 2
   if (pathname === '/settings') return 3
   return 0

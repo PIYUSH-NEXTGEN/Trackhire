@@ -7,15 +7,11 @@ import {
 } from '@/features/landing/searchCounts'
 import {
   ACTIVITY_ENTITY_TYPES,
-  APPLICATION_STATUSES,
-  EMPLOYMENT_TYPES,
   INTERVIEW_TYPES,
   OUTREACH_TYPES,
   RESPONSE_STATUSES,
   THEMES,
-  WORK_ARRANGEMENTS,
   type ActivityEvent,
-  type Application,
   type Company,
   type Contact,
   type FollowUp,
@@ -39,7 +35,6 @@ export const MAX_BACKUP_FILE_BYTES = 25 * 1024 * 1024
 
 export const BACKUP_DATA_KEYS = [
   'companies',
-  'applications',
   'contacts',
   'outreach',
   'interviews',
@@ -52,7 +47,6 @@ export type BackupDataKey = (typeof BACKUP_DATA_KEYS)[number]
 
 export interface BackupData {
   companies: Company[]
-  applications: Application[]
   contacts: Contact[]
   outreach: Outreach[]
   interviews: Interview[]
@@ -103,30 +97,6 @@ const companySchema = z
     linkedinUrl: httpLink,
     industry: optionalText(100),
     location: optionalText(150),
-    notes: optionalText(5000),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  })
-  .strict()
-
-const applicationSchema = z
-  .object({
-    id,
-    companyId: id,
-    position: requiredText(150),
-    jobUrl: httpLink,
-    location: optionalText(150),
-    workArrangement: z.enum(WORK_ARRANGEMENTS).optional(),
-    employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
-    salary: z.number().finite().min(0).max(1_000_000_000).optional(),
-    currency: z
-      .string()
-      .regex(/^[A-Za-z]{3}$/, 'Use a 3-letter currency code.')
-      .optional(),
-    applicationDate: dateOnly,
-    source: optionalText(100),
-    status: z.enum(APPLICATION_STATUSES),
-    resumeVersionId: id.optional(),
     notes: optionalText(5000),
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -282,7 +252,6 @@ const preferenceSchema = z
 export const backupDataSchema = z
   .object({
     companies: z.array(companySchema),
-    applications: z.array(applicationSchema),
     contacts: z.array(contactSchema),
     outreach: z.array(outreachSchema),
     interviews: z.array(interviewSchema),
@@ -361,23 +330,9 @@ export function validateBackupIntegrity(data: BackupData): string[] {
       companyNames.set(name, company.id)
     }
   })
-  const applicationIds = new Set(data.applications.map((application) => application.id))
   const contactIds = new Set(data.contacts.map((contact) => contact.id))
   const outreachIds = new Set(data.outreach.map((record) => record.id))
-  const resumeIds = new Set(data.resumeVersions.map((resume) => resume.id))
 
-  data.applications.forEach((application, index) => {
-    if (!companyIds.has(application.companyId)) {
-      issues.push(
-        `applications[${index}] (${application.id}): company "${application.companyId}" does not exist in this backup.`,
-      )
-    }
-    if (application.resumeVersionId && !resumeIds.has(application.resumeVersionId)) {
-      issues.push(
-        `applications[${index}] (${application.id}): resume version "${application.resumeVersionId}" does not exist in this backup.`,
-      )
-    }
-  })
   data.contacts.forEach((contact, index) => {
     if (contact.companyId && !companyIds.has(contact.companyId)) {
       issues.push(
@@ -396,25 +351,8 @@ export function validateBackupIntegrity(data: BackupData): string[] {
         `outreach[${index}] (${record.id}): contact "${record.contactId}" does not exist in this backup.`,
       )
     }
-    if (record.applicationId && !applicationIds.has(record.applicationId)) {
-      issues.push(
-        `outreach[${index}] (${record.id}): application "${record.applicationId}" does not exist in this backup.`,
-      )
-    }
-  })
-  data.interviews.forEach((interview, index) => {
-    if (!applicationIds.has(interview.applicationId)) {
-      issues.push(
-        `interviews[${index}] (${interview.id}): application "${interview.applicationId}" does not exist in this backup.`,
-      )
-    }
   })
   data.followUps.forEach((followUp, index) => {
-    if (followUp.applicationId && !applicationIds.has(followUp.applicationId)) {
-      issues.push(
-        `followUps[${index}] (${followUp.id}): application "${followUp.applicationId}" does not exist in this backup.`,
-      )
-    }
     if (followUp.outreachId && !outreachIds.has(followUp.outreachId)) {
       issues.push(
         `followUps[${index}] (${followUp.id}): outreach "${followUp.outreachId}" does not exist in this backup.`,
@@ -522,10 +460,18 @@ export function parseBackupText(
   let sanitized = parsed
   if (typeof header.data === 'object' && header.data !== null && !Array.isArray(header.data)) {
     const data = { ...(header.data as Record<string, unknown>) }
+    let changed = false
     if ('goals' in data) {
       delete data.goals
-      sanitized = { ...header, data }
+      changed = true
     }
+    // Older backups include application records. Application tracking is removed,
+    // so drop that table and keep the rest of the backup.
+    if ('applications' in data) {
+      delete data.applications
+      changed = true
+    }
+    if (changed) sanitized = { ...header, data }
   }
 
   const result = backupFileSchema.safeParse(sanitized)

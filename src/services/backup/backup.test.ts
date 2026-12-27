@@ -35,7 +35,7 @@ import {
   type SearchCounts,
 } from '@/features/landing/searchCounts'
 import { isQuotaExceededError, storageErrorMessage } from '@/lib/storageErrors'
-import type { Application, Company } from '@/types/domain'
+import type { Company } from '@/types/domain'
 
 let seq = 0
 let db: TrackHireDatabase
@@ -134,7 +134,6 @@ function makeBackup(data: Partial<BackupData> = {}): BackupFile {
     appVersion: '0.1.0',
     data: {
       companies: [],
-      applications: [],
       contacts: [],
       outreach: [],
       interviews: [],
@@ -161,16 +160,6 @@ const company = (id: string, name: string): Company => ({
   updatedAt: '2026-12-01T10:00:00.000Z',
 })
 
-const application = (id: string, companyId: string): Application => ({
-  id,
-  companyId,
-  position: 'Developer',
-  applicationDate: '2026-12-20',
-  status: 'Applied',
-  createdAt: '2026-12-20T10:00:00.000Z',
-  updatedAt: '2026-12-20T10:00:00.000Z',
-})
-
 describe('backup export', () => {
   it('creates a versioned snapshot of every table and home counters', async () => {
     await seed(db)
@@ -183,7 +172,6 @@ describe('backup export', () => {
     expect(backup.exportedAt).toBe('2026-12-26T10:15:00.000Z')
     expect(backup.appVersion).toBe('0.1.0')
     expect(backup.data.companies).toHaveLength(1)
-    expect(backup.data.applications).toHaveLength(1)
     expect(backup.data.contacts).toHaveLength(1)
     expect(backup.data.outreach).toHaveLength(1)
     expect(backup.data.interviews).toHaveLength(1)
@@ -244,21 +232,21 @@ describe('backup validation', () => {
   })
 
   it('rejects invalid records and reports the path', () => {
-    const badStatus = makeBackup({
-      companies: [company('c1', 'Acme')],
-      applications: [{ ...application('a1', 'c1'), status: 'Hired' as Application['status'] }],
+    const badContact = makeBackup({
+      contacts: [
+        {
+          id: 'ct1',
+          name: '   ',
+          createdAt: '2026-12-20T10:00:00.000Z',
+          updatedAt: '2026-12-20T10:00:00.000Z',
+        },
+      ],
     })
-    const statusResult = parseBackupText(JSON.stringify(badStatus))
-    expect(statusResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
-    if (!statusResult.ok) {
-      expect(statusResult.issues?.some((issue) => issue.includes('applications.0.status'))).toBe(true)
+    const contactResult = parseBackupText(JSON.stringify(badContact))
+    expect(contactResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
+    if (!contactResult.ok) {
+      expect(contactResult.issues?.some((issue) => issue.includes('contacts.0.name'))).toBe(true)
     }
-
-    const badDate = makeBackup({
-      companies: [company('c1', 'Acme')],
-      applications: [{ ...application('a1', 'c1'), applicationDate: '2026-13-40' }],
-    })
-    expect(parseBackupText(JSON.stringify(badDate))).toMatchObject({ ok: false, code: 'INVALID_DATA' })
 
     const missingSentAt = makeBackup({
       companies: [company('c1', 'Acme')],
@@ -305,19 +293,8 @@ describe('backup validation', () => {
       expect(duplicateResult.issues?.some((issue) => issue.includes('duplicate id'))).toBe(true)
     }
 
-    const brokenApp = makeBackup({
-      companies: [company('c1', 'Acme')],
-      applications: [application('a1', 'missing')],
-    })
-    const brokenResult = parseBackupText(JSON.stringify(brokenApp))
-    expect(brokenResult).toMatchObject({ ok: false, code: 'INVALID_REFERENCES' })
-    if (!brokenResult.ok) {
-      expect(brokenResult.issues?.some((issue) => issue.includes('company "missing"'))).toBe(true)
-    }
-
     const brokenOutreach = makeBackup({
       companies: [company('c1', 'Acme')],
-      applications: [application('a1', 'c1')],
       outreach: [
         {
           id: 'o1',
@@ -423,7 +400,7 @@ describe('round-trip import', () => {
 
     const emptyPreview = await previewImport(otherDb, backup)
     expect(emptyPreview.exportedAt).toBe(backup.exportedAt)
-    const recordCount = 7 + backup.data.activityEvents.length
+    const recordCount = 6 + backup.data.activityEvents.length
     expect(emptyPreview.totalRecords).toBe(recordCount)
     expect(emptyPreview.preferenceCount).toBe(2)
     expect(emptyPreview.skippedRecords).toBe(0)
@@ -450,26 +427,33 @@ describe('merge import', () => {
       JSON.stringify(
         makeBackup({
           companies: [{ ...company('new-company', 'New Co'), location: 'Paris' }],
-          applications: [application('new-app', 'new-company')],
+          contacts: [
+            {
+              id: 'new-contact',
+              companyId: 'new-company',
+              name: 'New Person',
+              createdAt: '2026-12-20T10:00:00.000Z',
+              updatedAt: '2026-12-20T10:00:00.000Z',
+            },
+          ],
         }),
       ),
     )
     const merged = await applyImport(otherDb, extra, 'merge')
     expect(merged.inserted.companies).toBe(1)
-    expect(merged.inserted.applications).toBe(1)
+    expect(merged.inserted.contacts).toBe(1)
     expect(merged.inserted.preferences).toBe(0)
     expect(merged.skipped).toBe(0)
 
     const afterMerge = await collectBackupData(otherDb)
     expect(afterMerge.companies).toHaveLength(2)
-    expect(afterMerge.applications).toHaveLength(2)
+    expect(afterMerge.contacts).toHaveLength(2)
 
     // Merging the original again skips all existing entries and changes nothing.
     const before = await collectBackupData(otherDb)
     const second = await applyImport(otherDb, backup, 'merge')
     expect(second.inserted.companies).toBe(0)
-    expect(second.inserted.applications).toBe(0)
-    expect(second.skipped).toBe(7 + 2 + backup.data.activityEvents.length)
+    expect(second.skipped).toBe(6 + 2 + backup.data.activityEvents.length)
     expect(await collectBackupData(otherDb)).toEqual(before)
   })
 
@@ -515,9 +499,8 @@ describe('merge import', () => {
 
     const backup = makeBackup({
       companies: [company('imported-company', 'Imported Co')],
-      applications: [application('imported-app', 'imported-company')],
     })
-    const spy = vi.spyOn(otherDb.applications, 'bulkAdd').mockRejectedValueOnce(new Error('Storage full'))
+    const spy = vi.spyOn(otherDb.companies, 'bulkAdd').mockRejectedValueOnce(new Error('Storage full'))
     try {
       await expect(applyImport(otherDb, backup, 'replace')).rejects.toThrow('Storage full')
     } finally {
@@ -526,7 +509,6 @@ describe('merge import', () => {
 
     const afterFailure = await collectBackupData(otherDb)
     expect(afterFailure.companies.map((item) => item.name)).toEqual(['Original Co'])
-    expect(afterFailure.applications.map((item) => item.position)).toEqual(['Kept role'])
   })
 })
 
