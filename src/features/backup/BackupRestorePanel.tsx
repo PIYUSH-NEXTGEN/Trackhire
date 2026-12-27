@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Download, FileSpreadsheet, Info, ShieldCheck, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -85,30 +85,10 @@ function NoticeBanner({ notice, className }: { notice: Notice | null; className?
   )
 }
 
-function Section({
-  title,
-  children,
-  className,
-}: {
-  title: string
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <section
-      aria-label={title}
-      className={cn('min-w-0 rounded-xl border border-border bg-surface p-5', className)}
-    >
-      <h2 className="text-sm font-semibold text-text">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
 function BackupIntro() {
   return (
     <div className="max-w-2xl">
-      <h2 id="backup-heading" className="text-sm font-semibold text-text">
+      <h2 id="backup-heading" className="text-base font-semibold text-text">
         Backup &amp; Restore
       </h2>
       <p className="mt-1 text-sm text-text-muted">
@@ -369,8 +349,8 @@ export function BackupRestorePanel() {
     >
       <BackupIntro />
 
-      <section aria-label="Backup status" className="rounded-xl border border-border bg-surface p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
           <div>
             <p className="text-xs text-text-muted">Last backup export</p>
             <p className="mt-0.5 text-sm font-medium text-text">
@@ -386,69 +366,90 @@ export function BackupRestorePanel() {
             </p>
           </div>
         </div>
-      </section>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5 [&>*]:min-w-0">
-        <Section title="JSON backup" className="lg:col-span-2">
-          <p className="mt-1 text-sm text-text-muted">
-            Save all records, home-page counters, activity history, and preferences in one
-            versioned file. Use this file to move TrackHire to another browser or to restore your
-            data later.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button
-              variant="primary"
-              onClick={() => void handleExportBackup()}
-              disabled={busy !== null}
-            >
-              <Download size={15} aria-hidden="true" />
-              {busy === 'backup' ? 'Exporting…' : 'Export JSON backup'}
-            </Button>
-            <p className="text-xs text-text-subtle">The file is saved by your browser.</p>
+        <div
+          id="backup-export"
+          className="flex scroll-mt-24 flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface"
+        >
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+            <div className="max-w-xl">
+              <h3 className="text-sm font-semibold text-text">JSON backup</h3>
+              <p className="mt-1 text-sm text-text-muted">
+                Save all records, home-page counters, activity history, and preferences in one
+                versioned file. Use this file to move TrackHire to another browser or to restore
+                your data later.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+              <Button
+                variant="primary"
+                onClick={() => void handleExportBackup()}
+                disabled={busy !== null}
+              >
+                <Download size={15} aria-hidden="true" />
+                {busy === 'backup' ? 'Exporting…' : 'Export JSON backup'}
+              </Button>
+              <p className="text-xs text-text-subtle">The file is saved by your browser.</p>
+              <NoticeBanner notice={exportNotice} />
+            </div>
           </div>
-          <NoticeBanner notice={exportNotice} className="mt-3" />
-        </Section>
 
-        <Section title="CSV export" className="lg:col-span-3">
-          <p className="mt-1 text-sm text-text-muted">
-            Export flat files for spreadsheets. Each file covers one data set with clear headers.
-          </p>
-          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {CSV_OPTIONS.map((option) => (
-              <li key={option.kind} className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted/20 px-3 py-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-text">{option.label}</p>
+          <div className="flex flex-col gap-3 p-5">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div className="max-w-xl">
+                <h3 className="text-sm font-semibold text-text">CSV export</h3>
+                <p className="mt-1 text-sm text-text-muted">
+                  Export flat files for spreadsheets. Each file covers one data set with clear
+                  headers.
+                </p>
+              </div>
+            </div>
+            <ul className="flex flex-col divide-y divide-border border-y border-border">
+              {CSV_OPTIONS.map((option) => (
+                <li
+                  key={option.kind}
+                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-text">{option.label}</p>
+                    <p className="mt-0.5 text-xs text-text-muted">{option.description}</p>
+                  </div>
                   <Button
                     aria-label={`Export ${option.label} CSV`}
                     onClick={() => void handleCsvExport(option.kind)}
                     disabled={busy !== null}
                     size="sm"
+                    className="shrink-0 self-start sm:self-center"
                   >
                     <FileSpreadsheet size={13} aria-hidden="true" />
                     {busy === `csv-${option.kind}` ? 'Exporting…' : 'Export CSV'}
                   </Button>
-                </div>
-                <p className="text-xs text-text-muted">{option.description}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 flex items-start gap-1.5 text-[11px] text-text-subtle">
-            <Info size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>
-              CSV files are UTF-8. Cells that begin with =, +, -, or @ are prefixed with an
-              apostrophe so spreadsheet apps do not run them as formulas.
-            </span>
-          </p>
-          <NoticeBanner notice={csvNotice} className="mt-3" />
-        </Section>
-      </div>
+                </li>
+              ))}
+            </ul>
+            <p className="flex items-start gap-1.5 text-[11px] text-text-subtle">
+              <Info size={12} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>
+                CSV files are UTF-8. Cells that begin with =, +, -, or @ are prefixed with an
+                apostrophe so spreadsheet apps do not run them as formulas.
+              </span>
+            </p>
+            <NoticeBanner notice={csvNotice} />
+          </div>
+        </div>
 
-      <Section title="Restore from JSON backup">
-        <p className="mt-1 text-sm text-text-muted">
-          Choose a TrackHire backup file. TrackHire checks the whole file and shows a preview before
-          anything changes.
-        </p>
-        <div className="mt-3 max-w-xl">
+        <div
+          id="backup-restore"
+          className="flex scroll-mt-24 flex-col gap-4 rounded-xl border border-border bg-surface p-5"
+        >
+          <div className="max-w-xl">
+            <h3 className="text-sm font-semibold text-text">Restore from JSON backup</h3>
+            <p className="mt-1 text-sm text-text-muted">
+              Choose a TrackHire backup file. TrackHire checks the whole file and shows a preview
+              before anything changes.
+            </p>
+          </div>
+          <div className="max-w-xl">
           <Field
             label="Choose backup file"
             htmlFor="backup-file"
@@ -466,12 +467,12 @@ export function BackupRestorePanel() {
           </Field>
         </div>
 
-        <NoticeBanner notice={importNotice} className="mt-3" />
+        <NoticeBanner notice={importNotice} />
 
         {importError && (
           <div
             role="alert"
-            className="mt-3 rounded-md border border-danger/40 bg-danger-soft px-3 py-2 text-xs text-danger"
+            className="rounded-md border border-danger/40 bg-danger-soft px-3 py-2 text-xs text-danger"
           >
             <p>{importError}</p>
             {importIssues.length > 0 && (
@@ -485,13 +486,13 @@ export function BackupRestorePanel() {
         )}
 
         {pendingBackup && preview && (
-          <div className="mt-4 rounded-md border border-border bg-surface-muted/40 p-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-sm font-semibold text-text">Backup preview</h3>
-              <p className="text-xs text-text-subtle">{pendingFileName}</p>
-            </div>
-
-            <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+          <div className="flex flex-col gap-4 border-t border-border pt-5">
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h4 className="text-sm font-semibold text-text">Backup preview</h4>
+                <p className="text-xs text-text-subtle">{pendingFileName}</p>
+              </div>
+              <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
               <div>
                 <dt className="text-text-subtle">Exported</dt>
                 <dd className="font-medium text-text">{formatDateTime(preview.exportedAt)}</dd>
@@ -506,9 +507,11 @@ export function BackupRestorePanel() {
                   v{pendingBackup.formatVersion} (schema v{pendingBackup.schemaVersion})
                 </dd>
               </div>
-            </dl>
+              </dl>
+            </div>
 
-            <h4 className="mt-3 text-xs font-medium text-text-muted">Entries in this backup</h4>
+            <div>
+            <h5 className="text-xs font-medium text-text-muted">Entries in this backup</h5>
             <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
               {TABLE_LABELS.map(({ key, label }) => (
                 <div key={key} className="flex items-baseline justify-between gap-2">
@@ -534,8 +537,9 @@ export function BackupRestorePanel() {
               {pendingBackup.data.searchCounts.rejected} rejected,{' '}
               {pendingBackup.data.searchCounts.offers} offers.
             </p>
+            </div>
 
-            <fieldset className="mt-4">
+            <fieldset>
               <legend className="text-xs font-medium text-text-muted">Import mode</legend>
               <div className="mt-2 flex flex-col gap-2.5">
                 <label className="flex items-start gap-2 text-sm">
@@ -580,13 +584,13 @@ export function BackupRestorePanel() {
 
             {importMode === 'merge' ? (
               preview.mergeBlocked ? (
-                <p role="alert" className="mt-3 text-xs text-danger">
+                <p role="alert" className="text-xs text-danger">
                   Merge is blocked: the company {mergeConflictNames}
                   {mergeConflictMore} already exists in this browser with a different ID. Choose
                   &ldquo;Replace all data&rdquo; instead, or cancel and edit the backup.
                 </p>
               ) : (
-                <p className="mt-3 text-xs text-text-muted">
+                <p className="text-xs text-text-muted">
                   {preview.newRecords} new{' '}
                   {preview.newRecords === 1 ? 'entry will be added' : 'entries will be added'}.
                   Existing entries are skipped. Existing preferences and home counters are kept
@@ -594,7 +598,7 @@ export function BackupRestorePanel() {
                 </p>
               )
             ) : (
-              <p className="mt-3 text-xs text-danger">
+              <p className="text-xs text-danger">
                 All current records, activity events, preferences, and home counters in this
                 browser will be deleted and replaced with this backup ({preview.totalRecords}{' '}
                 {preview.totalRecords === 1 ? 'record' : 'records'} and {preview.preferenceCount}{' '}
@@ -603,7 +607,7 @@ export function BackupRestorePanel() {
               </p>
             )}
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button onClick={clearPendingImport} disabled={applying}>
                 Cancel
               </Button>
@@ -622,7 +626,8 @@ export function BackupRestorePanel() {
             </div>
           </div>
         )}
-      </Section>
+        </div>
+      </div>
 
       <ConfirmDialog
         open={replaceDialogOpen}

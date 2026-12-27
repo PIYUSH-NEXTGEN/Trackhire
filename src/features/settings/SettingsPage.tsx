@@ -1,4 +1,4 @@
-﻿import { useEffect } from 'react'
+import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Database, Download, Lock } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -22,6 +22,13 @@ const STORAGE_NOTES = [
   },
 ]
 
+const SETTINGS_LINKS = [
+  { href: '#local-data', label: 'Local data' },
+  { href: '#backup', label: 'Backup & Restore' },
+  { href: '#backup-export', label: 'Export' },
+  { href: '#backup-restore', label: 'Restore' },
+]
+
 export function SettingsPage() {
   const location = useLocation()
 
@@ -40,35 +47,59 @@ export function SettingsPage() {
         description="Manage local data, export backups, and restore your job search."
       />
 
-      <section
-        aria-labelledby="storage-heading"
-        className="overflow-hidden rounded-xl border border-border bg-surface"
-      >
-        <div className="border-b border-border bg-surface-muted/40 px-5 py-4">
-          <h2 id="storage-heading" className="text-sm font-semibold text-text">
-            Local data
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm text-text-muted">
-            There is no account and no server copy. Your records live in IndexedDB and your
-            home-page counters live in this browser&apos;s local storage.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
-          {STORAGE_NOTES.map((note) => (
-            <div key={note.title} className="flex items-start gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <note.icon size={15} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-sm font-medium text-text">{note.title}</h3>
-                <p className="mt-0.5 text-xs leading-5 text-text-muted">{note.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-12">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <nav
+            aria-label="Settings sections"
+            className="flex gap-1 overflow-x-auto border-b border-border pb-2 lg:flex-col lg:border-b-0 lg:pb-0"
+          >
+            {SETTINGS_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </aside>
 
-      <BackupRestorePanel />
+        <div className="flex min-w-0 flex-col gap-12">
+          <section
+            id="local-data"
+            aria-labelledby="storage-heading"
+            className="flex scroll-mt-24 flex-col gap-6"
+          >
+            <div>
+              <h2 id="storage-heading" className="text-base font-semibold text-text">
+                Local data
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm text-text-muted">
+                There is no account and no server copy. Your records live in IndexedDB and your
+                home-page counters live in this browser&apos;s local storage.
+              </p>
+            </div>
+            <ul className="flex flex-col divide-y divide-border border-y border-border">
+              {STORAGE_NOTES.map((note) => (
+                <li key={note.title} className="flex items-start gap-4 py-4">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                    <note.icon size={15} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-medium text-text">{note.title}</h3>
+                    <p className="mt-0.5 max-w-2xl text-sm leading-6 text-text-muted">
+                      {note.text}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <BackupRestorePanel />
+        </div>
+      </div>
     </div>
   )
 }
