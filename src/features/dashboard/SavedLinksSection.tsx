@@ -89,6 +89,16 @@ function FollowUpBadge({ link, today }: { link: SavedLink; today: ISODate }) {
 const iconButtonClass =
   'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-subtle transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-50'
 
+const LINKS_PER_COLUMN = 15
+
+function chunkLinks(items: SavedLink[]): SavedLink[][] {
+  const columns: SavedLink[][] = []
+  for (let index = 0; index < items.length; index += LINKS_PER_COLUMN) {
+    columns.push(items.slice(index, index + LINKS_PER_COLUMN))
+  }
+  return columns
+}
+
 export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksSectionProps) {
   const config = KIND_CONFIG[kind]
   const Icon = config.icon
@@ -304,71 +314,77 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
         )}
       </form>
 
-      <div className="mt-4 border-t border-border">
+      <div className="mt-4 flex-1 border-t border-border">
         {items.length === 0 ? (
           <div className="flex flex-col items-center gap-1 px-4 py-7 text-center">
             <Icon size={18} strokeWidth={1.5} className="text-text-subtle" aria-hidden="true" />
             <p className="text-xs text-text-muted">{config.empty}</p>
           </div>
         ) : (
-          <ul className="max-h-72 divide-y divide-border overflow-y-auto">
-            {items.map((link) => {
-              const { host, path } = describeLink(link.url)
-              const removing = removingId === link.id
-              const copied = copiedId === link.id
-              return (
-                <li
-                  key={link.id}
-                  className="animate-link-in group flex items-center gap-2 px-4 py-2.5 transition-colors hover:bg-surface-hover/60"
-                >
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-w-0 flex-1 flex-col rounded-sm py-0.5"
-                  >
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="truncate text-sm font-medium text-text decoration-text-subtle underline-offset-2 group-hover:underline">
-                        {host}
-                      </span>
-                      {kind === 'coldDm' && <FollowUpBadge link={link} today={today} />}
-                    </span>
-                    <span className="truncate text-xs text-text-subtle">{path || link.url}</span>
-                  </a>
+          <div className="grid items-start gap-x-4 md:grid-cols-2">
+            {chunkLinks(items).map((column, columnIndex) => (
+              <ul key={columnIndex} className="divide-y divide-border">
+                {column.map((link) => {
+                  const { host, path } = describeLink(link.url)
+                  const removing = removingId === link.id
+                  const copied = copiedId === link.id
+                  return (
+                    <li
+                      key={link.id}
+                      className="animate-link-in group flex items-center gap-2 px-4 py-2.5 transition-colors hover:bg-surface-hover/60"
+                    >
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-w-0 flex-1 flex-col rounded-sm py-0.5"
+                      >
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="truncate text-sm font-medium text-text decoration-text-subtle underline-offset-2 group-hover:underline">
+                            {host}
+                          </span>
+                          {kind === 'coldDm' && <FollowUpBadge link={link} today={today} />}
+                        </span>
+                        <span className="truncate text-xs text-text-subtle">
+                          {path || link.url}
+                        </span>
+                      </a>
 
-                  <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-60 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-                    <button
-                      type="button"
-                      onClick={() => void handleCopy(link)}
-                      className={iconButtonClass}
-                      aria-label={copied ? 'Link copied' : `Copy ${host} link`}
-                      title={copied ? 'Copied' : 'Copy link'}
-                    >
-                      {copied ? (
-                        <Check size={14} aria-hidden="true" />
-                      ) : (
-                        <Copy size={14} aria-hidden="true" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleRemove(link)}
-                      disabled={removing}
-                      className={cn(iconButtonClass, 'hover:text-danger')}
-                      aria-label={`Remove ${host} link`}
-                      title="Remove link"
-                    >
-                      {removing ? (
-                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Trash2 size={14} aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+                      <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-60 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopy(link)}
+                          className={iconButtonClass}
+                          aria-label={copied ? 'Link copied' : `Copy ${host} link`}
+                          title={copied ? 'Copied' : 'Copy link'}
+                        >
+                          {copied ? (
+                            <Check size={14} aria-hidden="true" />
+                          ) : (
+                            <Copy size={14} aria-hidden="true" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemove(link)}
+                          disabled={removing}
+                          className={cn(iconButtonClass, 'hover:text-danger')}
+                          aria-label={`Remove ${host} link`}
+                          title="Remove link"
+                        >
+                          {removing ? (
+                            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Trash2 size={14} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            ))}
+          </div>
         )}
       </div>
     </section>
