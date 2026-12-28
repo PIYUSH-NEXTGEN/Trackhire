@@ -288,11 +288,11 @@
 
 @keyframes m-button-sweep {
   0% {
-    left: -60%;
+    transform: translateX(0) skewX(-20deg);
   }
   55%,
   100% {
-    left: 130%;
+    transform: translateX(475%) skewX(-20deg);
   }
 }
 

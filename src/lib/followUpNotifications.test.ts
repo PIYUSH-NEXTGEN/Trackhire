@@ -247,14 +247,14 @@ describe('follow-up notification permission and test sending', () => {
     expect(await requestFollowUpNotificationPermission()).toBe('denied')
   })
 
-  it('shows a test notification only when permission is granted', () => {
+  it('shows a test notification only when permission is granted', async () => {
     const { sent } = fakePermissionNotification('denied')
-    expect(showFollowUpNotification('Title', 'Body', 'tag')).toBe(false)
-    expect(sendTestFollowUpNotification()).toBe(false)
+    expect(await showFollowUpNotification('Title', 'Body', 'tag')).toBe(false)
+    expect(await sendTestFollowUpNotification()).toBe(false)
     expect(sent).toHaveLength(0)
 
     const granted = fakePermissionNotification('granted')
-    expect(sendTestFollowUpNotification()).toBe(true)
+    expect(await sendTestFollowUpNotification()).toBe(true)
     expect(granted.sent).toEqual([
       {
         title: 'Cold DM follow-ups due today',
@@ -262,6 +262,34 @@ describe('follow-up notification permission and test sending', () => {
         tag: 'trackit-followups-test',
       },
     ])
+  })
+
+  it('uses the service worker when the Notification constructor is unavailable', async () => {
+    class ThrowingNotification {
+      static permission: NotificationPermission = 'granted'
+      constructor() {
+        throw new TypeError('Illegal constructor')
+      }
+    }
+    vi.stubGlobal('Notification', ThrowingNotification)
+
+    const showNotification = vi.fn(async () => undefined)
+    const registration = { active: {}, showNotification }
+    vi.stubGlobal('navigator', {
+      serviceWorker: {
+        getRegistration: vi.fn(async () => registration),
+        ready: Promise.resolve(registration),
+      },
+    })
+
+    expect(await sendTestFollowUpNotification()).toBe(true)
+    expect(showNotification).toHaveBeenCalledWith(
+      'Cold DM follow-ups due today',
+      expect.objectContaining({
+        body: 'Reply to linkedin.com and x.com today. Open Trackit on the Calendar page to see them.',
+        tag: 'trackit-followups-test',
+      }),
+    )
   })
 
   function fakePermissionNotification(

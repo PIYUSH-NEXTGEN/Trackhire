@@ -19,7 +19,86 @@ const PEEPS = [
   'da0b3073-d6fd-46d2-a1f6-747fbfedf2b1',
   'd9738cd5-9685-47c4-9eab-e004c4d83776',
   '706557e0-8408-4b07-bcab-2968cf4c493e',
-].map((id) => `https://floo.design/api/a/${id}.svg`)
+].map(
+  (id) =>
+    `https://wbarljqnwyapytycfglm.supabase.co/storage/v1/object/public/canvas_assets/c5b084d7-d978-4942-8775-19c92226e9c1/${id}.svg`,
+)
+
+const PEEP_WIDTH = 240
+const PEEP_HEIGHT = 324
+
+interface PeepSprite {
+  light: HTMLCanvasElement
+  dark: HTMLCanvasElement
+}
+
+let peepsPromise: Promise<(PeepSprite | null)[]> | null = null
+
+function createSpriteCanvas(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = PEEP_WIDTH
+  canvas.height = PEEP_HEIGHT
+  return canvas
+}
+
+async function rasterizePeep(url: string): Promise<PeepSprite | null> {
+  try {
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.decoding = 'async'
+    image.src = url
+    await image.decode()
+
+    const light = createSpriteCanvas()
+    const dark = createSpriteCanvas()
+    const lightContext = light.getContext('2d', { willReadFrequently: true })
+    const darkContext = dark.getContext('2d')
+    if (!lightContext || !darkContext) return null
+
+    lightContext.drawImage(image, 0, 0, PEEP_WIDTH, PEEP_HEIGHT)
+
+    try {
+      const source = lightContext.getImageData(0, 0, PEEP_WIDTH, PEEP_HEIGHT)
+      const lightData = lightContext.createImageData(PEEP_WIDTH, PEEP_HEIGHT)
+      const darkData = lightContext.createImageData(PEEP_WIDTH, PEEP_HEIGHT)
+      lightData.data.set(source.data)
+      darkData.data.set(source.data)
+
+      for (let i = 0; i < source.data.length; i += 4) {
+        const gray = Math.round(
+          source.data[i] * 0.2126 + source.data[i + 1] * 0.7152 + source.data[i + 2] * 0.0722,
+        )
+        lightData.data[i] = gray
+        lightData.data[i + 1] = gray
+        lightData.data[i + 2] = gray
+        const inverted = 255 - gray
+        darkData.data[i] = inverted
+        darkData.data[i + 1] = inverted
+        darkData.data[i + 2] = inverted
+      }
+
+      lightContext.putImageData(lightData, 0, 0)
+      darkContext.putImageData(darkData, 0, 0)
+    } catch {
+      lightContext.clearRect(0, 0, PEEP_WIDTH, PEEP_HEIGHT)
+      lightContext.filter = 'grayscale(1)'
+      lightContext.drawImage(image, 0, 0, PEEP_WIDTH, PEEP_HEIGHT)
+      darkContext.filter = 'grayscale(1) invert(1)'
+      darkContext.drawImage(image, 0, 0, PEEP_WIDTH, PEEP_HEIGHT)
+    }
+
+    return { light, dark }
+  } catch {
+    return null
+  }
+}
+
+function loadPeeps(): Promise<(PeepSprite | null)[]> {
+  if (!peepsPromise) {
+    peepsPromise = Promise.all(PEEPS.map((url) => rasterizePeep(url)))
+  }
+  return peepsPromise
+}
 
 const ArrowIcon = () => (
   <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0">
@@ -95,22 +174,13 @@ const LANDING_DARK = {
   '--l-offer-ink': '#e7c878',
 } as CSSProperties
 
-interface Person {
-  wrapper: HTMLDivElement
-  element: HTMLDivElement
-  image: HTMLImageElement
-  t: number
-  dir: number
-  speed: number
-  x: number
-  depth: number
-}
-
 export function LandingPage() {
   const crowdRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLDivElement>(null)
   const resolvedTheme = useThemeStore((state) => state.resolved)
   const isDark = resolvedTheme === 'dark'
+  const isDarkRef = useRef(isDark)
+  const workerRef = useRef<Worker | null>(null)
   const [reducedMotion, setReducedMotion] = useState(false)
   const [showSectionNavbar, setShowSectionNavbar] = useState(false)
 
@@ -156,111 +226,119 @@ export function LandingPage() {
   )
 
   useEffect(() => {
+    isDarkRef.current = isDark
+    workerRef.current?.postMessage({ type: 'theme', dark: isDark })
+  }, [isDark])
+
+  useEffect(() => {
     const crowd = crowdRef.current
-    if (!crowd) return
-
-    const people: Person[] = []
-    let mx = 0
-    let tx = 0
-    let last = performance.now()
-    let frame: number | undefined
-
-    const place = (person: Person, anywhere = false) => {
-      person.t = 31 + Math.random() * 54
-
-      const width = 146 + (person.t - 31.8) * 2.62
-
-      person.dir = Math.random() < 0.5 ? 1 : -1
-      person.speed = 108 / (9 + Math.random() * 27)
-      person.x = anywhere ? -5 + Math.random() * 110 : person.dir > 0 ? -5 : 104
-
-      person.depth = (person.t - 31) / 54
-
-      person.wrapper.style.cssText = `
-        top:${person.t.toFixed(2)}%;
-        width:${width.toFixed(1)}px;
-        height:${(width * 1.35).toFixed(1)}px;
-        z-index:${Math.floor(person.t)};
-      `
-
-      person.image.src = PEEPS[Math.floor(Math.random() * PEEPS.length)]
-
-      person.image.style.filter = `blur(${Math.max(0.04, (78 - person.t) * 0.05).toFixed(2)}px) grayscale(1)`
-
-      person.image.style.transform = `scaleX(${person.dir})`
+    if (
+      !crowd ||
+      typeof Worker === 'undefined' ||
+      !('transferControlToOffscreen' in HTMLCanvasElement.prototype)
+    ) {
+      return
     }
 
-    for (let i = 0; i < 64; i++) {
-      const wrapper = document.createElement('div')
-      wrapper.className = 'absolute left-0 will-change-transform'
+    const canvas = document.createElement('canvas')
+    canvas.style.cssText = 'display:block;width:100%;height:100%'
+    crowd.appendChild(canvas)
 
-      const element = document.createElement('div')
-      element.className = 'h-full w-full will-change-transform [backface-visibility:hidden]'
+    let cancelled = false
+    let resizeHandler: (() => void) | null = null
+    let pointerHandler: ((event: PointerEvent) => void) | null = null
+    let worker: Worker | null = null
 
-      const image = document.createElement('img')
-      image.alt = ''
-      image.draggable = false
-      image.decoding = 'async'
-      image.className = 'block h-full w-full'
-
-      element.appendChild(image)
-      wrapper.appendChild(element)
-      crowd.appendChild(wrapper)
-
-      const person: Person = {
-        wrapper,
-        element,
-        image,
-        t: 0,
-        dir: 1,
-        speed: 0,
-        x: 0,
-        depth: 0,
+    const setup = async (loaded: (PeepSprite | null)[]) => {
+      let bitmaps: ({ light: ImageBitmap; dark: ImageBitmap } | null)[]
+      try {
+        bitmaps = await Promise.all(
+          loaded.map(async (sprite) => {
+            if (!sprite) return null
+            return {
+              light: await createImageBitmap(sprite.light),
+              dark: await createImageBitmap(sprite.dark),
+            }
+          }),
+        )
+      } catch {
+        return
       }
-      place(person, true)
-      people.push(person)
-    }
 
-    const handlePointerMove = (event: PointerEvent) => {
-      tx = event.clientX / window.innerWidth - 0.5
-    }
+      if (cancelled) {
+        bitmaps.forEach((sprite) => {
+          sprite?.light.close()
+          sprite?.dark.close()
+        })
+        return
+      }
 
-    window.addEventListener('pointermove', handlePointerMove)
+      let offscreen: OffscreenCanvas
+      try {
+        offscreen = canvas.transferControlToOffscreen()
+      } catch {
+        bitmaps.forEach((sprite) => {
+          sprite?.light.close()
+          sprite?.dark.close()
+        })
+        return
+      }
 
-    const animate = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
-      mx += (tx - mx) * 0.06
-      const mobileSpeedScale =
-        window.innerWidth < 640 ? 1440 / window.innerWidth : 1
-
-      people.forEach((person) => {
-        if (!reducedMotion) {
-          person.x += person.dir * person.speed * mobileSpeedScale * dt
-
-          if (person.x > 104 || person.x < -6) {
-            place(person)
-          }
-        }
-
-        person.element.style.transform = `translate3d(calc(-50% + ${person.x.toFixed(2)}vw), -50%, 0)`
-
-        person.wrapper.style.transform = `translate3d(${(-mx * person.depth * 3).toFixed(2)}vw, 0, 0)`
+      worker = new Worker(new URL('./crowdWorker.ts', import.meta.url), {
+        type: 'module',
       })
+      workerRef.current = worker
 
-      if (!reducedMotion) {
-        frame = requestAnimationFrame(animate)
+      const rect = crowd.getBoundingClientRect()
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      const transfer: Transferable[] = [offscreen]
+      for (const sprite of bitmaps) {
+        if (sprite) transfer.push(sprite.light, sprite.dark)
       }
+
+      worker.postMessage(
+        {
+          type: 'init',
+          canvas: offscreen,
+          sprites: bitmaps,
+          width: rect.width,
+          height: rect.height,
+          dpr,
+          dark: isDarkRef.current,
+          reducedMotion,
+        },
+        transfer,
+      )
+
+      resizeHandler = () => {
+        const next = crowd.getBoundingClientRect()
+        worker?.postMessage({
+          type: 'resize',
+          width: next.width,
+          height: next.height,
+          dpr: Math.min(window.devicePixelRatio || 1, 1.5),
+        })
+      }
+      pointerHandler = (event: PointerEvent) => {
+        worker?.postMessage({
+          type: 'pointer',
+          x: event.clientX / window.innerWidth,
+        })
+      }
+
+      window.addEventListener('resize', resizeHandler)
+      window.addEventListener('pointermove', pointerHandler)
     }
 
-    if (!reducedMotion) {
-      frame = requestAnimationFrame(animate)
-    }
+    void loadPeeps().then((loaded) => setup(loaded))
 
     return () => {
-      if (frame !== undefined) cancelAnimationFrame(frame)
-      window.removeEventListener('pointermove', handlePointerMove)
-      crowd.innerHTML = ''
+      cancelled = true
+      if (resizeHandler) window.removeEventListener('resize', resizeHandler)
+      if (pointerHandler) window.removeEventListener('pointermove', pointerHandler)
+      worker?.terminate()
+      if (workerRef.current === worker) workerRef.current = null
+      canvas.remove()
     }
   }, [reducedMotion])
 
@@ -271,10 +349,10 @@ export function LandingPage() {
     >
       <div ref={heroRef} className="relative min-h-screen w-full overflow-hidden">
         <div
-          className="pointer-events-none absolute left-1/2 top-[-260px] -ml-[450px] h-[760px] w-[900px] animate-orb-spin rounded-full opacity-80 blur-[150px]"
+          className="pointer-events-none absolute left-1/2 top-[-260px] -ml-[450px] h-[760px] w-[900px] animate-orb-spin rounded-full opacity-80 will-change-transform"
           style={{
             backgroundImage:
-              'conic-gradient(from 0deg, var(--l-orb-1), var(--l-orb-2), var(--l-orb-3), var(--l-orb-4), var(--l-orb-1))',
+              'radial-gradient(48% 48% at 38% 40%, var(--l-orb-2) 0%, transparent 72%), radial-gradient(42% 42% at 63% 42%, var(--l-orb-3) 0%, transparent 74%), radial-gradient(52% 52% at 52% 62%, var(--l-orb-4) 0%, transparent 76%)',
           }}
         />
 
@@ -324,7 +402,7 @@ export function LandingPage() {
               }}
             >
               <span
-                className="absolute inset-y-0 -left-[60%] w-[40%] skew-x-[-20deg] animate-button-sweep"
+                className="absolute inset-y-0 -left-[60%] w-[40%] animate-button-sweep will-change-transform"
                 style={{
                   background: 'linear-gradient(to right, transparent, var(--l-sweep), transparent)',
                 }}
@@ -339,8 +417,7 @@ export function LandingPage() {
 
         <div
           ref={crowdRef}
-          className="pointer-events-none absolute bottom-0 left-0 right-0 z-[3] h-[34vh] overflow-hidden opacity-30 sm:h-[40vh] sm:opacity-100"
-          style={isDark ? { filter: 'invert(1)' } : undefined}
+          className="pointer-events-none absolute bottom-0 left-0 z-[3] h-[34vh] w-full opacity-30 sm:h-[40vh] sm:opacity-100"
           aria-hidden="true"
         />
         <div

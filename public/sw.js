@@ -4,7 +4,7 @@
  * User records live in IndexedDB, not in this cache.
  * Bump CACHE_NAME when the shell changes in a way that needs a fresh cache.
  */
-const CACHE_NAME = 'trackit-shell-v5'
+const CACHE_NAME = 'trackit-shell-v6'
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -68,6 +68,19 @@ self.addEventListener('activate', (event) => {
         Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
       )
       .then(() => self.clients.claim()),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((clients) => {
+        const client = clients.find((item) => 'focus' in item)
+        if (client) return client.focus()
+        return self.clients.openWindow('/')
+      }),
   )
 })
 

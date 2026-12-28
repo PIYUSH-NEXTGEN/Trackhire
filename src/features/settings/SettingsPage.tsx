@@ -59,7 +59,7 @@ function FollowUpNotificationsSection() {
         return
       }
       setTestMessage(
-        sendTestFollowUpNotification()
+        (await sendTestFollowUpNotification())
           ? 'Test notification sent. Check your desktop or notification area.'
           : 'Could not send the test notification.',
       )

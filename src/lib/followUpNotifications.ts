@@ -136,18 +136,78 @@ async function runDueFollowUpCheck(today: ISODate): Promise<boolean> {
 
   const hosts = due.map((item) => describeLink(item.link.url).host)
   const { title, body } = buildFollowUpNotification(hosts)
-  if (!showFollowUpNotification(title, body, `trackit-followups-${today}`)) return false
+  if (!(await showFollowUpNotification(title, body, `trackit-followups-${today}`))) return false
 
   saveLastNotifiedDate(today)
   lastNotifiedInMemory = today
   return true
 }
 
-/** Shows one browser notification now. Returns false when it cannot be shown. */
-export function showFollowUpNotification(title: string, body: string, tag: string): boolean {
-  if (!notificationsSupported() || Notification.permission !== 'granted') return false
+const SERVICE_WORKER_READY_TIMEOUT_MS = 3000
+
+function waitForActiveRegistration(
+  registration: ServiceWorkerRegistration,
+): Promise<ServiceWorkerRegistration | null> {
+  if (registration.active) return Promise.resolve(registration)
+
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(null), SERVICE_WORKER_READY_TIMEOUT_MS)
+    navigator.serviceWorker.ready
+      .then((ready) => {
+        window.clearTimeout(timer)
+        resolve(ready)
+      })
+      .catch(() => {
+        window.clearTimeout(timer)
+        resolve(null)
+      })
+  })
+}
+
+async function getNotificationRegistration(): Promise<ServiceWorkerRegistration | null> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null
   try {
-    const notification = new Notification(title, { body, tag })
+    let registration = await navigator.serviceWorker.getRegistration()
+    if (!registration && import.meta.env.PROD) {
+      registration = await navigator.serviceWorker.register('/sw.js')
+    }
+    if (!registration) return null
+    return await waitForActiveRegistration(registration)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Shows one browser notification now. Returns false when it cannot be shown.
+ * Mobile Chrome only supports notifications through a service worker registration.
+ */
+export async function showFollowUpNotification(
+  title: string,
+  body: string,
+  tag: string,
+): Promise<boolean> {
+  if (!notificationsSupported() || Notification.permission !== 'granted') return false
+
+  const options: NotificationOptions = {
+    body,
+    tag,
+    icon: '/icons/icon-192.png',
+    data: { url: '/' },
+  }
+
+  const registration = await getNotificationRegistration()
+  if (registration) {
+    try {
+      await registration.showNotification(title, options)
+      return true
+    } catch {
+      // Fall through to the constructor for browsers that support it.
+    }
+  }
+
+  try {
+    const notification = new Notification(title, options)
     notification.onclick = () => {
       window.focus()
       notification.close()
@@ -159,7 +219,7 @@ export function showFollowUpNotification(title: string, body: string, tag: strin
 }
 
 /** Sends a sample follow-up notification so the user can see how it looks. */
-export function sendTestFollowUpNotification(): boolean {
+export async function sendTestFollowUpNotification(): Promise<boolean> {
   const { title, body } = buildFollowUpNotification(['linkedin.com', 'x.com'])
   return showFollowUpNotification(title, body, 'trackit-followups-test')
 }
