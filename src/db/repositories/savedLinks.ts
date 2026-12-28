@@ -65,6 +65,22 @@ export function createSavedLinkRepository(db: TrackHireDatabase = defaultDb) {
       })
     },
 
+    /** Marks a cold DM follow-up as done or not done. */
+    async setFollowUpDone(id: string, done: boolean): Promise<SavedLink> {
+      return db.transaction('rw', [db.savedLinks], async () => {
+        const existing = await db.savedLinks.get(id)
+        if (!existing) throw new RepositoryError('NOT_FOUND', 'Saved link not found.')
+        if (existing.kind !== 'coldDm') {
+          throw new RepositoryError('INVALID_URL', 'Only cold DM links have a follow-up.')
+        }
+        const updated: SavedLink = { ...existing, updatedAt: nowIso() }
+        if (done) updated.followUpDone = true
+        else delete updated.followUpDone
+        await db.savedLinks.put(updated)
+        return updated
+      })
+    },
+
     async remove(id: string): Promise<void> {
       return db.transaction('rw', [db.savedLinks], async () => {
         const existing = await db.savedLinks.get(id)

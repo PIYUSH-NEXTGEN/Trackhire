@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import { addMonths, format, isSameMonth, startOfMonth, subMonths } from 'date-fns'
 import {
   CalendarDays,
+  Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -44,14 +45,16 @@ const dotTone: Record<'overdue' | 'today' | 'upcoming', string> = {
 export interface ColdDmCalendarProps {
   links: SavedLink[]
   today: ISODate
+  onToggleFollowUpDone?: (link: SavedLink) => Promise<void> | void
 }
 
-export function ColdDmCalendar({ links, today }: ColdDmCalendarProps) {
+export function ColdDmCalendar({ links, today, onToggleFollowUpDone }: ColdDmCalendarProps) {
   const headingId = useId()
   const todayDate = fromLocalDate(today)
 
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(todayDate))
   const [selectedDate, setSelectedDate] = useState<ISODate | null>(today)
+  const [markingDoneId, setMarkingDoneId] = useState<string | null>(null)
 
   const followUps = useMemo(() => getColdDmFollowUps(links), [links])
   const byDate = useMemo(() => groupColdDmByDate(followUps), [followUps])
@@ -267,7 +270,24 @@ export function ColdDmCalendar({ links, today }: ColdDmCalendarProps) {
             ) : (
               <ul className="mt-3 flex flex-col gap-2">
                 {selectedItems.map((item) => (
-                  <SelectedDayRow key={item.link.id} item={item} today={today} />
+                  <SelectedDayRow
+                    key={item.link.id}
+                    item={item}
+                    today={today}
+                    markingDone={markingDoneId === item.link.id}
+                    onMarkDone={
+                      onToggleFollowUpDone
+                        ? async () => {
+                            setMarkingDoneId(item.link.id)
+                            try {
+                              await onToggleFollowUpDone(item.link)
+                            } finally {
+                              setMarkingDoneId(null)
+                            }
+                          }
+                        : undefined
+                    }
+                  />
                 ))}
               </ul>
             )}
@@ -278,7 +298,17 @@ export function ColdDmCalendar({ links, today }: ColdDmCalendarProps) {
   )
 }
 
-function SelectedDayRow({ item, today }: { item: DatedColdDm; today: ISODate }) {
+function SelectedDayRow({
+  item,
+  today,
+  markingDone,
+  onMarkDone,
+}: {
+  item: DatedColdDm
+  today: ISODate
+  markingDone?: boolean
+  onMarkDone?: () => Promise<void> | void
+}) {
   const { link, dueDate } = item
   const { host, path } = describeLink(link.url)
   const status = statusOf(dueDate, today)
@@ -319,16 +349,31 @@ function SelectedDayRow({ item, today }: { item: DatedColdDm; today: ISODate }) 
           Saved {savedDate} · Follow up after {days} {days === 1 ? 'day' : 'days'}
         </p>
       </div>
-      <a
-        href={link.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-text transition-colors hover:bg-surface-hover"
-        aria-label={`Open chat with ${host}`}
-      >
-        <ExternalLink size={13} aria-hidden="true" />
-        Open chat
-      </a>
+      <div className="flex shrink-0 items-center gap-1.5">
+        {onMarkDone && (
+          <button
+            type="button"
+            onClick={() => void onMarkDone()}
+            disabled={markingDone}
+            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-success transition-colors hover:bg-success-soft disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={`Mark ${host} follow-up as done`}
+            title="Mark follow-up as done"
+          >
+            <Check size={13} aria-hidden="true" />
+            Done
+          </button>
+        )}
+        <a
+          href={link.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-text transition-colors hover:bg-surface-hover"
+          aria-label={`Open chat with ${host}`}
+        >
+          <ExternalLink size={13} aria-hidden="true" />
+          Open chat
+        </a>
+      </div>
     </li>
   )
 }

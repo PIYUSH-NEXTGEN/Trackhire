@@ -25,7 +25,9 @@ function linkLines(links: SavedLink[], kind: SavedLink['kind']): string[] {
     lines.push(`${index + 1}. ${host}`)
     lines.push(`   Link: ${link.url}`)
     lines.push(`   Saved on: ${savedDate(link.createdAt)}`)
-    if (kind === 'coldDm' && link.followUpDays) {
+    if (kind === 'coldDm' && link.followUpDone) {
+      lines.push('   Follow-up: done')
+    } else if (kind === 'coldDm' && link.followUpDays) {
       const due = followUpDateFrom(link.createdAt, link.followUpDays)
       lines.push(
         `   Follow up after: ${link.followUpDays} ${link.followUpDays === 1 ? 'day' : 'days'}` +

@@ -12,7 +12,7 @@ export interface DatedColdDm {
 export function getColdDmFollowUps(links: SavedLink[]): DatedColdDm[] {
   const items: DatedColdDm[] = []
   for (const link of links) {
-    if (link.kind !== 'coldDm') continue
+    if (link.kind !== 'coldDm' || link.followUpDone) continue
     const dueDate = followUpDateFrom(link.createdAt, link.followUpDays)
     if (dueDate) items.push({ link, dueDate })
   }

@@ -65,6 +65,13 @@ export interface SavedLinksSectionProps {
 function FollowUpBadge({ link, today }: { link: SavedLink; today: ISODate }) {
   const date = followUpDateFrom(link.createdAt, link.followUpDays)
   if (!date) return null
+  if (link.followUpDone) {
+    return (
+      <Badge tone="success" className="shrink-0 px-1.5 py-0 text-[11px]">
+        Follow-up done
+      </Badge>
+    )
+  }
   if (date < today) {
     return (
       <Badge tone="danger" className="shrink-0 px-1.5 py-0 text-[11px]">
@@ -112,6 +119,7 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
   const [errorNonce, setErrorNonce] = useState(0)
   const [saving, setSaving] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
+  const [togglingDoneId, setTogglingDoneId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -171,6 +179,24 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
       copyTimer.current = setTimeout(() => setCopiedId(null), 1600)
     } catch {
       showError('Could not copy the link.')
+    }
+  }
+
+  async function handleToggleDone(link: SavedLink) {
+    if (togglingDoneId) return
+    setTogglingDoneId(link.id)
+    setError(null)
+    try {
+      await savedLinkRepository.setFollowUpDone(link.id, !link.followUpDone)
+      onChanged()
+    } catch (caught) {
+      showError(
+        caught instanceof RepositoryError
+          ? caught.message
+          : 'Could not update the follow-up. Try again.',
+      )
+    } finally {
+      setTogglingDoneId(null)
     }
   }
 
@@ -327,7 +353,9 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
                 {column.map((link) => {
                   const { host, path } = describeLink(link.url)
                   const removing = removingId === link.id
+                  const togglingDone = togglingDoneId === link.id
                   const copied = copiedId === link.id
+                  const canCompleteFollowUp = kind === 'coldDm' && Boolean(link.followUpDays)
                   return (
                     <li
                       key={link.id}
@@ -351,6 +379,32 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
                       </a>
 
                       <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-60 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                        {canCompleteFollowUp && (
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleDone(link)}
+                            disabled={togglingDone}
+                            aria-pressed={Boolean(link.followUpDone)}
+                            aria-label={
+                              link.followUpDone
+                                ? `Mark ${host} follow-up as not done`
+                                : `Mark ${host} follow-up as done`
+                            }
+                            title={link.followUpDone ? 'Mark as not done' : 'Mark follow-up as done'}
+                            className={cn(
+                              iconButtonClass,
+                              link.followUpDone
+                                ? 'bg-success-soft text-success hover:bg-success-soft/80 hover:text-success'
+                                : 'hover:text-success',
+                            )}
+                          >
+                            {togglingDone ? (
+                              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Check size={15} aria-hidden="true" />
+                            )}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => void handleCopy(link)}

@@ -28,6 +28,15 @@ export function CalendarPage() {
     void reload()
   }, [reload])
 
+  async function handleToggleDone(link: SavedLink) {
+    try {
+      await savedLinkRepository.setFollowUpDone(link.id, !link.followUpDone)
+      await reload()
+    } catch {
+      setLoadError('Could not update the follow-up. Try again.')
+    }
+  }
+
   const today = todayLocalDate()
 
   return (
@@ -58,7 +67,11 @@ export function CalendarPage() {
           Loading calendar…
         </p>
       ) : (
-        <ColdDmCalendar links={coldDmLinks} today={today} />
+        <ColdDmCalendar
+          links={coldDmLinks}
+          today={today}
+          onToggleFollowUpDone={handleToggleDone}
+        />
       )}
     </div>
   )

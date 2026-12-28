@@ -213,6 +213,8 @@ export interface SavedLink {
   url: string
   /** Cold DM links only: follow up this many days after the link was saved. */
   followUpDays?: number
+  /** Cold DM links only: true after the user marks the follow-up as done. */
+  followUpDone?: boolean
   createdAt: ISODateTime
   updatedAt: ISODateTime
 }

@@ -70,6 +70,7 @@ const savedLinkSchema = z
         }
       }, 'Use an http or https link.'),
     followUpDays: z.number().int().min(1).max(MAX_FOLLOW_UP_DAYS).optional(),
+    followUpDone: z.boolean().optional(),
     createdAt: timestamp,
     updatedAt: timestamp,
   })
@@ -80,6 +81,13 @@ const savedLinkSchema = z
         code: 'custom',
         path: ['followUpDays'],
         message: 'Only cold DM links can have follow-up days.',
+      })
+    }
+    if (link.kind === 'jobPortal' && link.followUpDone !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['followUpDone'],
+        message: 'Only cold DM links can have a follow-up done mark.',
       })
     }
   })
