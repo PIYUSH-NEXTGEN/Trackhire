@@ -105,6 +105,8 @@ export function buildFollowUpNotification(hosts: string[]): FollowUpNotification
  * or a notification was already sent today.
  */
 let notificationCheck: Promise<boolean> | null = null
+/** Fallback when local storage cannot save the notified date. */
+let lastNotifiedInMemory: ISODate | null = null
 
 export function checkAndNotifyDueFollowUps(today: ISODate = todayLocalDate()): Promise<boolean> {
   if (notificationCheck) return notificationCheck
@@ -118,7 +120,7 @@ async function runDueFollowUpCheck(today: ISODate): Promise<boolean> {
   if (!notificationsSupported()) return false
   if (Notification.permission !== 'granted') return false
   if (!loadFollowUpNotificationsEnabled()) return false
-  if (loadLastNotifiedDate() === today) return false
+  if (loadLastNotifiedDate() === today || lastNotifiedInMemory === today) return false
 
   let links
   try {
@@ -135,6 +137,7 @@ async function runDueFollowUpCheck(today: ISODate): Promise<boolean> {
   if (!showFollowUpNotification(title, body, `trackhire-followups-${today}`)) return false
 
   saveLastNotifiedDate(today)
+  lastNotifiedInMemory = today
   return true
 }
 

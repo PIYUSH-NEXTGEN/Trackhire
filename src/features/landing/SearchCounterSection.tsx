@@ -326,6 +326,7 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
   const [celebration, setCelebration] = useState<{ count: number } | null>(null)
   const [stars, setStars] = useState<number | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [saveError, setSaveError] = useState(false)
   const [exportMessage, setExportMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(
     null,
   )
@@ -334,7 +335,7 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
   const closeCelebration = useCallback(() => setCelebration(null), [])
 
   useEffect(() => {
-    saveSearchCounts(counts)
+    setSaveError(!saveSearchCounts(counts))
   }, [counts])
 
   useEffect(() => {
@@ -429,6 +430,11 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
                 {exportMessage.text}
               </p>
             ) : null}
+            {saveError ? (
+              <p role="alert" className="text-right text-[12px] text-[var(--l-offer-ink)]">
+                Counters could not be saved in this browser. Check site storage settings.
+              </p>
+            ) : null}
           </div>
           </div>
 
@@ -439,7 +445,9 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
                   Counts are saved in this browser only.
                 </p>
                 <p className="text-[11px] text-[var(--l-muted)]">
-                  Auto-saved in this browser · Click a number to edit
+                  {saveError
+                    ? 'Counters are not being saved in this browser'
+                    : 'Auto-saved in this browser · Click a number to edit'}
                 </p>
               </div>
 

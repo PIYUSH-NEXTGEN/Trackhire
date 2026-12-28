@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { db } from '@/db/database'
+import { todayLocalDate } from '@/lib/dates'
 import {
   buildFollowUpNotification,
+  checkAndNotifyDueFollowUps,
   LAST_NOTIFIED_STORAGE_KEY,
   loadFollowUpNotificationsEnabled,
   loadLastNotifiedDate,
@@ -60,5 +63,49 @@ describe('follow-up notification content', () => {
 
   it('handles an empty host list', () => {
     expect(buildFollowUpNotification([]).body).toContain('Calendar page')
+  })
+})
+
+describe('due follow-up notification sending', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it('sends only one notification per day even when local storage cannot save the date', async () => {
+    const today = todayLocalDate()
+    const [year, month, day] = today.split('-').map(Number)
+    const created = new Date(year, month - 1, day - 1, 12, 0, 0).toISOString()
+    await db.savedLinks.add({
+      id: 'notify-test',
+      kind: 'coldDm',
+      url: 'https://chat.example/notify-test',
+      followUpDays: 1,
+      createdAt: created,
+      updatedAt: created,
+    })
+    saveFollowUpNotificationsEnabled(true)
+    const sent: string[] = []
+    class FakeNotification {
+      static permission = 'granted'
+      onclick = null
+      constructor(title: string) {
+        sent.push(title)
+      }
+      close() {}
+    }
+    vi.stubGlobal('Notification', FakeNotification)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+
+    try {
+      expect(await checkAndNotifyDueFollowUps(today)).toBe(true)
+      expect(await checkAndNotifyDueFollowUps(today)).toBe(false)
+      expect(sent).toHaveLength(1)
+    } finally {
+      await db.savedLinks.delete('notify-test')
+    }
   })
 })
