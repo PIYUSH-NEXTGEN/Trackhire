@@ -13,24 +13,32 @@ interface BackupReminderStore {
   dismiss: () => void
 }
 
-export const useBackupReminderStore = create<BackupReminderStore>((set) => ({
-  status: null,
-  dismissed: false,
+export const useBackupReminderStore = create<BackupReminderStore>((set) => {
+  let refreshVersion = 0
 
-  refresh: async () => {
-    try {
-      const status = await getBackupReminderState()
-      set({ status })
-    } catch {
-      // The reminder is not critical. Keep the previous state if storage cannot be read.
-    }
-  },
+  return {
+    status: null,
+    dismissed: false,
 
-  markExported: (exportedAt) =>
-    set({
-      status: { lastBackupAt: exportedAt, due: false, reason: null },
-      dismissed: false,
-    }),
+    refresh: async () => {
+      const request = ++refreshVersion
+      try {
+        const status = await getBackupReminderState()
+        if (request !== refreshVersion) return
+        set({ status })
+      } catch {
+        // The reminder is not critical. Keep the previous state if storage cannot be read.
+      }
+    },
 
-  dismiss: () => set({ dismissed: true }),
-}))
+    markExported: (exportedAt) => {
+      refreshVersion += 1
+      set({
+        status: { lastBackupAt: exportedAt, due: false, reason: null },
+        dismissed: false,
+      })
+    },
+
+    dismiss: () => set({ dismissed: true }),
+  }
+})

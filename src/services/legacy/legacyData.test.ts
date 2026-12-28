@@ -54,6 +54,37 @@ describe('legacy data', () => {
     expect(parsed.data.activityEvents).toHaveLength(1)
   })
 
+  it('reads all legacy counts inside one read transaction', async () => {
+    let inTransaction = false
+    let countedOutsideTransaction = false
+    const countsByName: Record<string, number> = { companies: 2, applications: 1 }
+    const fakeDb = {
+      tables: Object.keys(countsByName).map((name) => ({ name })),
+      transaction: async (...args: unknown[]) => {
+        const scope = args[2] as () => Promise<unknown>
+        inTransaction = true
+        try {
+          return await scope()
+        } finally {
+          inTransaction = false
+        }
+      },
+      table: (name: string) => ({
+        count: async () => {
+          if (!inTransaction) countedOutsideTransaction = true
+          return countsByName[name] ?? 0
+        },
+      }),
+    } as unknown as TrackHireDatabase
+
+    const counts = await getLegacyDataCounts(fakeDb)
+
+    expect(counts.companies).toBe(2)
+    expect(counts.applications).toBe(1)
+    expect(counts.goals).toBe(0)
+    expect(countedOutsideTransaction).toBe(false)
+  })
+
   it('deletes every legacy table without touching current tables', async () => {
     await db.table('companies').add({ id: 'company-1', name: 'Acme' })
     await db.table('resumeVersions').add({ id: 'resume-1', name: 'Resume' })

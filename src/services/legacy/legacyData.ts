@@ -37,13 +37,20 @@ function existingLegacyTables(db: TrackHireDatabase): LegacyTableName[] {
 export async function getLegacyDataCounts(
   db: TrackHireDatabase = defaultDb,
 ): Promise<LegacyDataCounts> {
-  const existing = new Set(existingLegacyTables(db))
-  const entries = await Promise.all(
-    LEGACY_TABLE_NAMES.map(async (name) => {
-      const count = existing.has(name) ? await db.table(name).count() : 0
-      return [name, count] as const
-    }),
-  )
+  const existingNames = existingLegacyTables(db)
+  const existing = new Set(existingNames)
+  const tables = existingNames.map((name) => db.table(name))
+  const entries =
+    tables.length === 0
+      ? LEGACY_TABLE_NAMES.map((name) => [name, 0] as const)
+      : await db.transaction('r', tables, async () =>
+          Promise.all(
+            LEGACY_TABLE_NAMES.map(async (name) => {
+              const count = existing.has(name) ? await db.table(name).count() : 0
+              return [name, count] as const
+            }),
+          ),
+        )
   return Object.fromEntries(entries) as LegacyDataCounts
 }
 

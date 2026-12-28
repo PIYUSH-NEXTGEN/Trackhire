@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { db } from '@/db/database'
 import { downloadTextFile } from '@/lib/download'
@@ -138,6 +138,34 @@ describe('BackupRestorePanel import validation', () => {
     )
     expect(screen.queryByText('Backup preview')).not.toBeInTheDocument()
     expect(await db.savedLinks.count()).toBe(1)
+  })
+
+  it('ignores an older file that finishes loading after a newer selection', async () => {
+    const user = userEvent.setup()
+    let resolveStaleText: (value: string) => void = () => undefined
+    const staleText = new Promise<string>((resolve) => {
+      resolveStaleText = resolve
+    })
+    const staleFile = new File([''], 'old-broken.json', { type: 'application/json' })
+    Object.defineProperty(staleFile, 'text', { value: () => staleText })
+    renderPanel()
+    await screen.findByText('No backup exported yet')
+
+    await uploadBackup(user, staleFile)
+    await uploadBackup(user, makeFile('newer.json', JSON.stringify(makeBackupFile())))
+
+    expect(await screen.findByText('newer.json')).toBeInTheDocument()
+    expect(await screen.findByText('Backup preview')).toBeInTheDocument()
+
+    await act(async () => {
+      resolveStaleText('{not json')
+      await Promise.resolve()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText('newer.json')).toBeInTheDocument()
+    expect(screen.getByText('Backup preview')).toBeInTheDocument()
   })
 })
 

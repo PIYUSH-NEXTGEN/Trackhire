@@ -90,4 +90,24 @@ describe('theme store', () => {
     expect(state.resolved).toBe('dark')
     expect(state.hydrated).toBe(true)
   })
+
+  it('does not overwrite a newer theme choice when startup hydration finishes late', async () => {
+    let resolvePersisted: (value: unknown) => void = () => undefined
+    vi.spyOn(preferencesRepository, 'get').mockReturnValue(
+      new Promise((resolve) => {
+        resolvePersisted = resolve
+      }) as Promise<unknown>,
+    )
+    vi.spyOn(preferencesRepository, 'set').mockResolvedValue(undefined)
+
+    const initPromise = useThemeStore.getState().init()
+    await useThemeStore.getState().setTheme('dark')
+    resolvePersisted('light')
+    await initPromise
+
+    const state = useThemeStore.getState()
+    expect(state.theme).toBe('dark')
+    expect(state.resolved).toBe('dark')
+    expect(state.hydrated).toBe(true)
+  })
 })

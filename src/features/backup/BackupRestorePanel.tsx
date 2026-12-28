@@ -12,7 +12,6 @@ import { downloadTextFile } from '@/lib/download'
 import { storageErrorMessage } from '@/lib/storageErrors'
 import { db } from '@/db/database'
 import { preferencesRepository } from '@/db/repositories/preferences'
-import { useThemeStore } from '@/stores/themeStore'
 import { useBackupReminderStore } from '@/stores/backupStore'
 import {
   collectBackupData,
@@ -99,30 +98,39 @@ export function BackupRestorePanel() {
   const [applying, setApplying] = useState(false)
   const [replaceDialogOpen, setReplaceDialogOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const fileSelectionRef = useRef(0)
+  const reloadSeqRef = useRef(0)
 
   const markExported = useBackupReminderStore((state) => state.markExported)
   const refreshReminder = useBackupReminderStore((state) => state.refresh)
 
   const reload = useCallback(async () => {
+    const request = reloadSeqRef.current + 1
+    reloadSeqRef.current = request
     try {
       const [snapshot, lastBackupRaw] = await Promise.all([
         collectBackupData(),
         preferencesRepository.get<unknown>('lastBackupAt', null),
       ])
+      if (request !== reloadSeqRef.current) return
       setData(snapshot)
       setLastBackupAt(
         typeof lastBackupRaw === 'string' && isIsoInstant(lastBackupRaw) ? lastBackupRaw : null,
       )
       setLoadError(null)
     } catch {
+      if (request !== reloadSeqRef.current) return
       setLoadError('Could not read your saved data from browser storage. Try again.')
     } finally {
-      setLoading(false)
+      if (request === reloadSeqRef.current) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     void reload()
+    return () => {
+      reloadSeqRef.current += 1
+    }
   }, [reload])
 
   async function handleExportBackup() {
@@ -187,6 +195,7 @@ export function BackupRestorePanel() {
   }
 
   function clearPendingImport() {
+    fileSelectionRef.current += 1
     setPendingFileName(null)
     setPendingBackup(null)
     setPreview(null)
@@ -197,7 +206,10 @@ export function BackupRestorePanel() {
   }
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    const selection = fileSelectionRef.current + 1
+    fileSelectionRef.current = selection
     setImportNotice(null)
     setPendingFileName(null)
     setPendingBackup(null)
@@ -211,7 +223,7 @@ export function BackupRestorePanel() {
       setImportError(
         `This file is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Backup files must be ${MAX_MB} MB or less.`,
       )
-      event.target.value = ''
+      input.value = ''
       return
     }
 
@@ -219,11 +231,13 @@ export function BackupRestorePanel() {
     try {
       text = await file.text()
     } catch {
+      if (selection !== fileSelectionRef.current) return
       setImportError('Could not read the file. Try again.')
-      event.target.value = ''
+      input.value = ''
       return
     }
-    event.target.value = ''
+    if (selection !== fileSelectionRef.current) return
+    input.value = ''
 
     const parsed = parseBackupText(text, { maxBytes: MAX_BACKUP_FILE_BYTES })
     if (!parsed.ok) {
@@ -234,11 +248,13 @@ export function BackupRestorePanel() {
 
     try {
       const nextPreview = await previewImport(db, parsed.backup)
+      if (selection !== fileSelectionRef.current) return
       setPendingFileName(file.name)
       setPendingBackup(parsed.backup)
       setPreview(nextPreview)
       setImportMode('merge')
     } catch (error) {
+      if (selection !== fileSelectionRef.current) return
       const detail = error instanceof Error && error.message.trim() !== '' ? ` (${error.message.trim()})` : ''
       setImportError(`Could not compare the backup with your current data${detail}. Try again.`)
     }
@@ -263,7 +279,6 @@ export function BackupRestorePanel() {
       setReplaceDialogOpen(false)
       clearPendingImport()
       await reload()
-      if (mode === 'replace') await useThemeStore.getState().init()
       await refreshReminder()
     } catch (error) {
       const detail = error instanceof Error && error.message.trim() !== '' ? error.message.trim() : ''

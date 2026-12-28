@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bell, Mail, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -28,21 +28,29 @@ export function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const reloadSeqRef = useRef(0)
 
   const reload = useCallback(async () => {
+    const request = reloadSeqRef.current + 1
+    reloadSeqRef.current = request
     try {
       const savedLinks = await savedLinkRepository.list()
+      if (request !== reloadSeqRef.current) return
       setData({ savedLinks })
       setLoadError(null)
     } catch {
+      if (request !== reloadSeqRef.current) return
       setLoadError('Could not load your workspace from browser storage. Try again.')
     } finally {
-      setLoading(false)
+      if (request === reloadSeqRef.current) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     void reload()
+    return () => {
+      reloadSeqRef.current += 1
+    }
   }, [reload])
 
   const today = todayLocalDate()

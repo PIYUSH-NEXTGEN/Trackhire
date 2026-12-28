@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -11,21 +11,29 @@ export function CalendarPage() {
   const [coldDmLinks, setColdDmLinks] = useState<SavedLink[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const reloadSeqRef = useRef(0)
 
   const reload = useCallback(async () => {
+    const request = reloadSeqRef.current + 1
+    reloadSeqRef.current = request
     try {
       const links = await savedLinkRepository.list('coldDm')
+      if (request !== reloadSeqRef.current) return
       setColdDmLinks(links)
       setLoadError(null)
     } catch {
+      if (request !== reloadSeqRef.current) return
       setLoadError('Could not load your calendar from browser storage. Try again.')
     } finally {
-      setLoading(false)
+      if (request === reloadSeqRef.current) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     void reload()
+    return () => {
+      reloadSeqRef.current += 1
+    }
   }, [reload])
 
   async function handleToggleDone(link: SavedLink) {

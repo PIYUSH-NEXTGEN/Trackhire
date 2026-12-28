@@ -325,6 +325,7 @@ describe('round-trip import', () => {
       savedLinks: [{ ...jobLink, url: 'not a url' }],
     })
 
+    await expect(previewImport(otherDb, invalid)).rejects.toThrow(/not valid/i)
     await expect(applyImport(otherDb, invalid, 'merge')).rejects.toThrow(/not valid/i)
 
     const after = await collectBackupData(otherDb)

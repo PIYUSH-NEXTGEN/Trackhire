@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -54,20 +54,29 @@ export function LegacyDataSection() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const reloadSeqRef = useRef(0)
 
   const reload = useCallback(async () => {
+    const request = reloadSeqRef.current + 1
+    reloadSeqRef.current = request
     try {
-      setCounts(await getLegacyDataCounts())
+      const nextCounts = await getLegacyDataCounts()
+      if (request !== reloadSeqRef.current) return
+      setCounts(nextCounts)
       setLoadError(null)
     } catch {
+      if (request !== reloadSeqRef.current) return
       setLoadError('Could not read legacy records from browser storage. Try again.')
     } finally {
-      setLoading(false)
+      if (request === reloadSeqRef.current) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     void reload()
+    return () => {
+      reloadSeqRef.current += 1
+    }
   }, [reload])
 
   const total = counts

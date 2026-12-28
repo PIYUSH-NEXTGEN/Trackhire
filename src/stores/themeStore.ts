@@ -51,6 +51,7 @@ interface ThemeState {
 }
 
 let mediaListenerAttached = false
+let themeChangeVersion = 0
 const initialTheme = readCachedTheme()
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
@@ -60,17 +61,22 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   saveError: null,
 
   init: async () => {
+    const versionAtStart = themeChangeVersion
     let persisted: unknown = undefined
     try {
       persisted = await preferencesRepository.get<unknown>(PREFERENCE_KEY, undefined)
     } catch {
       // The database may be unavailable; fall back to the cached appearance.
     }
-    const theme: ThemePreference = (THEMES as readonly unknown[]).includes(persisted)
-      ? (persisted as ThemePreference)
-      : get().theme
-    const resolved = applyTheme(theme)
-    set({ theme, resolved, hydrated: true })
+    if (versionAtStart !== themeChangeVersion) {
+      set({ hydrated: true })
+    } else {
+      const theme: ThemePreference = (THEMES as readonly unknown[]).includes(persisted)
+        ? (persisted as ThemePreference)
+        : get().theme
+      const resolved = applyTheme(theme)
+      set({ theme, resolved, hydrated: true })
+    }
 
     if (!mediaListenerAttached && typeof window !== 'undefined' && window.matchMedia) {
       mediaListenerAttached = true
@@ -84,18 +90,22 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 
   setTheme: async (theme) => {
+    const request = ++themeChangeVersion
     // Persist first so the UI never claims a preference that was not saved.
     try {
       await preferencesRepository.set(PREFERENCE_KEY, theme)
     } catch (error) {
-      set({
-        saveError: storageErrorMessage(
-          error,
-          'Could not save the theme preference. Your appearance was not changed.',
-        ),
-      })
+      if (request === themeChangeVersion) {
+        set({
+          saveError: storageErrorMessage(
+            error,
+            'Could not save the theme preference. Your appearance was not changed.',
+          ),
+        })
+      }
       return
     }
+    if (request !== themeChangeVersion) return
     set({ theme, resolved: applyTheme(theme), saveError: null })
   },
 

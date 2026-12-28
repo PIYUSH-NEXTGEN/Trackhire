@@ -43,6 +43,27 @@ describe('backup reminder store', () => {
     errorSpy.mockRestore()
   })
 
+  it('ignores a stale refresh that finishes after an export', async () => {
+    let resolveRefresh: (value: Awaited<ReturnType<typeof getBackupReminderState>>) => void =
+      () => undefined
+    mockedGetState.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRefresh = resolve
+      }),
+    )
+
+    const pending = useBackupReminderStore.getState().refresh()
+    useBackupReminderStore.getState().markExported('2026-12-28T10:00:00.000Z')
+    resolveRefresh({ lastBackupAt: null, due: true, reason: 'never' })
+    await pending
+
+    expect(useBackupReminderStore.getState().status).toEqual({
+      lastBackupAt: '2026-12-28T10:00:00.000Z',
+      due: false,
+      reason: null,
+    })
+  })
+
   it('clears the reminder after an export and dismisses it on request', () => {
     useBackupReminderStore.setState({
       status: { lastBackupAt: null, due: true, reason: 'never' },

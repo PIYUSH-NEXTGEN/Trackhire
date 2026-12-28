@@ -73,10 +73,26 @@ export interface BackupPreview {
   skippedRecords: number
 }
 
+function assertBackupValid(backup: BackupFile): void {
+  const schemaIssues = validateBackupFile(backup)
+  if (schemaIssues.length > 0) {
+    throw new BackupImportError(
+      `This backup is not valid. Nothing was changed. ${schemaIssues[0]}`,
+    )
+  }
+  const integrityIssues = validateBackupIntegrity(backup.data)
+  if (integrityIssues.length > 0) {
+    throw new BackupImportError(
+      `This backup contains duplicate IDs or links. Nothing was changed. ${integrityIssues[0]}`,
+    )
+  }
+}
+
 export async function previewImport(
   db: TrackHireDatabase = defaultDb,
   backup: BackupFile,
 ): Promise<BackupPreview> {
+  assertBackupValid(backup)
   const data = backup.data
   return db.transaction('r', [db.savedLinks], async () => {
     const existingKeys = await readExistingKeysInTransaction(db)
@@ -178,21 +194,9 @@ export async function applyImport(
   backup: BackupFile,
   mode: ImportMode,
 ): Promise<ImportResult> {
-  const schemaIssues = validateBackupFile(backup)
-  if (schemaIssues.length > 0) {
-    throw new BackupImportError(
-      `This backup is not valid. Nothing was changed. ${schemaIssues[0]}`,
-    )
-  }
+  assertBackupValid(backup)
   if (mode !== 'merge' && mode !== 'replace') {
     throw new BackupImportError('Restore failed: unknown import mode. Nothing was changed.')
-  }
-
-  const integrityIssues = validateBackupIntegrity(backup.data)
-  if (integrityIssues.length > 0) {
-    throw new BackupImportError(
-      `This backup contains duplicate IDs or links. Nothing was changed. ${integrityIssues[0]}`,
-    )
   }
 
   let result: ImportResult
