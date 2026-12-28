@@ -11,6 +11,7 @@ export const LEGACY_TABLE_NAMES = [
   'followUps',
   'activityEvents',
   'resumeVersions',
+  'goals',
 ] as const
 
 export type LegacyTableName = (typeof LEGACY_TABLE_NAMES)[number]
@@ -27,12 +28,19 @@ export interface LegacyDataExport {
   data: Record<LegacyTableName, unknown[]>
 }
 
+/** Tables from older schemas that exist in this database. */
+function existingLegacyTables(db: TrackHireDatabase): LegacyTableName[] {
+  const names = new Set(db.tables.map((table) => table.name))
+  return LEGACY_TABLE_NAMES.filter((name) => names.has(name))
+}
+
 export async function getLegacyDataCounts(
   db: TrackHireDatabase = defaultDb,
 ): Promise<LegacyDataCounts> {
+  const existing = new Set(existingLegacyTables(db))
   const entries = await Promise.all(
     LEGACY_TABLE_NAMES.map(async (name) => {
-      const count = await db.table(name).count()
+      const count = existing.has(name) ? await db.table(name).count() : 0
       return [name, count] as const
     }),
   )
@@ -47,11 +55,12 @@ export async function createLegacyDataExport(
   db: TrackHireDatabase = defaultDb,
   now: () => string = () => new Date().toISOString(),
 ): Promise<LegacyDataExport> {
-  const tables = LEGACY_TABLE_NAMES.map((name) => db.table(name))
+  const existing = existingLegacyTables(db)
+  const tables = existing.map((name) => db.table(name))
   const rows = await db.transaction('r', tables, async () => {
     const entries = await Promise.all(
       LEGACY_TABLE_NAMES.map(async (name) => {
-        const records = await db.table(name).toArray()
+        const records = existing.includes(name) ? await db.table(name).toArray() : []
         return [name, records] as const
       }),
     )
@@ -83,7 +92,8 @@ export function legacyExportFilename(exportedAt: string): string {
 
 /** Deletes all rows from the legacy tables. The tables stay in the schema, empty. */
 export async function clearLegacyData(db: TrackHireDatabase = defaultDb): Promise<void> {
-  const tables = LEGACY_TABLE_NAMES.map((name) => db.table(name))
+  const tables = existingLegacyTables(db).map((name) => db.table(name))
+  if (tables.length === 0) return
   await db.transaction('rw', tables, async () => {
     for (const table of tables) {
       await table.clear()

@@ -24,6 +24,7 @@ const LEGACY_TABLE_LABELS: Record<(typeof LEGACY_TABLE_NAMES)[number], string> =
   followUps: 'Follow-ups',
   activityEvents: 'Activity events',
   resumeVersions: 'Resume versions',
+  goals: 'Goals',
 }
 
 type Notice = { tone: 'success' | 'error'; text: string }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import Dexie from 'dexie'
 import { TrackHireDatabase } from '@/db/database'
 import {
   clearLegacyData,
@@ -32,11 +33,13 @@ describe('legacy data', () => {
     await db.table('companies').add({ id: 'company-1', name: 'Acme' })
     await db.table('applications').add({ id: 'application-1', position: 'Engineer' })
     await db.table('activityEvents').add({ id: 'event-1', eventType: 'created' })
+    await db.table('goals').add({ id: 'goal-1', activityType: 'applied', period: 'day' })
 
     const counts = await getLegacyDataCounts(db)
     expect(counts.companies).toBe(1)
     expect(counts.applications).toBe(1)
     expect(counts.activityEvents).toBe(1)
+    expect(counts.goals).toBe(1)
     expect(counts.contacts).toBe(0)
 
     const exported = await createLegacyDataExport(db, () => '2026-12-28T10:00:00.000Z')
@@ -45,6 +48,7 @@ describe('legacy data', () => {
     expect(exported.data.companies).toEqual([{ id: 'company-1', name: 'Acme' }])
     expect(exported.data.applications).toEqual([{ id: 'application-1', position: 'Engineer' }])
     expect(exported.data.contacts).toEqual([])
+    expect(exported.data.goals).toEqual([{ id: 'goal-1', activityType: 'applied', period: 'day' }])
 
     const parsed = JSON.parse(serializeLegacyDataExport(exported)) as typeof exported
     expect(parsed.data.activityEvents).toHaveLength(1)
@@ -53,6 +57,7 @@ describe('legacy data', () => {
   it('deletes every legacy table without touching current tables', async () => {
     await db.table('companies').add({ id: 'company-1', name: 'Acme' })
     await db.table('resumeVersions').add({ id: 'resume-1', name: 'Resume' })
+    await db.table('goals').add({ id: 'goal-1', activityType: 'applied', period: 'day' })
     await db.savedLinks.add({
       id: 'link-1',
       kind: 'jobPortal',
@@ -73,5 +78,49 @@ describe('legacy data', () => {
       'trackhire-legacy-20261228-101500.json',
     )
     expect(legacyExportFilename('not-a-date')).toBe('trackhire-legacy.json')
+  })
+
+  it('upgrades an existing version 1 database without losing legacy or current data', async () => {
+    seq += 1
+    const legacyName = `trackhire-legacy-upgrade-test-${seq}`
+    const oldDb = new Dexie(legacyName)
+    oldDb.version(1).stores({
+      companies: 'id, name, updatedAt',
+      applications: 'id, companyId, status, applicationDate, source, updatedAt',
+      contacts: 'id, companyId, name',
+      outreach: 'id, companyId, contactId, applicationId, type, responseStatus, sentAt',
+      interviews: 'id, applicationId, scheduledAt',
+      followUps: 'id, status, dueAt, applicationId, outreachId',
+      activityEvents: 'id, occurredAt, entityType, entityId, eventType',
+      resumeVersions: 'id, name',
+      goals: 'id, activityType, period',
+      preferences: 'key',
+    })
+    await oldDb.table('companies').add({ id: 'old-company', name: 'Old Co' })
+    await oldDb.table('goals').add({ id: 'old-goal', activityType: 'applied', period: 'day' })
+    await oldDb.table('preferences').add({ key: 'theme', value: 'dark' })
+    oldDb.close()
+
+    db = new TrackHireDatabase(legacyName)
+    const counts = await getLegacyDataCounts(db)
+    expect(counts.companies).toBe(1)
+    expect(counts.applications).toBe(0)
+    expect(counts.goals).toBe(1)
+
+    const tableNames = db.tables.map((table) => table.name)
+    expect(tableNames).toContain('companies')
+    expect(tableNames).toContain('goals')
+    expect(tableNames).toContain('savedLinks')
+    expect(await db.preferences.get('theme')).toEqual({ key: 'theme', value: 'dark' })
+
+    const exported = await createLegacyDataExport(db)
+    expect(exported.data.companies).toEqual([{ id: 'old-company', name: 'Old Co' }])
+    expect(exported.data.goals).toEqual([
+      { id: 'old-goal', activityType: 'applied', period: 'day' },
+    ])
+
+    await clearLegacyData(db)
+    expect((await getLegacyDataCounts(db)).goals).toBe(0)
+    expect((await getLegacyDataCounts(db)).companies).toBe(0)
   })
 })

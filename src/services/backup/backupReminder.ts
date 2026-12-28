@@ -45,9 +45,11 @@ export async function getBackupReminderState(
     db.activityEvents.orderBy('occurredAt').first(),
     db.savedLinks.orderBy('createdAt').first(),
   ])
-  const oldestDate = oldestEvent?.occurredAt ?? oldestLink?.createdAt
-  if (!oldestDate) return { lastBackupAt: null, due: false, reason: null }
-  const oldestTime = Date.parse(oldestDate)
-  const due = !Number.isNaN(oldestTime) && now.getTime() - oldestTime > limit
+  const candidateTimes = [oldestEvent?.occurredAt, oldestLink?.createdAt]
+    .map((value) => (value ? Date.parse(value) : Number.NaN))
+    .filter((time) => !Number.isNaN(time))
+  if (candidateTimes.length === 0) return { lastBackupAt: null, due: false, reason: null }
+  const oldestTime = Math.min(...candidateTimes)
+  const due = now.getTime() - oldestTime > limit
   return { lastBackupAt: null, due, reason: due ? 'never' : null }
 }

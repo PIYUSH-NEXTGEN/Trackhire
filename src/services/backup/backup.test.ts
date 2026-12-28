@@ -341,6 +341,64 @@ describe('merge import', () => {
     expect(await links.list('jobPortal')).toHaveLength(1)
   })
 
+  it('merges cold DM links and preserves their follow-up fields', async () => {
+    const incoming = parseOk(
+      JSON.stringify(makeBackup({ savedLinks: [{ ...dmLink, followUpDone: true }] })),
+    )
+    const merged = await applyImport(otherDb, incoming, 'merge')
+    expect(merged.inserted.savedLinks).toBe(1)
+    const links = await createSavedLinkRepository(otherDb).list('coldDm')
+    expect(links).toHaveLength(1)
+    expect(links[0]).toMatchObject({
+      id: dmLink.id,
+      url: dmLink.url,
+      followUpDays: 3,
+      followUpDone: true,
+    })
+  })
+
+  it('merge keeps existing links when adding new records fails', async () => {
+    const links = createSavedLinkRepository(otherDb)
+    await links.create({ kind: 'jobPortal', url: 'https://keep.example/job/1' })
+    const incoming = parseOk(
+      JSON.stringify(makeBackup({ savedLinks: [{ ...jobLink, id: 'new-link' }] })),
+    )
+    const spy = vi
+      .spyOn(otherDb.savedLinks, 'bulkAdd')
+      .mockRejectedValueOnce(new Error('Storage full'))
+    try {
+      await expect(applyImport(otherDb, incoming, 'merge')).rejects.toThrow(/Storage full/)
+    } finally {
+      spy.mockRestore()
+    }
+
+    const after = await collectBackupData(otherDb)
+    expect(after.savedLinks.map((item) => item.url)).toEqual(['https://keep.example/job/1'])
+  })
+
+  it('replace with an empty backup clears saved links', async () => {
+    await seed(otherDb)
+    const empty = parseOk(JSON.stringify(makeBackup({ searchCounts: sampleCounts })))
+    await applyImport(otherDb, empty, 'replace')
+
+    expect((await collectBackupData(otherDb)).savedLinks).toEqual([])
+    expect(loadSearchCounts()).toEqual(sampleCounts)
+  })
+
+  it('rejects a backup with duplicate IDs before changing data', async () => {
+    await createSavedLinkRepository(otherDb).create({
+      kind: 'jobPortal',
+      url: 'https://keep.example/job/1',
+    })
+    const duplicate = makeBackup({
+      savedLinks: [jobLink, { ...jobLink, url: 'https://other.example/1' }],
+    })
+    await expect(applyImport(otherDb, duplicate, 'replace')).rejects.toThrow(/duplicate/i)
+
+    const after = await collectBackupData(otherDb)
+    expect(after.savedLinks.map((item) => item.url)).toEqual(['https://keep.example/job/1'])
+  })
+
   it('fills empty home counters from a merge and keeps existing counters', async () => {
     const incomingCounts: SearchCounts = { ...DEFAULT_SEARCH_COUNTS, applied: 9, offers: 2 }
     const incoming = parseOk(JSON.stringify(makeBackup({ searchCounts: incomingCounts })))
@@ -489,6 +547,63 @@ describe('backup reminder', () => {
       lastBackupAt: null,
       due: true,
       reason: 'never',
+    })
+  })
+
+  it('uses the oldest date across saved links and activity events', async () => {
+    const { getBackupReminderState } = await import('@/services/backup/backupReminder')
+    await db.savedLinks.add({
+      ...jobLink,
+      createdAt: '2026-12-01T10:00:00.000Z', // 25 days before NOW
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    })
+    await db.activityEvents.add({
+      id: 'recent',
+      entityType: 'company',
+      entityId: 'c1',
+      eventType: 'company.created',
+      description: 'created',
+      occurredAt: '2026-12-24T10:00:00.000Z', // 2 days before NOW
+    })
+
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: null,
+      due: true,
+      reason: 'never',
+    })
+  })
+
+  it('triggers only after more than 14 full days without activity', async () => {
+    const { getBackupReminderState } = await import('@/services/backup/backupReminder')
+    const exactBoundary = new Date(NOW.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString()
+    await db.savedLinks.add({
+      ...jobLink,
+      createdAt: exactBoundary,
+      updatedAt: exactBoundary,
+    })
+    expect((await getBackupReminderState(db, NOW)).due).toBe(false)
+
+    const justOver = new Date(NOW.getTime() - 14 * 24 * 60 * 60 * 1000 - 1).toISOString()
+    await db.savedLinks.clear()
+    await db.savedLinks.add({
+      ...jobLink,
+      createdAt: justOver,
+      updatedAt: justOver,
+    })
+    expect((await getBackupReminderState(db, NOW)).due).toBe(true)
+  })
+
+  it('ignores invalid oldest dates and stays not due when no valid date exists', async () => {
+    const { getBackupReminderState } = await import('@/services/backup/backupReminder')
+    await db.savedLinks.add({
+      ...jobLink,
+      createdAt: 'not-a-date',
+      updatedAt: 'not-a-date',
+    })
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: null,
+      due: false,
+      reason: null,
     })
   })
 

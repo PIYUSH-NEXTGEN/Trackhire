@@ -5,7 +5,13 @@ import { useThemeStore } from '@/stores/themeStore'
 afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
-  useThemeStore.setState({ theme: 'light', resolved: 'light', saveError: null })
+  document.documentElement.removeAttribute('data-theme')
+  useThemeStore.setState({
+    theme: 'light',
+    resolved: 'light',
+    hydrated: false,
+    saveError: null,
+  })
 })
 
 describe('theme store', () => {
@@ -49,5 +55,39 @@ describe('theme store', () => {
     useThemeStore.getState().clearSaveError()
 
     expect(useThemeStore.getState().saveError).toBeNull()
+  })
+
+  it('hydrates the persisted theme on start', async () => {
+    vi.spyOn(preferencesRepository, 'get').mockResolvedValue('dark')
+
+    await useThemeStore.getState().init()
+
+    const state = useThemeStore.getState()
+    expect(state.theme).toBe('dark')
+    expect(state.resolved).toBe('dark')
+    expect(state.hydrated).toBe(true)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+
+  it('ignores invalid persisted values and keeps the cached theme', async () => {
+    useThemeStore.setState({ theme: 'light', resolved: 'light' })
+    vi.spyOn(preferencesRepository, 'get').mockResolvedValue('purple')
+
+    await useThemeStore.getState().init()
+
+    expect(useThemeStore.getState().theme).toBe('light')
+    expect(useThemeStore.getState().hydrated).toBe(true)
+  })
+
+  it('still hydrates from the cache when reading preferences fails', async () => {
+    useThemeStore.setState({ theme: 'dark', resolved: 'dark' })
+    vi.spyOn(preferencesRepository, 'get').mockRejectedValue(new Error('db closed'))
+
+    await useThemeStore.getState().init()
+
+    const state = useThemeStore.getState()
+    expect(state.theme).toBe('dark')
+    expect(state.resolved).toBe('dark')
+    expect(state.hydrated).toBe(true)
   })
 })
