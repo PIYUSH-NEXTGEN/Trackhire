@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RouterProvider } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
 import { router } from '@/app/router'
 import { db } from '@/db/database'
 import { useThemeStore } from '@/stores/themeStore'
@@ -74,5 +75,14 @@ export function App() {
     )
   }
 
-  return <RouterProvider router={router} />
+  const isLocalHost = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(
+    window.location.hostname,
+  )
+
+  return (
+    <>
+      <RouterProvider router={router} />
+      {import.meta.env.PROD && !isLocalHost ? <Analytics /> : null}
+    </>
+  )
 }

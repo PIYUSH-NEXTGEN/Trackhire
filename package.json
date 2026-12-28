@@ -20,6 +20,7 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@winkfold/avatars": "^2.7.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
