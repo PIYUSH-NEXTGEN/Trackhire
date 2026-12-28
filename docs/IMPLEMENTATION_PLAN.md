@@ -75,8 +75,8 @@ Latest verification on 2026-12-28:
 
 The repository has no lint, formatting, or coverage scripts configured; none were added.
 GitHub Actions workflows in `.github/workflows` run `ci.yml` on pushes to `main`, pull
-requests, and manual dispatch (quality on Node 22/24, dependency and supply-chain checks,
-Playwright E2E, build, and production PWA check) and `security-audit.yml` weekly and
+requests, and manual dispatch (frontend tests on Node 22/24, dependency and supply-chain
+checks, Playwright frontend E2E, build, and production PWA check) and `security-audit.yml` weekly and
 manually (dependency tree, `npm audit`, and registry-signature verification). Actions
 are pinned to immutable commit SHAs and workflows use read-only repository permissions.
 

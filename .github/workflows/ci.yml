@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Quality (Node ${{ matrix.node }})
+  frontend:
+    name: Frontend tests (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -37,13 +37,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Type check
+      - name: Type check frontend
         run: npm run typecheck
 
-      - name: Run unit, integration, and component tests
+      - name: Run frontend unit, component, and integration tests
         run: npm test
 
-      - name: Build production bundle
+      - name: Build frontend production bundle
         run: npm run build
 
   supply-chain:
@@ -81,7 +81,7 @@ jobs:
     name: Browser and production checks
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: quality
+    needs: frontend
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -100,7 +100,7 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run browser E2E tests
+      - name: Run frontend browser E2E tests
         run: npm run test:e2e
 
       - name: Build production bundle

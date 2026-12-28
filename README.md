@@ -40,7 +40,7 @@ Requires Node.js ^22.13.0, ^24.0.0, or >=26.0.0 (matching `package.json` `engine
 
 GitHub Actions workflows in `.github/workflows` run on pushes to `main` and pull requests:
 
-- `ci.yml` - typecheck, unit/integration/component tests, and production build on Node 22 and 24; dependency audit, registry-signature verification, lockfile consistency, Playwright E2E, and production PWA checks on Node 24.
+- `ci.yml` - frontend typecheck, unit/integration/component tests, and production build on Node 22 and 24; dependency audit, registry-signature verification, lockfile consistency, Playwright frontend E2E, and production PWA checks on Node 24.
 - `security-audit.yml` - weekly scheduled and manually dispatchable dependency audit, dependency-tree check, and registry-signature verification.
 
 Actions are pinned to immutable commit SHAs and workflows use read-only repository permissions.
