@@ -114,7 +114,7 @@ jobs:
           PREVIEW_PID=$!
           trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
-            if curl -fsS "$PREVIEW_URL" > /dev/null; then
+            if curl -fs "$PREVIEW_URL" > /dev/null 2>&1; then
               break
             fi
             sleep 1
