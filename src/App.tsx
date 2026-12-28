@@ -75,10 +75,14 @@ export function App() {
     )
   }
 
+  const isLocalHost = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(
+    window.location.hostname,
+  )
+
   return (
     <>
       <RouterProvider router={router} />
-      <Analytics />
+      {import.meta.env.PROD && !isLocalHost ? <Analytics /> : null}
     </>
   )
 }
