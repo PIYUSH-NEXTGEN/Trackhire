@@ -67,11 +67,13 @@ export function loadSearchCounts(storage?: ReadableStorage): SearchCounts {
   }
 }
 
-export function saveSearchCounts(counts: SearchCounts, storage?: WritableStorage): void {
+/** Saves home counters. Returns false when browser storage rejects the write. */
+export function saveSearchCounts(counts: SearchCounts, storage?: WritableStorage): boolean {
   try {
     const target = storage ?? window.localStorage
     target.setItem(SEARCH_COUNTS_STORAGE_KEY, JSON.stringify(normalizeSearchCounts(counts)))
+    return true
   } catch {
-    return
+    return false
   }
 }

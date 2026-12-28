@@ -54,7 +54,7 @@ describe('search counts', () => {
       },
     }
 
-    saveSearchCounts({ ...DEFAULT_SEARCH_COUNTS, applied: 7, offers: 1 }, storage)
+    expect(saveSearchCounts({ ...DEFAULT_SEARCH_COUNTS, applied: 7, offers: 1 }, storage)).toBe(true)
     expect(values.has(SEARCH_COUNTS_STORAGE_KEY)).toBe(true)
     expect(loadSearchCounts(storage)).toEqual({
       ...DEFAULT_SEARCH_COUNTS,
@@ -74,6 +74,6 @@ describe('search counts', () => {
     }
 
     expect(loadSearchCounts(storage)).toEqual(DEFAULT_SEARCH_COUNTS)
-    expect(() => saveSearchCounts(DEFAULT_SEARCH_COUNTS, storage)).not.toThrow()
+    expect(saveSearchCounts(DEFAULT_SEARCH_COUNTS, storage)).toBe(false)
   })
 })

@@ -134,14 +134,12 @@ async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<Import
   return { mode: 'merge', inserted, skipped: data.savedLinks.length - toAdd.length }
 }
 
-function restoreSearchCounts(counts: SearchCounts, mode: ImportMode): void {
-  if (mode === 'replace') {
-    saveSearchCounts(counts)
-    return
-  }
+function restoreSearchCounts(counts: SearchCounts, mode: ImportMode): boolean {
+  if (mode === 'replace') return saveSearchCounts(counts)
   const current = loadSearchCounts()
   const hasCurrentCounts = Object.values(current).some((value) => value > 0)
-  if (!hasCurrentCounts) saveSearchCounts(counts)
+  if (hasCurrentCounts) return true
+  return saveSearchCounts(counts)
 }
 
 function errorDetail(error: unknown): string {
@@ -157,6 +155,8 @@ function errorDetail(error: unknown): string {
  * - replace: clears the saved links and writes the backup links. Home counters are
  *   restored from the backup.
  * If any database write fails, the transaction rolls back and the database is unchanged.
+ * If saving home counters to local storage fails after the database write, an error
+ * says that the links were restored but the counters were not saved.
  * Errors are thrown with a clear message that says why the restore failed.
  */
 export async function applyImport(
@@ -186,6 +186,10 @@ export async function applyImport(
         : 'Restore failed while writing browser storage. Nothing was changed.',
     )
   }
-  restoreSearchCounts(backup.data.searchCounts, mode)
+  if (!restoreSearchCounts(backup.data.searchCounts, mode)) {
+    throw new BackupImportError(
+      'Saved links were restored, but home counters could not be saved because browser storage is full or blocked. Add the counters from the backup manually.',
+    )
+  }
   return result
 }

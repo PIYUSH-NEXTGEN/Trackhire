@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TrackHireDatabase } from '@/db/database'
-import { createActivityEventRepository } from '@/db/repositories/activityEvents'
 import { createPreferencesRepository } from '@/db/repositories/preferences'
 import { createSavedLinkRepository } from '@/db/repositories/savedLinks'
 import {
@@ -356,6 +355,23 @@ describe('merge import', () => {
     expect(loadSearchCounts()).toEqual(incomingCounts)
   })
 
+  it('reports a clear error when links import but home counters cannot be saved', async () => {
+    const backup = parseOk(JSON.stringify(makeBackup({ savedLinks: [jobLink], searchCounts: sampleCounts })))
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw Object.assign(new Error('blocked'), { name: 'QuotaExceededError' })
+    })
+    try {
+      await expect(applyImport(otherDb, backup, 'replace')).rejects.toThrow(
+        /links were restored, but home counters could not be saved/i,
+      )
+    } finally {
+      spy.mockRestore()
+    }
+
+    const after = await collectBackupData(otherDb)
+    expect(after.savedLinks.map((item) => item.url)).toEqual([jobLink.url])
+  })
+
   it('rolls back replace when a write fails and says why', async () => {
     await createSavedLinkRepository(otherDb).create({
       kind: 'jobPortal',
@@ -451,8 +467,8 @@ describe('backup reminder', () => {
 
   it('uses the oldest activity event when no backup was ever exported', async () => {
     const { getBackupReminderState } = await import('@/services/backup/backupReminder')
-    const events = createActivityEventRepository(db)
-    await events.append({
+    await db.activityEvents.add({
+      id: 'e1',
       entityType: 'company',
       entityId: 'c1',
       eventType: 'company.created',
@@ -461,7 +477,8 @@ describe('backup reminder', () => {
     })
     expect((await getBackupReminderState(db, NOW)).due).toBe(false)
 
-    await events.append({
+    await db.activityEvents.add({
+      id: 'e2',
       entityType: 'company',
       entityId: 'c2',
       eventType: 'company.created',

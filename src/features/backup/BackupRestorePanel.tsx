@@ -161,10 +161,21 @@ export function BackupRestorePanel() {
     try {
       const snapshot = await collectBackupData(undefined, undefined, { includeColdDm })
       const today = todayLocalDate()
-      const content = buildTextSummary({ ...snapshot, exportedAt: new Date().toISOString() })
+      const exportedAt = new Date().toISOString()
+      const content = buildTextSummary({ ...snapshot, exportedAt })
       const filename = textSummaryFilename(today)
       downloadTextFile(filename, content, 'text/plain;charset=utf-8')
-      setTextNotice({ tone: 'success', text: `${filename} exported.` })
+      setTextNotice({ tone: 'success', text: `Backup exported: ${filename}.` })
+      try {
+        await preferencesRepository.set('lastBackupAt', exportedAt)
+        markExported(exportedAt)
+        await reload()
+      } catch {
+        setTextNotice({
+          tone: 'warning',
+          text: `Backup exported: ${filename}. TrackHire could not save the reminder date in browser storage.`,
+        })
+      }
     } catch (error) {
       setTextNotice({
         tone: 'error',
@@ -258,9 +269,7 @@ export function BackupRestorePanel() {
       const detail = error instanceof Error && error.message.trim() !== '' ? error.message.trim() : ''
       const fallback =
         error instanceof BackupImportError
-          ? error.message.includes('Nothing was changed')
-            ? error.message
-            : `${error.message} Nothing was changed.`
+          ? error.message
           : detail
             ? `Restore failed: ${detail} Nothing was changed.`
             : 'Restore failed. Nothing was changed. Try again.'
