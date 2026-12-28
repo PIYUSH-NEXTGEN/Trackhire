@@ -103,6 +103,46 @@ describe('SavedLinksSection job portal links', () => {
 })
 
 describe('SavedLinksSection follow-up and removal', () => {
+  it('adds follow-up days to a cold DM link that has none', async () => {
+    const user = userEvent.setup()
+    const link: SavedLink = {
+      id: 'dm-no-days',
+      kind: 'coldDm',
+      url: 'https://chat.example/dm/no-days',
+      createdAt: '2026-12-24T10:00:00.000Z',
+      updatedAt: '2026-12-24T10:00:00.000Z',
+    }
+    await db.savedLinks.add(link)
+    render(<Harness kind="coldDm" initialItems={[link]} today="2026-12-28" />)
+
+    await user.click(screen.getByRole('button', { name: 'Add follow-up days for chat.example' }))
+    const input = screen.getByRole('spinbutton', {
+      name: 'Follow-up days for chat.example',
+    })
+    await user.type(input, '0')
+    await user.click(
+      screen.getByRole('button', { name: 'Save follow-up days for chat.example' }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Follow-up days must be a whole number from 1 to 365.',
+    )
+    expect((await db.savedLinks.get(link.id))?.followUpDays).toBeUndefined()
+
+    await user.clear(input)
+    await user.type(input, '3')
+    await user.click(
+      screen.getByRole('button', { name: 'Save follow-up days for chat.example' }),
+    )
+
+    expect(
+      await screen.findByRole('button', { name: 'Mark chat.example follow-up as done' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Add follow-up days for chat.example' }),
+    ).not.toBeInTheDocument()
+    expect((await db.savedLinks.get(link.id))?.followUpDays).toBe(3)
+  })
+
   it('marks a follow-up done, toggles it back, and removes the link', async () => {
     const user = userEvent.setup()
     const link: SavedLink = {

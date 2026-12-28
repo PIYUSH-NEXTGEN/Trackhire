@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Mail, Sparkles } from 'lucide-react'
+import { Bell, Mail } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -65,7 +65,7 @@ export function DashboardPage() {
     [data],
   )
 
-  const hasAnyData = Boolean(data && data.savedLinks.length > 0)
+  
 
   return (
     <div className="flex flex-col gap-6 xl:relative xl:left-1/2 xl:w-[calc(100vw-4rem)] xl:max-w-[1440px] xl:-translate-x-1/2">
@@ -138,30 +138,20 @@ export function DashboardPage() {
           Loading dashboard…
         </p>
       ) : (
-        <>
-          {!hasAnyData && (
-            <EmptyState
-              icon={<Sparkles size={28} aria-hidden="true" />}
-              title="Your job search starts here"
-              description="Paste a job link or a cold DM link below. Set follow-up days on a cold DM link to track it on the Calendar."
-            />
-          )}
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <SavedLinksSection
-              kind="jobPortal"
-              items={jobLinks}
-              today={today}
-              onChanged={reload}
-            />
-            <SavedLinksSection
-              kind="coldDm"
-              items={coldDmLinks}
-              today={today}
-              onChanged={reload}
-            />
-          </div>
-        </>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <SavedLinksSection
+            kind="jobPortal"
+            items={jobLinks}
+            today={today}
+            onChanged={reload}
+          />
+          <SavedLinksSection
+            kind="coldDm"
+            items={coldDmLinks}
+            today={today}
+            onChanged={reload}
+          />
+        </div>
       )}
     </div>
   )

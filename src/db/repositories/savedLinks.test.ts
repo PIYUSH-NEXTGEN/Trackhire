@@ -101,6 +101,31 @@ describe('saved link repository', () => {
     })
   })
 
+  it('adds follow-up days to a cold DM link and validates the count', async () => {
+    const links = createSavedLinkRepository(db)
+    const dm = await links.create({ kind: 'coldDm', url: 'https://chat.example/dm/4' })
+    expect(dm.followUpDays).toBeUndefined()
+
+    const updated = await links.setFollowUpDays(dm.id, 5)
+    expect(updated.followUpDays).toBe(5)
+    expect((await links.list('coldDm'))[0]?.followUpDays).toBe(5)
+
+    await expect(links.setFollowUpDays(dm.id, 0)).rejects.toMatchObject({
+      code: 'INVALID_URL',
+    })
+    await expect(links.setFollowUpDays(dm.id, 400)).rejects.toMatchObject({
+      code: 'INVALID_URL',
+    })
+
+    const job = await links.create({ kind: 'jobPortal', url: 'https://jobs.example/3' })
+    await expect(links.setFollowUpDays(job.id, 2)).rejects.toMatchObject({
+      code: 'INVALID_URL',
+    })
+    await expect(links.setFollowUpDays('missing', 2)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+  })
+
   it('removes a saved link and reports a missing link', async () => {
     const links = createSavedLinkRepository(db)
     const link = await links.create({ kind: 'jobPortal', url: 'https://jobs.example/1' })

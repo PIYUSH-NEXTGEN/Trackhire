@@ -5,6 +5,7 @@ import {
   Copy,
   Loader2,
   MessageCircle,
+  Plus,
   Trash2,
   Upload,
   type LucideIcon,
@@ -120,6 +121,9 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
   const [saving, setSaving] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [togglingDoneId, setTogglingDoneId] = useState<string | null>(null)
+  const [addingFollowUpId, setAddingFollowUpId] = useState<string | null>(null)
+  const [followUpDraft, setFollowUpDraft] = useState('')
+  const [savingFollowUpId, setSavingFollowUpId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -197,6 +201,44 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
       )
     } finally {
       setTogglingDoneId(null)
+    }
+  }
+
+  function startAddingFollowUp(link: SavedLink) {
+    setAddingFollowUpId(link.id)
+    setFollowUpDraft('')
+    setError(null)
+  }
+
+  function cancelAddingFollowUp() {
+    if (savingFollowUpId) return
+    setAddingFollowUpId(null)
+    setFollowUpDraft('')
+  }
+
+  async function handleSetFollowUp(event: FormEvent<HTMLFormElement>, link: SavedLink) {
+    event.preventDefault()
+    if (savingFollowUpId) return
+    const parsed = parseFollowUpDays(followUpDraft)
+    if (!parsed.ok || parsed.days === undefined) {
+      showError(`Follow-up days must be a whole number from 1 to ${MAX_FOLLOW_UP_DAYS}.`)
+      return
+    }
+    setSavingFollowUpId(link.id)
+    setError(null)
+    try {
+      await savedLinkRepository.setFollowUpDays(link.id, parsed.days)
+      setAddingFollowUpId(null)
+      setFollowUpDraft('')
+      await onChanged()
+    } catch (caught) {
+      showError(
+        caught instanceof RepositoryError
+          ? caught.message
+          : 'Could not add the follow-up. Try again.',
+      )
+    } finally {
+      setSavingFollowUpId(null)
     }
   }
 
@@ -356,11 +398,15 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
                   const togglingDone = togglingDoneId === link.id
                   const copied = copiedId === link.id
                   const canCompleteFollowUp = kind === 'coldDm' && Boolean(link.followUpDays)
+                  const canAddFollowUp = kind === 'coldDm' && !link.followUpDays
+                  const addingFollowUp = addingFollowUpId === link.id
+                  const savingFollowUp = savingFollowUpId === link.id
                   return (
                     <li
                       key={link.id}
-                      className="animate-link-in group flex items-center gap-2 px-4 py-2.5 transition-colors hover:bg-surface-hover/60"
+                      className="animate-link-in group px-4 py-2.5 transition-colors hover:bg-surface-hover/60"
                     >
+                      <div className="flex items-center gap-2">
                       <a
                         href={link.url}
                         target="_blank"
@@ -379,6 +425,18 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
                       </a>
 
                       <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-60 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                        {canAddFollowUp && !addingFollowUp && (
+                          <button
+                            type="button"
+                            onClick={() => startAddingFollowUp(link)}
+                            disabled={savingFollowUpId !== null}
+                            aria-label={`Add follow-up days for ${host}`}
+                            title="Add follow-up days"
+                            className={cn(iconButtonClass, 'hover:text-accent')}
+                          >
+                            <Plus size={15} aria-hidden="true" />
+                          </button>
+                        )}
                         {canCompleteFollowUp && (
                           <button
                             type="button"
@@ -433,6 +491,60 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
                           )}
                         </button>
                       </div>
+                      </div>
+
+                      {addingFollowUp && (
+                        <form
+                          onSubmit={(event) => void handleSetFollowUp(event, link)}
+                          noValidate
+                          className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-muted/30 px-2 py-1.5"
+                        >
+                          <label
+                            htmlFor={`follow-up-days-${link.id}`}
+                            className="text-xs font-medium text-text-muted"
+                          >
+                            Follow-up days
+                          </label>
+                          <Input
+                            id={`follow-up-days-${link.id}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={MAX_FOLLOW_UP_DAYS}
+                            step={1}
+                            value={followUpDraft}
+                            onChange={(event) => {
+                              setFollowUpDraft(event.target.value)
+                              if (error) setError(null)
+                            }}
+                            placeholder="3"
+                            autoFocus
+                            aria-label={`Follow-up days for ${host}`}
+                            className="h-8 w-20 rounded-md bg-surface px-2 text-xs [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                          />
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            size="sm"
+                            disabled={savingFollowUp || followUpDraft.trim() === ''}
+                            aria-label={`Save follow-up days for ${host}`}
+                          >
+                            {savingFollowUp ? (
+                              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                            ) : null}
+                            Save
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={cancelAddingFollowUp}
+                            disabled={savingFollowUp}
+                            aria-label={`Cancel adding follow-up days for ${host}`}
+                          >
+                            Cancel
+                          </Button>
+                        </form>
+                      )}
                     </li>
                   )
                 })}

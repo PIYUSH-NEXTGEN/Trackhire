@@ -29,7 +29,7 @@ async function saveLink(
   }
 }
 
-test('landing counters persist and landing backup respects the Cold DM checkbox', async ({
+test('landing counters persist and landing backup exports job portal links only', async ({
   page,
 }) => {
   await page.goto('/dashboard')
@@ -56,17 +56,9 @@ test('landing counters persist and landing backup respects the Cold DM checkbox'
   expect(jobOnly.json.data.savedLinks.map((link: { kind: string }) => link.kind)).toEqual([
     'jobPortal',
   ])
-
-  await page
-    .getByRole('checkbox', { name: /Include Cold DM links in exports/i })
-    .check()
-  const both = await downloadJson(page, () =>
-    page.getByRole('button', { name: /Export backup/i }).click(),
-  )
-  expect(both.json.data.savedLinks.map((link: { kind: string }) => link.kind).sort()).toEqual([
-    'coldDm',
-    'jobPortal',
-  ])
+  await expect(
+    page.getByRole('checkbox', { name: /Include Cold DM links in exports/i }),
+  ).toHaveCount(0)
 })
 
 test('dashboard links flow into calendar follow-ups and can be marked done', async ({ page }) => {

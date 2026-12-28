@@ -9,7 +9,7 @@ backup/restore.
 - **Landing page (`/`)**: hero, theme switch, share links, and "Count Everything" tally
   for six home counters. Counts save in local storage, stay exportable if saving fails,
   and sync across tabs through `storage` events. An "Export backup" shortcut downloads a
-  JSON backup and offers the same "Include Cold DM links in exports" option as Settings.
+  JSON backup containing home counters and job portal links only.
 - **Dashboard (`/dashboard`)**: saved job portal links and Cold DM links in side-by-side
   columns, 15 links per column before a new column starts. Cold DM links support
   follow-up days, done tick, and badge states. Contact buttons open Gmail compose and

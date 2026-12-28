@@ -38,7 +38,7 @@ function renderSection() {
 }
 
 describe('SearchCounterSection backup export', () => {
-  it('includes job links by default and adds cold DM links only when ticked', async () => {
+  it('exports job portal links only from the home page', async () => {
     const user = userEvent.setup()
     const stamp = '2026-12-20T10:00:00.000Z'
     await db.savedLinks.bulkAdd([
@@ -63,26 +63,11 @@ describe('SearchCounterSection backup export', () => {
     await user.click(screen.getByRole('button', { name: /Export backup/i }))
     await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(1))
 
-    const firstBackup = JSON.parse(downloadMock.mock.calls[0]![1] as string)
-    expect(firstBackup.data.savedLinks.map((link: { id: string }) => link.id)).toEqual(['job-1'])
-
-    const includeColdDm = screen.getByRole('checkbox', {
-      name: /Include Cold DM links in exports/i,
-    })
-    await waitFor(() => expect(includeColdDm).toBeEnabled())
-    await user.click(includeColdDm)
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Export backup/i })).toBeEnabled(),
-    )
-    await user.click(screen.getByRole('button', { name: /Export backup/i }))
-    await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(2))
-
-    const secondBackup = JSON.parse(downloadMock.mock.calls[1]![1] as string)
-    expect(secondBackup.data.savedLinks.map((link: { id: string }) => link.id)).toEqual([
-      'dm-1',
-      'job-1',
-    ])
-    expect(secondBackup.data.savedLinks[0].followUpDays).toBe(3)
+    const backup = JSON.parse(downloadMock.mock.calls[0]![1] as string)
+    expect(backup.data.savedLinks.map((link: { id: string }) => link.id)).toEqual(['job-1'])
+    expect(
+      screen.queryByRole('checkbox', { name: /Include Cold DM links in exports/i }),
+    ).not.toBeInTheDocument()
   })
 
   it('shows an error and leaves saved counts alone when exporting fails', async () => {

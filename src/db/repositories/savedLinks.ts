@@ -88,6 +88,27 @@ export function createSavedLinkRepository(db: TrackitDatabase = defaultDb) {
       })
     },
 
+    /** Adds or replaces follow-up days on a cold DM link. */
+    async setFollowUpDays(id: string, days: number): Promise<SavedLink> {
+      if (!Number.isInteger(days) || days < 1 || days > MAX_FOLLOW_UP_DAYS) {
+        throw new RepositoryError(
+          'INVALID_URL',
+          `Follow-up days must be a whole number from 1 to ${MAX_FOLLOW_UP_DAYS}.`,
+        )
+      }
+      return db.transaction('rw', [db.savedLinks], async () => {
+        const existing = await db.savedLinks.get(id)
+        if (!existing) throw new RepositoryError('NOT_FOUND', 'Saved link not found.')
+        if (existing.kind !== 'coldDm') {
+          throw new RepositoryError('INVALID_URL', 'Only cold DM links can have follow-up days.')
+        }
+        const updated: SavedLink = { ...existing, followUpDays: days, updatedAt: nowIso() }
+        delete updated.followUpDone
+        await db.savedLinks.put(updated)
+        return updated
+      })
+    },
+
     async remove(id: string): Promise<void> {
       return db.transaction('rw', [db.savedLinks], async () => {
         const existing = await db.savedLinks.get(id)
