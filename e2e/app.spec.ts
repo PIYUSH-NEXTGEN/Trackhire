@@ -29,7 +29,7 @@ async function saveLink(
   }
 }
 
-test('landing counters persist and landing backup exports job portal links only', async ({
+test('landing counters persist and export opens settings backup export', async ({
   page,
 }) => {
   await page.goto('/dashboard')
@@ -49,16 +49,12 @@ test('landing counters persist and landing backup exports job portal links only'
   await expect(page.getByRole('heading', { name: /Your job tracking/i, level: 1 })).toBeVisible()
   await expect(applied).toHaveValue('1')
 
-  const jobOnly = await downloadJson(page, () =>
-    page.getByRole('button', { name: /Export backup/i }).click(),
-  )
-  expect(jobOnly.filename).toMatch(/^trackit-backup-.*\.json$/)
-  expect(jobOnly.json.data.savedLinks.map((link: { kind: string }) => link.kind)).toEqual([
-    'jobPortal',
-  ])
   await expect(
     page.getByRole('checkbox', { name: /Include Cold DM links in exports/i }),
   ).toHaveCount(0)
+  await page.getByRole('button', { name: /Export backup/i }).click()
+  await expect(page).toHaveURL(/\/settings#backup-export$/)
+  await expect(page.getByRole('heading', { name: 'Backup export', level: 3 })).toBeVisible()
 })
 
 test('dashboard links flow into calendar follow-ups and can be marked done', async ({ page }) => {
@@ -262,61 +258,4 @@ test('settings notification controls toggle reminders and send a test', async ({
   ).toBe('off')
 })
 
-test('legacy records from an old database are counted, exported, and deleted', async ({ page }) => {
-  await page.goto('/manifest.webmanifest')
-  await page.evaluate(async () => {
-    await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open('trackit-db', 1)
-      request.onupgradeneeded = () => {
-        const db = request.result
-        db.createObjectStore('companies', { keyPath: 'id' })
-        db.createObjectStore('applications', { keyPath: 'id' })
-        db.createObjectStore('contacts', { keyPath: 'id' })
-        db.createObjectStore('outreach', { keyPath: 'id' })
-        db.createObjectStore('interviews', { keyPath: 'id' })
-        db.createObjectStore('followUps', { keyPath: 'id' })
-        db.createObjectStore('activityEvents', { keyPath: 'id' })
-        db.createObjectStore('resumeVersions', { keyPath: 'id' })
-        db.createObjectStore('goals', { keyPath: 'id' })
-        db.createObjectStore('preferences', { keyPath: 'key' })
-      }
-      request.onsuccess = () => {
-        const db = request.result
-        const tx = db.transaction(['companies', 'goals'], 'readwrite')
-        tx.objectStore('companies').add({ id: 'legacy-company', name: 'Legacy Co' })
-        tx.objectStore('goals').add({ id: 'legacy-goal', activityType: 'applied', period: 'day' })
-        tx.oncomplete = () => {
-          db.close()
-          resolve()
-        }
-        tx.onerror = () => reject(tx.error)
-      }
-      request.onerror = () => reject(request.error)
-    })
-  })
 
-  await page.goto('/settings')
-  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Legacy data', level: 2 })).toBeVisible()
-  await expect(page.getByText('Companies')).toBeVisible()
-  await expect(page.getByText('Goals')).toBeVisible()
-
-  const exported = await downloadJson(page, () =>
-    page.getByRole('button', { name: 'Export legacy data' }).click(),
-  )
-  expect(exported.filename).toMatch(/^trackit-legacy-.*\.json$/)
-  expect(exported.json.format).toBe('trackit-legacy-export')
-  expect(exported.json.data.companies).toEqual([{ id: 'legacy-company', name: 'Legacy Co' }])
-  expect(exported.json.data.goals).toEqual([
-    { id: 'legacy-goal', activityType: 'applied', period: 'day' },
-  ])
-
-  await page.getByRole('button', { name: 'Delete legacy data' }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('2 legacy records')
-  await dialog.getByRole('button', { name: 'Delete legacy data' }).click()
-
-  await expect(page.getByText('Legacy data was deleted from this browser.')).toBeVisible()
-  await expect(page.getByText('No legacy records found in this browser.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Export legacy data' })).toBeDisabled()
-})

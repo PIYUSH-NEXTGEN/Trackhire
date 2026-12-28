@@ -72,7 +72,6 @@ Applications, contacts, interviews, outreach, resumes, analytics, scheduled foll
 and CSV export were removed from the current app. Their unused feature files,
 repositories, analytics services, CSV helpers, and outdated browser check script were
 deleted. Legacy database tables from older schemas are kept so existing databases open
-without data loss. They are not part of current features or normal backups, but
-Settings -> Legacy data detects the tables that exist in the open database (including
-`goals` in upgraded version 1 databases), reports counts, and offers a separate JSON
-export and confirmed deletion.
+without data loss. They are not part of current features or normal backups. The Legacy
+data management UI was also removed from Settings; existing databases retain those
+tables without exposing export or deletion controls.

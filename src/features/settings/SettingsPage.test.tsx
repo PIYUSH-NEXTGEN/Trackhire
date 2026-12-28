@@ -54,12 +54,11 @@ describe('SettingsPage notifications', () => {
       'href',
       '#notifications',
     )
-    expect(screen.getByRole('link', { name: 'Legacy data' })).toHaveAttribute(
-      'href',
-      '#legacy-data',
-    )
     expect(screen.getByRole('heading', { name: 'Backup & Restore' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Legacy data' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Legacy data' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Legacy data' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Export' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Restore' })).not.toBeInTheDocument()
     expect(
       screen.getByText('Turn reminders on to allow notifications from this browser.'),
     ).toBeInTheDocument()

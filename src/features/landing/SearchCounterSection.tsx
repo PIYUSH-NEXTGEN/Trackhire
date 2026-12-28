@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { BlotsAvatar } from '@winkfold/avatars/blots'
 import { Download, Minus, PartyPopper, Plus, Star } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { ShineButton } from '@/components/ui/shine-button'
 import { cn } from '@/lib/cn'
-import { downloadTextFile } from '@/lib/download'
-import { storageErrorMessage } from '@/lib/storageErrors'
-import { preferencesRepository } from '@/db/repositories/preferences'
-import { useBackupReminderStore } from '@/stores/backupStore'
-import { backupFilename, createBackup, serializeBackup } from '@/services/backup/backupExport'
 import { OfferCelebration } from '@/features/landing/OfferCelebration'
 import {
   clampSearchCount,
@@ -335,18 +331,14 @@ export interface SearchCounterSectionProps {
 }
 
 export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectionProps) {
+  const navigate = useNavigate()
   const [initialLoad] = useState(() => readSearchCounts())
   const [counts, setCounts] = useState<SearchCounts>(initialLoad.counts)
   const [celebration, setCelebration] = useState<{ count: number } | null>(null)
   const [stars, setStars] = useState<number | null>(null)
-  const [exporting, setExporting] = useState(false)
   const [storageError, setStorageError] = useState<string | null>(() =>
     initialStorageError(initialLoad.status),
   )
-  const [exportMessage, setExportMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(
-    null,
-  )
-  const markExported = useBackupReminderStore((state) => state.markExported)
   const skipInitialSave = initialLoad.status === 'invalid' || initialLoad.status === 'unavailable'
   const didMountRef = useRef(false)
 
@@ -395,34 +387,6 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
     }
   }, [])
 
-  const handleExport = async () => {
-    if (exporting) return
-    setExporting(true)
-    setExportMessage(null)
-    try {
-      const backup = await createBackup(undefined, undefined, () => counts)
-      const filename = backupFilename(backup.exportedAt)
-      downloadTextFile(filename, serializeBackup(backup), 'application/json')
-      setExportMessage({ tone: 'success', text: `Backup exported: ${filename}.` })
-      try {
-        await preferencesRepository.set('lastBackupAt', backup.exportedAt)
-        markExported(backup.exportedAt)
-      } catch {
-        setExportMessage({
-          tone: 'success',
-          text: `Backup exported: ${filename}. Could not save the reminder date in browser storage.`,
-        })
-      }
-    } catch (error) {
-      setExportMessage({
-        tone: 'error',
-        text: storageErrorMessage(error, 'Could not export the backup. Your data is unchanged.'),
-      })
-    } finally {
-      setExporting(false)
-    }
-  }
-
   const updateCount = useCallback((key: keyof SearchCounts, value: number) => {
     setCounts((current) => ({ ...current, [key]: clampSearchCount(value) }))
   }, [])
@@ -450,9 +414,9 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
           </h2>
           <div className="flex flex-col items-end gap-2">
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <ShineButton onClick={() => void handleExport()} disabled={exporting}>
+            <ShineButton onClick={() => navigate('/settings#backup-export')}>
               <Download size={16} strokeWidth={2} aria-hidden="true" />
-              {exporting ? 'Exporting…' : 'Export backup'}
+              Export backup
             </ShineButton>
             <ShineButton href={REPO_URL} ariaLabel="Star on GitHub">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -465,17 +429,6 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
               </strong>
             </ShineButton>
           </div>
-            {exportMessage ? (
-              <p
-                role={exportMessage.tone === 'error' ? 'alert' : 'status'}
-                className={cn(
-                  'text-right text-[12px]',
-                  exportMessage.tone === 'error' ? 'text-[var(--l-offer-ink)]' : 'text-[var(--l-muted)]',
-                )}
-              >
-                {exportMessage.text}
-              </p>
-            ) : null}
             {storageError ? (
               <p role="alert" className="text-right text-[12px] text-[var(--l-offer-ink)]">
                 {storageError}

@@ -10,7 +10,7 @@ Trackit helps you save job portal links, track cold DM follow-ups in a calendar,
 - **Dashboard (`/dashboard`)**: save job portal links and cold DM links side by side. Cold DM links can have follow-up days and a done tick. Each column shows 15 links before a new column starts. Contact buttons open a Gmail draft or the X profile.
 - **Calendar (`/calendar`)**: month view that shows cold DM follow-ups by date, whom to reply to, an overdue/due/upcoming state, and a Done button. Done follow-ups leave the calendar.
 - **Follow-up notifications**: one browser notification on each day a cold DM follow-up is due. Turn reminders on or off and send a test notification in Settings → Notifications.
-- **Settings (`/settings`)**: follow-up notification controls, Backup & Restore tools, and a Legacy data section to inspect, export, or delete records left by older Trackit versions.
+- **Settings (`/settings`)**: follow-up notification controls and Backup & Restore tools.
 - **Backup & Restore**: export JSON backup or plain text summary, with an option to include Cold DM links. Restore from JSON with preview, merge, or replace. See `docs/BACKUP_FORMAT.md`.
 - **Backup reminder**: a dismissible banner after 14 days without an export.
 - **Theme**: light and dark switch in the top navigation.
@@ -32,7 +32,7 @@ npm run icons      # regenerate PWA icons from scripts/generate-icons.mjs
 
 `preview:check` uses `http://localhost:4173` by default; set `PREVIEW_URL` to use another address. It uses Playwright Chromium. Install the browser once with `npx playwright install chromium` if it is missing.
 
-`npm run test:e2e` runs Playwright against a Vite dev server on `http://127.0.0.1:4174`. It passes `--bypass-lock` so it can start even when another Vite dev server is already running for this project. Browser tests cover the landing counters and backup export, Dashboard to Calendar follow-ups, backup export/import, notification settings, and legacy data cleanup. See `docs/IMPLEMENTATION_PLAN.md` for current verification status and known limits.
+`npm run test:e2e` runs Playwright against a Vite dev server on `http://127.0.0.1:4174`. It passes `--bypass-lock` so it can start even when another Vite dev server is already running for this project. Browser tests cover the landing counters and export shortcut, Dashboard to Calendar follow-ups, backup export/import, and notification settings. See `docs/IMPLEMENTATION_PLAN.md` for current verification status and known limits.
 
 Requires Node.js ^22.13.0, ^24.0.0, or >=26.0.0 (matching `package.json` `engines`).
 

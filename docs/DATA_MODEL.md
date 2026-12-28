@@ -66,13 +66,9 @@ version 1 databases therefore retain a `goals` store that a fresh version 3 data
 does not have. Current features do not use these tables, except `activityEvents` as a
 fallback date source for the backup reminder.
 
-Settings -> Legacy data checks which legacy tables actually exist in the open database
-before counting, exporting, or clearing them, so both fresh and upgraded databases work.
-The section exports `trackit-legacy-YYYYMMDD-HHmmss.json` in UTC with format
-`trackit-legacy-export` (version 1), including an empty array for tables that do not
-exist. This file is separate from normal backups and cannot be restored by Trackit.
-Users can also delete legacy records after a confirmation; existing tables remain and
-are emptied. Normal backups never include legacy tables.
+Legacy tables from older databases remain in place so those databases can open without
+migration. The Legacy data section has been removed from Settings, and normal backups
+never include legacy tables.
 
 ## Relationships
 

@@ -10,9 +10,9 @@ Exports contain only two things:
 - `savedLinks`: job portal links always, and Cold DM links only when the user ticks
   "Include Cold DM links in exports".
 
-Other records from older app versions are not exported in normal backups. Settings →
-Legacy data offers a separate JSON export for those tables if an existing database still
-contains them; that file is not a Trackit backup and cannot be imported.
+Other records from older app versions are not exported in normal backups. Legacy data
+management has been removed from Settings; legacy records are not part of a Trackit
+backup and cannot be restored.
 
 ## JSON backup file
 
