@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { BackupReminder } from '@/components/shared/BackupReminder'
 import { SiteNavbar } from '@/components/shared/SiteNavbar'
+import { useFollowUpNotifications } from '@/features/notifications/useFollowUpNotifications'
 
 function resolvePageTitle(pathname: string): string | null {
   if (pathname === '/dashboard') return 'Dashboard'
@@ -19,6 +20,7 @@ function resolveActiveNav(pathname: string): number {
 
 export function AppLayout() {
   const location = useLocation()
+  useFollowUpNotifications()
 
   useEffect(() => {
     const title = resolvePageTitle(location.pathname)

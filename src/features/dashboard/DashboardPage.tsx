@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Mail, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Bell, Mail, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -92,6 +93,21 @@ export function DashboardPage() {
           </div>
         }
       />
+
+      <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface px-4 py-3 text-xs text-text-muted">
+        <Bell size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <p>
+          Follow-up reminders are available: get one browser notification on each day a cold
+          DM follow-up is due.{' '}
+          <Link
+            to="/settings#notifications"
+            className="font-medium text-text underline underline-offset-2 hover:text-text-muted"
+          >
+            Turn reminders on or off in Settings
+          </Link>
+          .
+        </p>
+      </div>
 
       {loadError ? (
         <EmptyState
