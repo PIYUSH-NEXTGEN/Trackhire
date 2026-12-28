@@ -260,10 +260,13 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
     }
   }
 
+  const sectionId = kind === 'jobPortal' ? 'job-portal-links' : 'cold-dm-links'
+
   return (
     <section
+      id={sectionId}
       aria-labelledby={headingId}
-      className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong/70"
+      className="flex scroll-mt-40 flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-border-strong/70"
     >
       <div className="flex items-start justify-between gap-3 px-4 pt-4">
         <div className="flex min-w-0 items-start gap-3">

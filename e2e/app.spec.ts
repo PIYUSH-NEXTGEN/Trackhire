@@ -92,6 +92,37 @@ test('dashboard links flow into calendar follow-ups and can be marked done', asy
   await expect(page.getByText('Follow-up done')).toBeVisible()
 })
 
+test('mobile dashboard shortcuts jump to job URLs and cold DM sections', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+
+  for (let index = 1; index <= 3; index++) {
+    await saveLink(page, { kind: 'job', url: `https://job${index}.example/view/${index}` })
+  }
+  await saveLink(page, { kind: 'coldDm', url: 'https://dm.example/chat/1' })
+
+  const shortcuts = page.getByRole('navigation', { name: 'Dashboard section shortcuts' })
+  await expect(shortcuts).toBeVisible()
+  const jobShortcut = shortcuts.getByRole('link', { name: /Job URLs/ })
+  const coldDmShortcut = shortcuts.getByRole('link', { name: /Cold DM/ })
+  const jobBox = await jobShortcut.boundingBox()
+  const coldDmBox = await coldDmShortcut.boundingBox()
+  expect(jobBox).not.toBeNull()
+  expect(coldDmBox).not.toBeNull()
+  expect(Math.abs(jobBox!.y - coldDmBox!.y)).toBeLessThan(1)
+  expect(Math.abs(jobBox!.width - coldDmBox!.width)).toBeLessThan(1)
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect(shortcuts).toBeVisible()
+  await jobShortcut.click()
+  await expect(page).toHaveURL(/#job-portal-links$/)
+  await expect(page.getByRole('heading', { name: 'Job portal links' })).toBeInViewport()
+  await coldDmShortcut.click()
+  await expect(page).toHaveURL(/#cold-dm-links$/)
+  await expect(page.getByRole('heading', { name: 'Cold DM links' })).toBeInViewport()
+})
+
 test('settings backup export and replace import validate files and restore counters', async ({
   page,
 }) => {

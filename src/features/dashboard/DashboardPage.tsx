@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Mail } from 'lucide-react'
+import { Bell, Briefcase, Mail, MessageCircle } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -138,20 +138,47 @@ export function DashboardPage() {
           Loading dashboard…
         </p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <SavedLinksSection
-            kind="jobPortal"
-            items={jobLinks}
-            today={today}
-            onChanged={reload}
-          />
-          <SavedLinksSection
-            kind="coldDm"
-            items={coldDmLinks}
-            today={today}
-            onChanged={reload}
-          />
-        </div>
+        <>
+          <nav
+            aria-label="Dashboard section shortcuts"
+            className="sticky top-20 z-20 -mx-1 grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface/95 p-1.5 shadow-sm backdrop-blur lg:hidden"
+          >
+            <a
+              href="#job-portal-links"
+              className="inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-lg px-2 text-xs font-medium text-text transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <Briefcase size={15} className="shrink-0 text-text-muted" aria-hidden="true" />
+              <span className="truncate">Job URLs</span>
+              <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted px-1.5 py-0.5 text-[11px] tabular-nums text-text-muted">
+                {jobLinks.length}
+              </span>
+            </a>
+            <a
+              href="#cold-dm-links"
+              className="inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-lg px-2 text-xs font-medium text-text transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <MessageCircle size={15} className="shrink-0 text-text-muted" aria-hidden="true" />
+              <span className="truncate">Cold DM</span>
+              <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted px-1.5 py-0.5 text-[11px] tabular-nums text-text-muted">
+                {coldDmLinks.length}
+              </span>
+            </a>
+          </nav>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <SavedLinksSection
+              kind="jobPortal"
+              items={jobLinks}
+              today={today}
+              onChanged={reload}
+            />
+            <SavedLinksSection
+              kind="coldDm"
+              items={coldDmLinks}
+              today={today}
+              onChanged={reload}
+            />
+          </div>
+        </>
       )}
     </div>
   )

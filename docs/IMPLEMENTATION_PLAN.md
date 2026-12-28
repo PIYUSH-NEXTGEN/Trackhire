@@ -13,7 +13,8 @@ backup/restore.
 - **Dashboard (`/dashboard`)**: saved job portal links and Cold DM links in side-by-side
   columns, 15 links per column before a new column starts. Cold DM links support
   follow-up days, done tick, and badge states. Contact buttons open Gmail compose and
-  the X profile.
+  the X profile. Below desktop widths, sticky quick links jump to Job URLs or Cold DM
+  with live counts.
 - **Calendar (`/calendar`)**: month view of cold DM follow-ups grouped by date, with
   overdue/due today/upcoming states, selected-day list, Done button, and Open chat.
 - **Follow-up notifications**: one browser notification per day when a cold DM
@@ -47,9 +48,10 @@ Run from the repository root:
   components.
 - `npm run test:e2e` - Playwright Chromium browser tests against a Vite dev server on
   `http://127.0.0.1:4174` (needs `npx playwright install chromium` once). Current suite:
-  4 tests covering landing counter persistence and export opening Settings, Dashboard to
-  Calendar follow-up completion, backup export/invalid upload/merge preview/replace
-  import with counter restore, and notification settings with a stubbed Notification API.
+  5 tests covering landing counter persistence and export opening Settings, Dashboard to
+  Calendar follow-up completion, mobile Dashboard section shortcuts, backup
+  export/invalid upload/merge preview/replace import with counter restore, and
+  notification settings with a stubbed Notification API.
   The web server uses `--bypass-lock` so Vite 8 does not refuse to start while another
   dev server for this project is running.
 - `npm run typecheck` - TypeScript checks (`tsc -b`).
@@ -63,7 +65,7 @@ Latest verification on 2026-12-28:
 | Check | Result |
 |---|---|
 | `npm test` | Passed: 25 files, 144 tests |
-| `npm run test:e2e` | Passed: 4 tests |
+| `npm run test:e2e` | Passed: 5 tests |
 | `npm run typecheck` | Passed |
 | `npm run build` | Passed |
 | `npm run preview:check` | Not rerun after the latest Settings changes |
