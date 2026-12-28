@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppLayout } from '@/app/layouts/AppLayout'
+import { RouteErrorPage } from '@/features/errors/RouteErrorPage'
 
 const LandingPage = lazy(() =>
   import('@/features/landing/LandingPage').then((module) => ({ default: module.LandingPage })),
@@ -19,17 +20,18 @@ const NotFoundPage = lazy(() =>
 )
 
 export const router = createBrowserRouter([
-  { path: '/', element: <LandingPage /> },
+  { path: '/', element: <LandingPage />, errorElement: <RouteErrorPage /> },
   {
     element: <AppLayout />,
+    errorElement: <RouteErrorPage />,
     children: [
-      { path: 'dashboard', element: <DashboardPage /> },
+      { path: 'dashboard', element: <DashboardPage />, errorElement: <RouteErrorPage /> },
       { path: 'applications', element: <Navigate to="/dashboard" replace /> },
       { path: 'applications/:id', element: <Navigate to="/dashboard" replace /> },
       { path: 'contacts', element: <Navigate to="/dashboard" replace /> },
       { path: 'interviews', element: <Navigate to="/dashboard" replace /> },
-      { path: 'calendar', element: <CalendarPage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      { path: 'calendar', element: <CalendarPage />, errorElement: <RouteErrorPage /> },
+      { path: 'settings', element: <SettingsPage />, errorElement: <RouteErrorPage /> },
       { path: 'backup', element: <Navigate to="/settings#backup" replace /> },
       { path: '*', element: <NotFoundPage /> },
     ],

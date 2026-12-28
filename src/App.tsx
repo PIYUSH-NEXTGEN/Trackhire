@@ -7,21 +7,38 @@ import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 
 type DbState = 'loading' | 'ready' | 'error'
+type DbErrorReason = 'unavailable' | 'timeout'
+
+export const DB_OPEN_TIMEOUT_MS = 10_000
 
 export function App() {
   const [dbState, setDbState] = useState<DbState>('loading')
+  const [dbErrorReason, setDbErrorReason] = useState<DbErrorReason | null>(null)
 
   useEffect(() => {
     let cancelled = false
+    const timeout = window.setTimeout(() => {
+      if (cancelled) return
+      setDbErrorReason('timeout')
+      setDbState('error')
+    }, DB_OPEN_TIMEOUT_MS)
+
     db.open()
       .then(() => {
-        if (!cancelled) setDbState('ready')
+        if (cancelled) return
+        window.clearTimeout(timeout)
+        setDbErrorReason(null)
+        setDbState('ready')
       })
       .catch(() => {
-        if (!cancelled) setDbState('error')
+        if (cancelled) return
+        window.clearTimeout(timeout)
+        setDbErrorReason('unavailable')
+        setDbState('error')
       })
     return () => {
       cancelled = true
+      window.clearTimeout(timeout)
     }
   }, [])
 
@@ -42,7 +59,11 @@ export function App() {
       <div className="flex min-h-full items-center justify-center bg-bg px-4">
         <EmptyState
           title="Browser storage is unavailable"
-          description="TrackHire could not open its local database. This can happen in private windows or when site data is blocked. Allow site storage for this page, then try again."
+          description={
+            dbErrorReason === 'timeout'
+              ? 'TrackHire took too long to open its local database. Close other TrackHire tabs or windows, check that site storage is allowed, then try again.'
+              : 'TrackHire could not open its local database. This can happen in private windows or when site data is blocked. Allow site storage for this page, then try again.'
+          }
           action={
             <Button variant="primary" onClick={() => window.location.reload()}>
               Try again
