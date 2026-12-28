@@ -34,7 +34,16 @@ npm run icons      # regenerate PWA icons from scripts/generate-icons.mjs
 
 `npm run test:e2e` runs Playwright against a Vite dev server on `http://127.0.0.1:4174`. It passes `--bypass-lock` so it can start even when another Vite dev server is already running for this project. Browser tests cover the landing counters and backup export, Dashboard to Calendar follow-ups, backup export/import, notification settings, and legacy data cleanup. See `docs/IMPLEMENTATION_PLAN.md` for current verification status and known limits.
 
-Requires Node.js 20.19+ or 22.12+.
+Requires Node.js ^22.13.0, ^24.0.0, or >=26.0.0 (matching `package.json` `engines`).
+
+## CI
+
+GitHub Actions workflows in `.github/workflows` run on pushes to `main` and pull requests:
+
+- `ci.yml` - typecheck, unit/integration/component tests, and production build on Node 22 and 24; dependency audit, registry-signature verification, lockfile consistency, Playwright E2E, and production PWA checks on Node 24.
+- `security-audit.yml` - weekly scheduled and manually dispatchable dependency audit, dependency-tree check, and registry-signature verification.
+
+Actions are pinned to immutable commit SHAs and workflows use read-only repository permissions.
 
 ## Documentation
 

@@ -4,6 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "description": "TrackHire — privacy-first, local-first job search tracker",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
