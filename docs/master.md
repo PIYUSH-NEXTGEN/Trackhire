@@ -1,6 +1,12 @@
 # MASTER.md
 # Personal Job Search Tracker
 
+> **Historical document.** This is the original product specification. The current app
+> scope is smaller and is described in `README.md`, `docs/BACKUP_FORMAT.md`,
+> `docs/DATA_MODEL.md`, and `docs/IMPLEMENTATION_PLAN.md`. Applications, contacts,
+> interviews, outreach, resumes, analytics, scheduled follow-ups, and CSV export are no
+> longer part of the app.
+
 > A privacy-first, local-first platform to manage, track, and analyze your entire job search journey.
 
 **Project Type:** Personal Productivity / Job Search CRM  

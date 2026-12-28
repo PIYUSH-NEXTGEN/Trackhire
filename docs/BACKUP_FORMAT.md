@@ -1,15 +1,23 @@
 # Backup Format
 
-Contract for TrackHire JSON backups (format version 1, schema version 1) and CSV exports.
-The code that implements this contract is in `src/services/backup/`.
+Contract for TrackHire backup and restore. The code is in `src/services/backup/`.
+
+## Export scope
+
+Exports contain only two things:
+
+- `searchCounts`: the home-page counters.
+- `savedLinks`: job portal links always, and Cold DM links only when the user ticks
+  "Include Cold DM links in exports".
+
+Other records from older app versions are not exported.
 
 ## JSON backup file
 
 - Encoding: UTF-8 JSON. Maximum file size: 25 MB.
 - File name: `trackhire-backup-YYYYMMDD-HHmmss.json` in UTC (for example
-  `trackhire-backup-20261226-101500.json`). The browser saves the file; no data leaves the device.
-- Export reads all tables inside one read transaction, so the snapshot is consistent.
-  Records are sorted by `id`; preferences are sorted by `key`.
+  `trackhire-backup-20261226-101500.json`). The browser saves the file.
+- Export reads saved links in one read transaction. Links are sorted by `id`.
 - The file is not encrypted. Anyone with the file can read it.
 
 ```json
@@ -20,22 +28,31 @@ The code that implements this contract is in `src/services/backup/`.
   "exportedAt": "2026-12-26T10:15:00.000Z",
   "appVersion": "0.1.0",
   "data": {
-    "companies": [],
-    "applications": [],
-    "contacts": [],
-    "outreach": [],
-    "interviews": [],
-    "resumeVersions": [],
-    "savedLinks": [],
-    "activityEvents": [],
-    "preferences": [],
+    "savedLinks": [
+      {
+        "id": "link-1",
+        "kind": "jobPortal",
+        "url": "https://jobs.example/view/42",
+        "createdAt": "2026-12-20T10:00:00.000Z",
+        "updatedAt": "2026-12-20T10:00:00.000Z"
+      },
+      {
+        "id": "link-2",
+        "kind": "coldDm",
+        "url": "https://chat.example/dm/7",
+        "followUpDays": 3,
+        "followUpDone": true,
+        "createdAt": "2026-12-20T10:00:00.000Z",
+        "updatedAt": "2026-12-20T10:00:00.000Z"
+      }
+    ],
     "searchCounts": {
-      "applied": 0,
-      "outreach": 0,
-      "replied": 0,
-      "interviews": 0,
-      "rejected": 0,
-      "offers": 0
+      "applied": 7,
+      "outreach": 11,
+      "replied": 4,
+      "interviews": 2,
+      "rejected": 3,
+      "offers": 1
     }
   }
 }
@@ -47,66 +64,41 @@ The code that implements this contract is in `src/services/backup/`.
 |---|---|---|
 | format | yes | Always `"trackhire-backup"`. Other values are rejected. |
 | formatVersion | yes | `1`. A higher or lower value is rejected as unsupported. |
-| schemaVersion | yes | Database schema version (`1`). A higher value is rejected with "update TrackHire" guidance. |
+| schemaVersion | yes | `1`. A higher value is rejected with "update TrackHire" guidance. |
 | exportedAt | yes | ISO 8601 UTC instant of the export. |
 | appVersion | yes | App version string that wrote the file. |
-| data | yes | Object with every table below and `searchCounts`. Unknown keys are rejected; older backups without `searchCounts` default to zero counters. Legacy `applications`, `goals`, and `followUps` keys in older backups are dropped on import. |
+| data | yes | Object with `savedLinks` and `searchCounts`. Unknown keys are rejected. |
+
+Older backups may contain extra tables (`companies`, `contacts`, `outreach`,
+`interviews`, `resumeVersions`, `activityEvents`, `preferences`, `applications`,
+`goals`, `followUps`). TrackHire drops those keys while reading and restores only the
+saved links and counters. If `searchCounts` is missing, it defaults to zero.
 
 ### Record rules
 
-Validation is strict (`zod` strict objects): unknown fields are rejected. Optional
-fields may be omitted. Empty strings are allowed for optional text fields.
-Timestamps are ISO 8601 UTC instants (`YYYY-MM-DDTHH:mm:ss(.sss)Z`). Date-only
-fields use local calendar dates (`YYYY-MM-DD`) and must be real dates.
-IDs are non-empty strings, unique within their table.
+Validation is strict (`zod` strict objects): unknown fields are rejected. Optional fields
+may be omitted. Timestamps are ISO 8601 UTC instants (`YYYY-MM-DDTHH:mm:ss(.sss)Z`).
+IDs are non-empty strings, unique within `savedLinks`.
 
-`searchCounts` stores the home-page tally: `applied`, `outreach`, `replied`,
-`interviews`, `rejected`, and `offers`. Every field is a whole number from `0` to
-`999999`. It lives in browser local storage rather than IndexedDB, and JSON export
-captures it with the rest of the snapshot.
+`searchCounts` fields `applied`, `outreach`, `replied`, `interviews`, `rejected`, and
+`offers` are whole numbers from `0` to `999999`. Counters live in browser local storage
+(`trackhire.search-tally.v1`); the JSON backup captures them.
 
-| Table | Key | Required fields | Optional fields |
-|---|---|---|---|
-| companies | id | id, name (≤120, not blank), createdAt, updatedAt | website, linkedinUrl, industry (≤100), location (≤150), notes (≤5000) |
-| applications | id | id, companyId, position (≤150), applicationDate, status, createdAt, updatedAt | jobUrl, location, workArrangement, employmentType, salary (0..1e9), currency (3 letters), source (≤100), resumeVersionId, notes |
-| contacts | id | id, name (≤150), createdAt, updatedAt | companyId, designation (≤120), email, linkedinUrl, phone (≤40), notes |
-| outreach | id | id, companyId, type, responseStatus, createdAt, updatedAt; sentAt when status is not `Not Sent` | contactId, applicationId, sentAt, subject (≤200), messageNotes, respondedAt, followUpDate |
-| interviews | id | id, applicationId, round (≤100), type, scheduledAt, createdAt, updatedAt | interviewer, meetingUrl, preparationNotes, questionsAsked, feedback, outcome, checklist (`{ id, label, done }[]`, max 100) |
-| resumeVersions | id | id, name (≤120), createdAt, updatedAt | description |
-| savedLinks | id | id, kind (`jobPortal`), url (http/https, ≤1000), createdAt, updatedAt | none |
-| goals | id | id, activityType, target (whole number 1..10000), period, enabled, createdAt, updatedAt | none |
-| activityEvents | id | id, entityType, entityId, eventType, description, occurredAt | metadata (JSON object) |
-| preferences | key | key, value | none |
-
-Enum values match `src/types/domain.ts`:
-
-- application status: Interested, Applied, Under Review, Assessment, Interview Scheduled,
-  Interview Completed, Offer Received, Rejected, Withdrawn, Ghosted.
-- employment type: Internship, Full-time, Part-time, Contract, Freelance, Other.
-- work arrangement: Remote, Hybrid, On-site, Not specified.
-- outreach type: Cold Email, LinkedIn DM, Referral Request, Recruiter Outreach, Other.
-- response status: Not Sent, Sent, Delivered, Replied, No Response, Follow-up Needed, Not Interested.
-- interview type: Technical, HR, Managerial, Behavioral, Assessment, Other.
-- goal activity type: application, cold_email, linkedin_dm, outreach; period: daily, weekly.
-- activity entity type: application, outreach, interview, followUp, contact, company, goal, resumeVersion.
-
-Known preferences: `theme` (`light`, `dark`, or `system`) and `lastBackupAt` (ISO instant).
-New users start in `light` mode until they choose `dark`. Other preference keys are allowed
-with any JSON value. Export includes `lastBackupAt` from before the export; TrackHire writes
-the new time after the download starts.
+| Field | Required | Rules |
+|---|---|---|
+| id | yes | Non-empty string, unique in `savedLinks`. |
+| kind | yes | `jobPortal` or `coldDm`. |
+| url | yes | `http` or `https` link, up to 1000 characters. |
+| followUpDays | no | Cold DM links only. Whole number 1 to 365. |
+| followUpDone | no | Cold DM links only. Boolean. |
+| createdAt, updatedAt | yes | ISO 8601 UTC instants. |
 
 ### Integrity rules
 
 After record validation, TrackHire checks the backup as one unit:
 
-- No duplicate `id` in any table. No duplicate preference `key`.
-- Company names are unique case-insensitively within the backup.
-- `applications.companyId` and `contacts.companyId` must exist in `companies`.
-- `applications.resumeVersionId`, `contacts.companyId`, `outreach.contactId`, and
-  `outreach.applicationId` must exist in the matching table.
-- `outreach.companyId` and `interviews.applicationId` must exist.
-- Activity events may point to records that no longer exist. They are history and are
-  allowed.
+- No duplicate `id` in `savedLinks`.
+- No duplicate link for the same `kind` + `url` pair.
 
 ### Validation order and error codes
 
@@ -118,7 +110,7 @@ touches the database during validation.
 3. Format identifier -> `NOT_A_BACKUP`.
 4. Format version and schema version -> `UNSUPPORTED_VERSION` or `NEWER_SCHEMA`.
 5. Record schema -> `INVALID_DATA`, with field paths.
-6. Integrity rules -> `INVALID_REFERENCES`, with duplicate or missing-link details.
+6. Integrity rules -> `INVALID_REFERENCES`, with duplicate details.
 
 At most 20 issues are shown; the rest are counted.
 
@@ -127,77 +119,51 @@ At most 20 issues are shown; the rest are counted.
 The page shows a preview before any change:
 
 - export time, app version, format and schema version;
-- count per table; in merge mode, how many incoming entries already exist;
-- number of new entries and skipped entries;
-- company-name conflicts for merge.
+- number of saved links in the backup and, in merge mode, how many already exist;
+- number of new links and skipped links;
+- home counters from the backup.
 
 Modes:
 
-- **Merge with current data** (default): adds entries whose ID (or preference key) is not
-  in the database. Entries with an existing ID are skipped and not changed. Existing
-  preferences are kept. Home counters are filled from the backup only when this browser's
-  counters are all zero; existing non-zero counters are kept. Merge is blocked when a
-  backup company has the same name (case-insensitive) as a company in the database with a
-  different ID, because that would create duplicate company names. Nothing is written if
-  merge is blocked.
-- **Replace all data**: clears every table (including activity events and preferences)
-  and writes the backup, and restores the backup's home counters. A confirmation dialog
-  is required. This cannot be undone from TrackHire, so export a backup first if needed.
-  Cold DM links are not part of backups, so replace keeps them on the device.
+- **Merge with current data** (default): adds saved links that are not in this browser
+  yet. A link is skipped when its ID exists, or when the same kind and URL already
+  exist under another ID. Existing links are not changed. Home counters are filled from
+  the backup only when this browser's counters are all zero; non-zero counters are kept.
+- **Replace all data**: deletes all saved links and replaces them with the backup links.
+  Home counters are restored from the backup. A confirmation dialog is required. Saved
+  links and counters that are not in the backup are lost. Cold DM links in the browser
+  are also deleted unless the backup includes them.
 
-Saved links in a backup are job portal links only. Cold DM links never leave the browser.
+All database writes run in one read-write IndexedDB transaction. If a write fails (for
+example because storage is full), the transaction rolls back and the database is
+unchanged. If the links are restored but saving home counters to local storage fails, an
+error says that the links were restored and the counters were not saved; the user can
+add the counters manually.
 
-All writes for one import run in one read-write IndexedDB transaction. If any write fails
-(for example because browser storage is full), the transaction rolls back and the database
-is unchanged. The UI reports the error and keeps the preview so the user can retry.
+The UI shows parse errors with field paths or duplicate details, and restore failures
+with the underlying error text. The preview stays open so the user can retry.
 
-After a successful replace, the app re-applies the restored theme preference and refreshes
-the backup reminder.
+## Plain text summary
 
-## CSV export
+"Export plain text" is a main export next to JSON. It downloads
+`trackhire-summary-YYYY-MM-DD.txt` (local date) with:
 
-Exports include applications, outreach, contacts, interviews, and home counters. The
-Settings page currently offers Applications and Home counters CSV files.
+- export date;
+- home counters in plain lines;
+- job portal links: host, full link, saved date;
+- Cold DM links (only when "Include Cold DM links in exports" is ticked): host, full
+  link, saved date, follow-up days and date, or "Follow-up: done".
 
-- Encoding: UTF-8 with a byte order mark (U+FEFF).
-- Line endings: CRLF. Trailing CRLF after the last row.
-- Every cell (including headers) is enclosed in double quotes. Inner double quotes are
-  doubled. Commas and newlines inside cells are kept inside quotes.
-- Formula injection protection: a value that starts with `=`, `+`, `-`, `@`, tab, or
-  carriage return gets a leading apostrophe (`'`) before quoting. This also applies to
-  user text that begins with a minus sign.
-- Files contain only their own record type plus names of linked records.
-- File names: `trackhire-applications-YYYY-MM-DD.csv`, `trackhire-outreach-YYYY-MM-DD.csv`,
-  `trackhire-contacts-YYYY-MM-DD.csv`, `trackhire-interviews-YYYY-MM-DD.csv`, and
-  `trackhire-counters-YYYY-MM-DD.csv` using the local date.
-
-Columns:
-
-- **applications**: Company, Position, Job URL, Location, Work arrangement, Employment type,
-  Salary, Currency, Application date, Source, Status, Resume version, Notes, Created at,
-  Updated at.
-- **outreach**: Company, Contact, Contact email, Contact designation, Application
-  (`Position (Company)`), Outreach type, Date sent, Subject, Message notes, Response
-  status, Responded date, Follow-up date, Created at, Updated at.
-- **contacts**: Name, Designation, Company, Email, LinkedIn URL, Phone, Notes, Created at,
-  Updated at.
-- **interviews**: Company, Position, Round, Interview type, Scheduled at, Interviewer,
-  Meeting URL, Preparation notes, Questions asked, Feedback, Outcome, Preparation tasks
-  (`Label: done; Label: pending`), Created at, Updated at.
-- **counters**: Jobs applied, Cold DMs & emails, People replied, Interviews, Rejected,
-  Offers. One data row holds the current home-page tally totals.
-
-Missing optional values become empty cells. Linked names that cannot be found become empty
-cells (interviews) or `Unknown company` (applications/outreach interview labels where
-needed).
+The text file is not used for restore.
 
 ## Backup reminder
 
-- `lastBackupAt` (preference) is written after a JSON export download starts.
+- `lastBackupAt` (preference in IndexedDB) is written after a JSON or plain text export.
 - The reminder is due when `lastBackupAt` is more than 14 days old.
-- If no `lastBackupAt` is stored, the reminder is due when the oldest activity event is
-  more than 14 days old. New workspaces get 14 days before the first reminder.
-- The reminder is a slim banner with a link to Settings > Backup & Restore. It can be dismissed
-  for the current browser session and is hidden on Settings.
-- The reminder only prompts the user to export. Local storage is not described as safe or
-  permanent.
+- If no `lastBackupAt` is stored, the reminder is due when the oldest saved link or the
+  oldest legacy activity event is more than 14 days old. New workspaces get 14 days
+  before the first reminder.
+- The reminder is a slim banner with a link to Settings → Backup & Restore. It can be
+  dismissed for the current browser session and is hidden on Settings.
+
+CSV export was removed from the app.

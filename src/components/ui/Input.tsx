@@ -1,8 +1,4 @@
-import type {
-  ComponentPropsWithRef,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from 'react'
+import type { ComponentPropsWithRef } from 'react'
 import { cn } from '@/lib/cn'
 
 const controlBase =
@@ -10,12 +6,4 @@ const controlBase =
 
 export function Input({ className, ref, ...props }: ComponentPropsWithRef<'input'>) {
   return <input ref={ref} className={cn(controlBase, 'h-9', className)} {...props} />
-}
-
-export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(controlBase, 'min-h-20 py-2', className)} {...props} />
-}
-
-export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(controlBase, 'h-9', className)} {...props} />
 }

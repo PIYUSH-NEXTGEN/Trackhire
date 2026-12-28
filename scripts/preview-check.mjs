@@ -76,21 +76,15 @@ await step('service worker registers, controls the page, and caches the shell', 
   assert.ok(cached.count > 5, `expected cached assets, got ${cached.count}`)
 })
 
-await step('create a record, go offline, reload, and navigate lazy pages', async () => {
-  await page.getByRole('button', { name: 'Add application' }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByLabel(/^Company/).selectOption({ label: '+ New company…' })
-  await dialog.getByLabel(/^New company name/).fill('Offline Co')
-  await dialog.getByRole('button', { name: 'Add application' }).click()
-  await dialog.waitFor({ state: 'hidden' })
+await step('save a link, go offline, reload, and navigate lazy pages', async () => {
+  await page.getByLabel('Job portal link').fill('https://jobs.example/offline')
+  await page.getByRole('button', { name: 'Save job portal link' }).click()
+  await page.getByText('jobs.example').waitFor()
 
   await context.setOffline(true)
   await page.reload()
   await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor()
-
-  await page.getByRole('link', { name: 'View applications' }).click()
-  await page.getByRole('heading', { name: 'Applications', level: 1 }).waitFor()
-  await page.locator('table').getByRole('link', { name: 'Untitled role', exact: true }).waitFor()
+  await page.getByRole('link', { name: 'jobs.example' }).waitFor()
 
   // These pages were never opened online, so this proves lazy chunks are precached.
   await page.getByRole('link', { name: 'Settings' }).click()
