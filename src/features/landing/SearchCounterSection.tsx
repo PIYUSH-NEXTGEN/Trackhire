@@ -4,6 +4,7 @@ import { Download, Minus, PartyPopper, Plus, Star } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { ShineButton } from '@/components/ui/shine-button'
 import { cn } from '@/lib/cn'
+import { isLocalHostname } from '@/lib/environment'
 import { OfferCelebration } from '@/features/landing/OfferCelebration'
 import {
   clampSearchCount,
@@ -307,8 +308,8 @@ function OutcomeCounter({
   )
 }
 
-const REPO_URL = 'https://github.com/PIYUSH-NEXTGEN/MIRAI'
-const REPO_STARS_URL = 'https://api.github.com/repos/PIYUSH-NEXTGEN/MIRAI'
+const REPO_URL = 'https://github.com/PIYUSH-NEXTGEN/Trackit'
+const REPO_STARS_URL = 'https://api.github.com/repos/PIYUSH-NEXTGEN/Trackit'
 const REPO_STARS_TIMEOUT_MS = 10_000
 
 function initialStorageError(status: SearchCountsLoadStatus): string | null {
@@ -372,6 +373,7 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
   }, [])
 
   useEffect(() => {
+    if (isLocalHostname()) return
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), REPO_STARS_TIMEOUT_MS)
     fetch(REPO_STARS_URL, { signal: controller.signal, headers: { Accept: 'application/vnd.github+json' } })
