@@ -58,13 +58,31 @@ export function parseSearchCounts(raw: string | null): SearchCounts {
 type ReadableStorage = Pick<Storage, 'getItem'>
 type WritableStorage = Pick<Storage, 'setItem'>
 
-export function loadSearchCounts(storage?: ReadableStorage): SearchCounts {
+export type SearchCountsLoadStatus = 'ok' | 'missing' | 'invalid' | 'unavailable'
+
+export interface SearchCountsLoadResult {
+  counts: SearchCounts
+  status: SearchCountsLoadStatus
+}
+
+/** Reads stored counters and reports whether storage was readable. */
+export function readSearchCounts(storage?: ReadableStorage): SearchCountsLoadResult {
   try {
     const target = storage ?? window.localStorage
-    return parseSearchCounts(target.getItem(SEARCH_COUNTS_STORAGE_KEY))
+    const raw = target.getItem(SEARCH_COUNTS_STORAGE_KEY)
+    if (raw === null) return { counts: { ...DEFAULT_SEARCH_COUNTS }, status: 'missing' }
+    try {
+      return { counts: normalizeSearchCounts(JSON.parse(raw)), status: 'ok' }
+    } catch {
+      return { counts: { ...DEFAULT_SEARCH_COUNTS }, status: 'invalid' }
+    }
   } catch {
-    return { ...DEFAULT_SEARCH_COUNTS }
+    return { counts: { ...DEFAULT_SEARCH_COUNTS }, status: 'unavailable' }
   }
+}
+
+export function loadSearchCounts(storage?: ReadableStorage): SearchCounts {
+  return readSearchCounts(storage).counts
 }
 
 /** Saves home counters. Returns false when browser storage rejects the write. */

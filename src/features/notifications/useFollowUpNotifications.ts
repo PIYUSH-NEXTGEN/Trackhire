@@ -5,7 +5,9 @@ import { checkAndNotifyDueFollowUps } from '@/lib/followUpNotifications'
 export function useFollowUpNotifications(): void {
   useEffect(() => {
     const run = () => {
-      void checkAndNotifyDueFollowUps()
+      checkAndNotifyDueFollowUps().catch((error: unknown) => {
+        console.error('Follow-up notification check failed.', error)
+      })
     }
 
     run()

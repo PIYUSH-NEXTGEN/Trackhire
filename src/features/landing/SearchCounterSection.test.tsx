@@ -134,6 +134,29 @@ describe('SearchCounterSection counter saving', () => {
     ).toBe(true)
   })
 
+  it('does not overwrite stored counters when reading them fails', async () => {
+    const stored = new Map([
+      [
+        SEARCH_COUNTS_STORAGE_KEY,
+        JSON.stringify({ applied: 9, outreach: 0, replied: 0, interviews: 0, rejected: 0, offers: 0 }),
+      ],
+    ])
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
+      stored.set(key, value)
+    })
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('storage blocked', 'SecurityError')
+    })
+
+    renderSection()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Counters could not be read from this browser.',
+    )
+    expect(setItem).not.toHaveBeenCalled()
+    expect(JSON.parse(stored.get(SEARCH_COUNTS_STORAGE_KEY) ?? '{}').applied).toBe(9)
+  })
+
   it('persists counter changes and keeps values within the allowed range', async () => {
     const user = userEvent.setup()
     renderSection()

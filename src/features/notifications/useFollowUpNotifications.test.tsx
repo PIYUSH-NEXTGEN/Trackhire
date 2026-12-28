@@ -48,4 +48,17 @@ describe('useFollowUpNotifications', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     expect(mockedCheck).toHaveBeenCalledTimes(3)
   })
+
+  it('keeps checking on later runs after an unexpected failure', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    mockedCheck.mockRejectedValueOnce(new Error('unexpected failure'))
+    const { unmount } = renderHook(() => useFollowUpNotifications())
+
+    await vi.waitFor(() => expect(errorSpy).toHaveBeenCalled())
+
+    vi.advanceTimersByTime(60_000)
+    expect(mockedCheck).toHaveBeenCalledTimes(2)
+    unmount()
+    errorSpy.mockRestore()
+  })
 })

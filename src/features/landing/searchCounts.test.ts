@@ -3,6 +3,7 @@ import {
   DEFAULT_SEARCH_COUNTS,
   MAX_SEARCH_COUNT,
   parseSearchCounts,
+  readSearchCounts,
   saveSearchCounts,
   SEARCH_COUNTS_STORAGE_KEY,
   loadSearchCounts,
@@ -74,6 +75,23 @@ describe('search counts', () => {
     }
 
     expect(loadSearchCounts(storage)).toEqual(DEFAULT_SEARCH_COUNTS)
+    expect(readSearchCounts(storage)).toEqual({
+      counts: DEFAULT_SEARCH_COUNTS,
+      status: 'unavailable',
+    })
     expect(saveSearchCounts(DEFAULT_SEARCH_COUNTS, storage)).toBe(false)
+  })
+
+  it('reports missing and malformed stored values without throwing', () => {
+    expect(
+      readSearchCounts({
+        getItem: () => null,
+      }),
+    ).toEqual({ counts: DEFAULT_SEARCH_COUNTS, status: 'missing' })
+    expect(
+      readSearchCounts({
+        getItem: () => '{not json',
+      }),
+    ).toEqual({ counts: DEFAULT_SEARCH_COUNTS, status: 'invalid' })
   })
 })

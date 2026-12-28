@@ -33,4 +33,21 @@ describe('downloadTextFile', () => {
     vi.advanceTimersByTime(1000)
     expect(revokeUrl).toHaveBeenCalledWith('blob:trackhire-download')
   })
+
+  it('cleans up the temporary link and object URL when the download click throws', () => {
+    vi.useFakeTimers()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:trackhire-failed')
+    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
+      throw new Error('download blocked')
+    })
+
+    expect(() => downloadTextFile('trackhire-backup.json', '{}', 'application/json')).toThrow(
+      'download blocked',
+    )
+
+    expect(document.querySelector('a[download]')).toBeNull()
+    vi.advanceTimersByTime(1000)
+    expect(revokeUrl).toHaveBeenCalledWith('blob:trackhire-failed')
+  })
 })

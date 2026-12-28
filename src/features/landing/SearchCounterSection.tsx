@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { BlotsAvatar } from '@winkfold/avatars/blots'
 import { Download, Minus, PartyPopper, Plus, Star } from 'lucide-react'
 import { ShineButton } from '@/components/ui/shine-button'
@@ -11,11 +11,12 @@ import { backupFilename, createBackup, serializeBackup } from '@/services/backup
 import { OfferCelebration } from '@/features/landing/OfferCelebration'
 import {
   clampSearchCount,
-  loadSearchCounts,
   MAX_SEARCH_COUNT,
+  readSearchCounts,
   saveSearchCounts,
   SEARCH_COUNTS_STORAGE_KEY,
   type SearchCounts,
+  type SearchCountsLoadStatus,
 } from '@/features/landing/searchCounts'
 
 type VolumeKey = 'applied' | 'outreach'
@@ -312,6 +313,17 @@ function OutcomeCounter({
 
 const REPO_URL = 'https://github.com/PIYUSH-NEXTGEN/MIRAI'
 const REPO_STARS_URL = 'https://api.github.com/repos/PIYUSH-NEXTGEN/MIRAI'
+const REPO_STARS_TIMEOUT_MS = 10_000
+
+function initialStorageError(status: SearchCountsLoadStatus): string | null {
+  if (status === 'invalid') {
+    return 'Saved counters could not be read from this browser. New changes will replace them.'
+  }
+  if (status === 'unavailable') {
+    return 'Counters could not be read from this browser. Check site storage settings.'
+  }
+  return null
+}
 
 function formatStars(count: number): string {
   return count >= 1000 ? `${(count / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(count)
@@ -323,27 +335,46 @@ export interface SearchCounterSectionProps {
 }
 
 export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectionProps) {
-  const [counts, setCounts] = useState<SearchCounts>(() => loadSearchCounts())
+  const [initialLoad] = useState(() => readSearchCounts())
+  const [counts, setCounts] = useState<SearchCounts>(initialLoad.counts)
   const [celebration, setCelebration] = useState<{ count: number } | null>(null)
   const [stars, setStars] = useState<number | null>(null)
   const [exporting, setExporting] = useState(false)
-  const [saveError, setSaveError] = useState(false)
+  const [storageError, setStorageError] = useState<string | null>(() =>
+    initialStorageError(initialLoad.status),
+  )
   const [exportMessage, setExportMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(
     null,
   )
   const [includeColdDm, setIncludeColdDm] = useState(false)
   const markExported = useBackupReminderStore((state) => state.markExported)
+  const skipInitialSave = initialLoad.status === 'invalid' || initialLoad.status === 'unavailable'
+  const didMountRef = useRef(false)
 
   const closeCelebration = useCallback(() => setCelebration(null), [])
 
   useEffect(() => {
-    setSaveError(!saveSearchCounts(counts))
-  }, [counts])
+    if (!didMountRef.current) {
+      didMountRef.current = true
+      if (skipInitialSave) return
+    }
+    setStorageError(
+      saveSearchCounts(counts)
+        ? null
+        : 'Counters could not be saved in this browser. Check site storage settings.',
+    )
+  }, [counts, skipInitialSave])
 
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== SEARCH_COUNTS_STORAGE_KEY) return
-      setCounts(loadSearchCounts())
+      const loaded = readSearchCounts()
+      if (loaded.status === 'invalid' || loaded.status === 'unavailable') {
+        setStorageError(initialStorageError(loaded.status))
+        return
+      }
+      setStorageError(null)
+      setCounts(loaded.counts)
     }
     window.addEventListener('storage', handleStorage)
     return () => window.removeEventListener('storage', handleStorage)
@@ -351,13 +382,18 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
 
   useEffect(() => {
     const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), REPO_STARS_TIMEOUT_MS)
     fetch(REPO_STARS_URL, { signal: controller.signal, headers: { Accept: 'application/vnd.github+json' } })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { stargazers_count?: unknown } | null) => {
         if (typeof data?.stargazers_count === 'number') setStars(data.stargazers_count)
       })
       .catch(() => undefined)
-    return () => controller.abort()
+      .finally(() => window.clearTimeout(timeout))
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
   }, [])
 
   const handleExport = async () => {
@@ -458,9 +494,9 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
                 {exportMessage.text}
               </p>
             ) : null}
-            {saveError ? (
+            {storageError ? (
               <p role="alert" className="text-right text-[12px] text-[var(--l-offer-ink)]">
-                Counters could not be saved in this browser. Check site storage settings.
+                {storageError}
               </p>
             ) : null}
           </div>
@@ -473,8 +509,8 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
                   Counts are saved in this browser only.
                 </p>
                 <p className="text-[11px] text-[var(--l-muted)]">
-                  {saveError
-                    ? 'Counters are not being saved in this browser'
+                  {storageError
+                    ? 'Counter storage needs attention'
                     : 'Auto-saved in this browser · Click a number to edit'}
                 </p>
               </div>
