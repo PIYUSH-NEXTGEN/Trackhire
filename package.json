@@ -1,9 +1,9 @@
 {
-  "name": "trackhire",
+  "name": "trackit",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "TrackHire — privacy-first, local-first job search tracker",
+  "description": "Trackit — privacy-first, local-first job search tracker",
   "license": "MIT",
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"

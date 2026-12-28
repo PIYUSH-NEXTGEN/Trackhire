@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Dexie from 'dexie'
-import { TrackHireDatabase } from '@/db/database'
+import { TrackitDatabase } from '@/db/database'
 import {
   clearLegacyData,
   createLegacyDataExport,
@@ -12,11 +12,11 @@ import {
 } from '@/services/legacy/legacyData'
 
 let seq = 0
-let db: TrackHireDatabase
+let db: TrackitDatabase
 
 beforeEach(() => {
   seq += 1
-  db = new TrackHireDatabase(`trackhire-legacy-test-${seq}`)
+  db = new TrackitDatabase(`trackit-legacy-test-${seq}`)
 })
 
 afterEach(async () => {
@@ -75,7 +75,7 @@ describe('legacy data', () => {
           return countsByName[name] ?? 0
         },
       }),
-    } as unknown as TrackHireDatabase
+    } as unknown as TrackitDatabase
 
     const counts = await getLegacyDataCounts(fakeDb)
 
@@ -106,14 +106,14 @@ describe('legacy data', () => {
 
   it('builds a predictable UTC file name', () => {
     expect(legacyExportFilename('2026-12-28T10:15:00.000Z')).toBe(
-      'trackhire-legacy-20261228-101500.json',
+      'trackit-legacy-20261228-101500.json',
     )
-    expect(legacyExportFilename('not-a-date')).toBe('trackhire-legacy.json')
+    expect(legacyExportFilename('not-a-date')).toBe('trackit-legacy.json')
   })
 
   it('upgrades an existing version 1 database without losing legacy or current data', async () => {
     seq += 1
-    const legacyName = `trackhire-legacy-upgrade-test-${seq}`
+    const legacyName = `trackit-legacy-upgrade-test-${seq}`
     const oldDb = new Dexie(legacyName)
     oldDb.version(1).stores({
       companies: 'id, name, updatedAt',
@@ -132,7 +132,7 @@ describe('legacy data', () => {
     await oldDb.table('preferences').add({ key: 'theme', value: 'dark' })
     oldDb.close()
 
-    db = new TrackHireDatabase(legacyName)
+    db = new TrackitDatabase(legacyName)
     const counts = await getLegacyDataCounts(db)
     expect(counts.companies).toBe(1)
     expect(counts.applications).toBe(0)

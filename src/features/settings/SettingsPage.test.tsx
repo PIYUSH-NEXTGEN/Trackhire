@@ -70,7 +70,7 @@ describe('SettingsPage notifications', () => {
 
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'))
     expect(requestPermission).toHaveBeenCalledTimes(1)
-    expect(localStorage.getItem('trackhire.followup-notifications.v1')).toBe('on')
+    expect(localStorage.getItem('trackit.followup-notifications.v1')).toBe('on')
     expect(
       screen.getByText(
         'Follow-up reminders are on. You get one notification on each day a cold DM follow-up is due.',
@@ -86,14 +86,14 @@ describe('SettingsPage notifications', () => {
     expect(sent).toEqual([
       {
         title: 'Cold DM follow-ups due today',
-        body: 'Reply to linkedin.com and x.com today. Open TrackHire on the Calendar page to see them.',
-        tag: 'trackhire-followups-test',
+        body: 'Reply to linkedin.com and x.com today. Open Trackit on the Calendar page to see them.',
+        tag: 'trackit-followups-test',
       },
     ])
 
     await user.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
-    expect(localStorage.getItem('trackhire.followup-notifications.v1')).toBe('off')
+    expect(localStorage.getItem('trackit.followup-notifications.v1')).toBe('off')
     expect(screen.getByText('Follow-up reminders are off.')).toBeInTheDocument()
   })
 
@@ -131,13 +131,13 @@ describe('SettingsPage notifications', () => {
       'Could not save notification settings in this browser.',
     )
     expect(toggle).toHaveAttribute('aria-checked', 'false')
-    expect(localStorage.getItem('trackhire.followup-notifications.v1')).toBeNull()
+    expect(localStorage.getItem('trackit.followup-notifications.v1')).toBeNull()
   })
 
   it('keeps reminders on when turning them off cannot be saved', async () => {
     const user = userEvent.setup()
     fakeNotification('granted', 'granted')
-    localStorage.setItem('trackhire.followup-notifications.v1', 'on')
+    localStorage.setItem('trackit.followup-notifications.v1', 'on')
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('blocked', 'QuotaExceededError')
     })
@@ -151,6 +151,6 @@ describe('SettingsPage notifications', () => {
       'Could not save notification settings in this browser.',
     )
     expect(toggle).toHaveAttribute('aria-checked', 'true')
-    expect(localStorage.getItem('trackhire.followup-notifications.v1')).toBe('on')
+    expect(localStorage.getItem('trackit.followup-notifications.v1')).toBe('on')
   })
 })

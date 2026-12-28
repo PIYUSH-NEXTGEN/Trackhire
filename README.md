@@ -1,8 +1,8 @@
-# TrackHire
+# Trackit
 
 Your private, local-first job search workspace.
 
-TrackHire helps you save job portal links, track cold DM follow-ups in a calendar, count your job search totals, and keep a backup. It needs no account and no server. Your data stays in your browser (IndexedDB and local storage).
+Trackit helps you save job portal links, track cold DM follow-ups in a calendar, count your job search totals, and keep a backup. It needs no account and no server. Your data stays in your browser (IndexedDB and local storage).
 
 ## Features
 
@@ -10,7 +10,7 @@ TrackHire helps you save job portal links, track cold DM follow-ups in a calenda
 - **Dashboard (`/dashboard`)**: save job portal links and cold DM links side by side. Cold DM links can have follow-up days and a done tick. Each column shows 15 links before a new column starts. Contact buttons open a Gmail draft or the X profile.
 - **Calendar (`/calendar`)**: month view that shows cold DM follow-ups by date, whom to reply to, an overdue/due/upcoming state, and a Done button. Done follow-ups leave the calendar.
 - **Follow-up notifications**: one browser notification on each day a cold DM follow-up is due. Turn reminders on or off and send a test notification in Settings → Notifications.
-- **Settings (`/settings`)**: follow-up notification controls, Backup & Restore tools, and a Legacy data section to inspect, export, or delete records left by older TrackHire versions.
+- **Settings (`/settings`)**: follow-up notification controls, Backup & Restore tools, and a Legacy data section to inspect, export, or delete records left by older Trackit versions.
 - **Backup & Restore**: export JSON backup or plain text summary, with an option to include Cold DM links. Restore from JSON with preview, merge, or replace. See `docs/BACKUP_FORMAT.md`.
 - **Backup reminder**: a dismissible banner after 14 days without an export.
 - **Theme**: light and dark switch in the top navigation.
@@ -56,4 +56,4 @@ Actions are pinned to immutable commit SHAs and workflows use read-only reposito
 
 ## Privacy
 
-TrackHire keeps data in this browser only. Data is not encrypted at rest. Browser storage can be lost if site data is cleared, the browser changes, or the profile is lost. Export a backup regularly from Settings to keep a safe copy. Export files are plain text or JSON and are not encrypted.
+Trackit keeps data in this browser only. Data is not encrypted at rest. Browser storage can be lost if site data is cleared, the browser changes, or the profile is lost. Export a backup regularly from Settings to keep a safe copy. Export files are plain text or JSON and are not encrypted.

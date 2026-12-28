@@ -1,6 +1,6 @@
 AGENTS.md
-TrackHire --- Engineering Agent Instructions
-Project: TrackHire
+Trackit --- Engineering Agent Instructions
+Project: Trackit
 Product: Privacy-first, local-first job search tracker
 Primary users: Students, graduates, developers, and professionals
 managing job applications and outreach
@@ -11,7 +11,7 @@ people can use throughout a real job search, not a superficial
 dashboard or a code-generation demo.
 
 This file defines how AI coding agents must investigate, plan,
-implement, test, review, and document changes in the TrackHire repository.
+implement, test, review, and document changes in the Trackit repository.
 
 It is intended for OpenCode, Freebuff, and other coding agents that
 support repository-level instruction files. It deliberately avoids
@@ -37,8 +37,8 @@ recorded decision resolves it, and ask the user only if a material
 decision remains unresolved.
 1.2 Distinguish requirements from proposals
 The following are established product requirements and constraints:
-- The product name is TrackHire.
-- TrackHire is a personal job-search tracking application.
+- The product name is Trackit.
+- Trackit is a personal job-search tracking application.
 - Users do not need to create an account or log in.
 - Core personal data is stored in the user's browser.
 - Core tracking functionality must not depend on a remote backend.
@@ -85,7 +85,7 @@ Never assume:
 Verify claims from the repository, executed commands, or reliable
 available evidence.
 2. Product Understanding
-2.1 The problem TrackHire solves
+2.1 The problem Trackit solves
 A job search consists of many disconnected activities: applying through
 job boards, applying on company websites, asking for referrals, sending
 cold emails and direct messages, tracking replies, scheduling
@@ -95,10 +95,10 @@ People often lose track of whom they contacted, which role they applied
 for, when they applied, which resume they used, and what needs attention
 next.
 
-TrackHire brings these activities into one personal workspace and turns the
+Trackit brings these activities into one personal workspace and turns the
 resulting records into useful progress information.
 2.2 Product promise
-TrackHire should help a user answer:
+Trackit should help a user answer:
 1. What opportunities have I applied to?
 2. Who have I contacted, how, and when?
 3. Which applications or conversations need attention?
@@ -115,7 +115,7 @@ Support a broad range of job seekers:
 - Developers and other professionals changing jobs.
 - Experienced candidates managing multiple opportunities.
 - Freelancers tracking professional opportunities.
-Do not hardcode TrackHire around software engineering, a particular country,
+Do not hardcode Trackit around software engineering, a particular country,
 or one job platform.
 2.4 Core product areas
 The product specification may evolve, but the known functional areas
@@ -137,7 +137,7 @@ Do not implement every future idea in one pass. Confirm the current
 milestone and acceptance criteria first.
 3. Non-Negotiable Product Constraints
 3.1 No mandatory account or backend
-TrackHire's core use cases must work without:
+Trackit's core use cases must work without:
 - Registration or login.
 - A remote application server.
 - A cloud database.
@@ -179,7 +179,7 @@ For example:
 - Recording an outreach reply updates response metrics.
 - Changing a status updates the current status and, where appropriate,
   creates a history event.
-If users need to record activity from before they began using TrackHire,
+If users need to record activity from before they began using Trackit,
 model it as an explicit historical activity or adjustment record. Do not
 corrupt calculated totals with hidden offsets.
 3.4 Separate related entities
@@ -407,7 +407,7 @@ Explain destructive consequences before confirmation. - Use transactions
 where multiple records must change together. - Do not leave orphaned
 records unintentionally.
 9. Backup, Restore, and Export
-Backup is a critical feature because TrackHire has no server-side copy of
+Backup is a critical feature because Trackit has no server-side copy of
 user data.
 9.1 JSON backup format
 Use a documented, versioned backup format.
@@ -508,7 +508,7 @@ recorded.
 
 Do not create noisy events for every keystroke or cosmetic edit.
 10.4 Manual historical entries
-If users need to record activity that happened before using TrackHire, make
+If users need to record activity that happened before using Trackit, make
 it an explicit historical record with a date and type. Keep it
 distinguishable from a full application or outreach record where
 necessary.
@@ -516,7 +516,7 @@ necessary.
 Do not let manual adjustments silently distort the meaning of core
 metrics.
 11. UI/UX and Visual Quality
-TrackHire should feel like a thoughtfully designed personal productivity
+Trackit should feel like a thoughtfully designed personal productivity
 product, not a generic admin template.
 11.1 Design principles
 Prioritize:
@@ -575,7 +575,7 @@ on touch devices because they work with a mouse.
 Test the actual UI when browser automation or a browser tool is
 available. A successful build is not visual verification.
 12. Privacy and Security
-TrackHire stores sensitive career information, including job history,
+Trackit stores sensitive career information, including job history,
 recruiter details, email addresses, notes, and interview information.
 Treat it as private user data.
 12.1 Data minimization
@@ -656,7 +656,7 @@ persistence tests with tests that only assert a mocked function was
 called.
 14.3 UI and end-to-end tests
 Cover important user journeys:
-1. Open TrackHire as a first-time user.
+1. Open Trackit as a first-time user.
 2. Create a company.
 3. Create an application for that company.
 4. Edit its details and status.
@@ -765,7 +765,7 @@ project:
 Do not add a complicated CI system for a simple static application
 without a clear benefit.
 Deployment
-TrackHire is expected to be deployable as a static web application if the
+Trackit is expected to be deployable as a static web application if the
 chosen architecture supports it.
 - Verify the actual build output and hosting requirements.
 - Document deployment steps and environment assumptions.
@@ -945,7 +945,7 @@ For data-related features, additional requirements apply:
 - Destructive actions require clear user intent and confirmation.
 A page that renders, a button that animates, or a build that succeeds
 does not by itself mean the feature is complete.
-23. First Task in an Unfamiliar TrackHire Repository
+23. First Task in an Unfamiliar Trackit Repository
 When first entering the repository, do not immediately build the whole
 product.
 
@@ -960,7 +960,7 @@ Perform a read-only reconnaissance pass first:
 6. Identify implemented features versus planned features.
 7. Inspect existing tests and run safe baseline checks where practical.
 8. Identify data-loss, privacy, accessibility, and architectural risks.
-9. Compare the implementation with the established TrackHire product
+9. Compare the implementation with the established Trackit product
    requirements.
 10. Produce a concise repository assessment and prioritized
     implementation plan.
@@ -971,7 +971,7 @@ If no implementation exists, propose a minimal foundation consistent
 with the local-first requirements. Confirm genuinely unresolved product
 decisions before making irreversible architectural commitments.
 Final Operating Principle
-Think like the engineer responsible for maintaining TrackHire after
+Think like the engineer responsible for maintaining Trackit after
 launch.
 
 Understand before changing. Preserve user data. Prefer simple, durable

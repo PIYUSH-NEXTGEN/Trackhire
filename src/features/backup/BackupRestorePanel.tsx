@@ -149,7 +149,7 @@ export function BackupRestorePanel() {
       } catch {
         setExportNotice({
           tone: 'warning',
-          text: `Backup exported: ${filename}. TrackHire could not save the reminder date in browser storage.`,
+          text: `Backup exported: ${filename}. Trackit could not save the reminder date in browser storage.`,
         })
       }
     } catch (error) {
@@ -181,7 +181,7 @@ export function BackupRestorePanel() {
       } catch {
         setTextNotice({
           tone: 'warning',
-          text: `Backup exported: ${filename}. TrackHire could not save the reminder date in browser storage.`,
+          text: `Backup exported: ${filename}. Trackit could not save the reminder date in browser storage.`,
         })
       }
     } catch (error) {
@@ -365,7 +365,7 @@ export function BackupRestorePanel() {
             <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
             <p>
               Your data lives in this browser only. Export files are not encrypted, so keep them
-              in a safe place. TrackHire reminds you after {BACKUP_REMINDER_DAYS} days without an
+              in a safe place. Trackit reminds you after {BACKUP_REMINDER_DAYS} days without an
               export.
             </p>
           </div>
@@ -437,7 +437,7 @@ export function BackupRestorePanel() {
           <div className="max-w-xl">
             <h3 className="text-sm font-semibold text-text">Restore from JSON backup</h3>
             <p className="mt-1 text-sm text-text-muted">
-              Choose a TrackHire JSON backup. TrackHire checks the whole file and shows a preview
+              Choose a Trackit JSON backup. Trackit checks the whole file and shows a preview
               before anything changes. If the file is broken, the error tells you what is wrong.
             </p>
           </div>

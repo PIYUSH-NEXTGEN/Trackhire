@@ -24,7 +24,7 @@ export function AppLayout() {
 
   useEffect(() => {
     const title = resolvePageTitle(location.pathname)
-    document.title = title ? `${title} — TrackHire` : 'TrackHire'
+    document.title = title ? `${title} — Trackit` : 'Trackit'
   }, [location.pathname])
 
   return (

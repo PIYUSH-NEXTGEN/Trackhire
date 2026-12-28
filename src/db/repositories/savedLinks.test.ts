@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { TrackHireDatabase } from '@/db/database'
+import { TrackitDatabase } from '@/db/database'
 import { createSavedLinkRepository } from '@/db/repositories/savedLinks'
 
 let seq = 0
-let db: TrackHireDatabase
+let db: TrackitDatabase
 
 beforeEach(() => {
   seq += 1
-  db = new TrackHireDatabase(`trackhire-saved-links-test-${seq}`)
+  db = new TrackitDatabase(`trackit-saved-links-test-${seq}`)
 })
 
 afterEach(async () => {

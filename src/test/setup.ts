@@ -55,6 +55,6 @@ if (typeof HTMLDialogElement !== 'undefined') {
 }
 
 if (typeof URL !== 'undefined' && typeof URL.createObjectURL !== 'function') {
-  URL.createObjectURL = () => 'blob:trackhire-test'
+  URL.createObjectURL = () => 'blob:trackit-test'
   URL.revokeObjectURL = () => undefined
 }

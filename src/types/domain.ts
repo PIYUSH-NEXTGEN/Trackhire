@@ -1,4 +1,4 @@
-/** Domain entities for TrackHire. See docs/DATA_MODEL.md for field semantics. */
+/** Domain entities for Trackit. See docs/DATA_MODEL.md for field semantics. */
 
 export type ISODate = string // YYYY-MM-DD, local calendar date
 export type ISODateTime = string // ISO 8601 UTC instant, e.g. 2026-12-26T10:15:00.000Z

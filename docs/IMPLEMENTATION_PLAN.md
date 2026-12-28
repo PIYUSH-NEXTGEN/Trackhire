@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Current status of the TrackHire app. The original phase plan in `docs/master.md` is
+Current status of the Trackit app. The original phase plan in `docs/master.md` is
 historical; the app now focuses on saved links, cold DM follow-ups, counters, and
 backup/restore.
 
@@ -30,11 +30,11 @@ backup/restore.
   - Clear parse errors with field paths and restore errors with underlying details.
   - Backup reminder after 14 days without an export. The fallback date is the oldest
     valid timestamp from saved links and legacy activity events.
-- **Legacy data**: older TrackHire databases may still contain tables from schema
+- **Legacy data**: older Trackit databases may still contain tables from schema
   versions 1 and 2. Settings -> Legacy data counts the tables that actually exist (for
   example `goals`, which is absent from fresh version 3 databases but remains in
   upgraded version 1 databases), exports them to a separate JSON file that cannot be
-  restored by TrackHire, and deletes them after confirmation. Normal backups never
+  restored by Trackit, and deletes them after confirmation. Normal backups never
   include legacy tables.
 - **PWA and theme**: light/dark switch (with a visible alert if saving the theme fails),
   installable offline app shell, lazy routes.
@@ -93,7 +93,7 @@ are pinned to immutable commit SHAs and workflows use read-only repository permi
   caching, offline reload/navigation, and load timings, but not every offline
   interaction.
 - Data is not encrypted at rest. Export files are plain JSON or text. Legacy exports
-  use the separate `trackhire-legacy-export` format and cannot be restored by
-  TrackHire.
+  use the separate `trackit-legacy-export` format and cannot be restored by
+  Trackit.
 - Legacy tables still exist in IndexedDB (when created by older versions) after
   deletion of their rows, so existing databases continue to open without migration.

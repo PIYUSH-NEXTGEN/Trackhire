@@ -7,19 +7,19 @@
     <meta name="theme-color" content="#000000" />
     <meta
       name="description"
-      content="TrackHire — your private, local-first job search command center."
+      content="Trackit — your private, local-first job search command center."
     />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <title>TrackHire</title>
+    <title>Trackit</title>
     <script>
       // Apply the cached appearance preference before first paint to avoid a flash.
       // New users start in light mode; an explicit dark choice stays dark.
       // The preference's source of truth is IndexedDB; this cache only controls theme.
       ;(function () {
         try {
-          var stored = localStorage.getItem('trackhire-theme')
+          var stored = localStorage.getItem('trackit-theme')
           var theme = stored === 'dark' || stored === 'light' || stored === 'system' ? stored : 'light'
           var dark =
             theme === 'dark' ||

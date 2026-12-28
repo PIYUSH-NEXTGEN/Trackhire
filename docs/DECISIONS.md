@@ -1,6 +1,6 @@
 # Decisions
 
-Current architecture and product decisions for TrackHire.
+Current architecture and product decisions for Trackit.
 
 ## D-001: Stack
 

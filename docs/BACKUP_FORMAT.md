@@ -1,6 +1,6 @@
 # Backup Format
 
-Contract for TrackHire backup and restore. The code is in `src/services/backup/`.
+Contract for Trackit backup and restore. The code is in `src/services/backup/`.
 
 ## Export scope
 
@@ -12,19 +12,19 @@ Exports contain only two things:
 
 Other records from older app versions are not exported in normal backups. Settings →
 Legacy data offers a separate JSON export for those tables if an existing database still
-contains them; that file is not a TrackHire backup and cannot be imported.
+contains them; that file is not a Trackit backup and cannot be imported.
 
 ## JSON backup file
 
 - Encoding: UTF-8 JSON. Maximum file size: 25 MB.
-- File name: `trackhire-backup-YYYYMMDD-HHmmss.json` in UTC (for example
-  `trackhire-backup-20261226-101500.json`). The browser saves the file.
+- File name: `trackit-backup-YYYYMMDD-HHmmss.json` in UTC (for example
+  `trackit-backup-20261226-101500.json`). The browser saves the file.
 - Export reads saved links in one read transaction. Links are sorted by `id`.
 - The file is not encrypted. Anyone with the file can read it.
 
 ```json
 {
-  "format": "trackhire-backup",
+  "format": "trackit-backup",
   "formatVersion": 1,
   "schemaVersion": 1,
   "exportedAt": "2026-12-26T10:15:00.000Z",
@@ -64,16 +64,16 @@ contains them; that file is not a TrackHire backup and cannot be imported.
 
 | Field | Required | Meaning |
 |---|---|---|
-| format | yes | Always `"trackhire-backup"`. Other values are rejected. |
+| format | yes | Always `"trackit-backup"`. Other values are rejected. |
 | formatVersion | yes | `1`. A higher or lower value is rejected as unsupported. |
-| schemaVersion | yes | `1`. A higher value is rejected with "update TrackHire" guidance. |
+| schemaVersion | yes | `1`. A higher value is rejected with "update Trackit" guidance. |
 | exportedAt | yes | ISO 8601 UTC instant of the export. |
 | appVersion | yes | App version string that wrote the file. |
 | data | yes | Object with `savedLinks` and `searchCounts`. Unknown keys are rejected. |
 
 Older backups may contain extra tables (`companies`, `contacts`, `outreach`,
 `interviews`, `resumeVersions`, `activityEvents`, `preferences`, `applications`,
-`goals`, `followUps`). TrackHire drops those keys while reading and restores only the
+`goals`, `followUps`). Trackit drops those keys while reading and restores only the
 saved links and counters. If `searchCounts` is missing, it defaults to zero.
 
 ### Record rules
@@ -87,7 +87,7 @@ with unnormalized URLs are still accepted and cannot create duplicate links.
 
 `searchCounts` fields `applied`, `outreach`, `replied`, `interviews`, `rejected`, and
 `offers` are whole numbers from `0` to `999999`. Counters live in browser local storage
-(`trackhire.search-tally.v1`); the JSON backup captures them.
+(`trackit.search-tally.v1`); the JSON backup captures them.
 
 | Field | Required | Rules |
 |---|---|---|
@@ -100,7 +100,7 @@ with unnormalized URLs are still accepted and cannot create duplicate links.
 
 ### Integrity rules
 
-After record validation, TrackHire checks the backup as one unit:
+After record validation, Trackit checks the backup as one unit:
 
 - No duplicate `id` in `savedLinks`.
 - No duplicate link for the same `kind` + `url` pair.
@@ -152,7 +152,7 @@ with the underlying error text. The preview stays open so the user can retry.
 ## Plain text summary
 
 "Export plain text" is a main export next to JSON. It downloads
-`trackhire-summary-YYYY-MM-DD.txt` (local date) with:
+`trackit-summary-YYYY-MM-DD.txt` (local date) with:
 
 - export date;
 - home counters in plain lines;

@@ -15,8 +15,8 @@ interface DashboardData {
 
 const FEEDBACK_EMAIL = 'piyush.intech@gmail.com'
 const X_PROFILE_URL = 'https://x.com/Piyush_NextGen'
-const FEEDBACK_SUBJECT = 'TrackHire feedback'
-const FEEDBACK_BODY = 'Hi Piyush,\n\nI have an idea for TrackHire:\n\n'
+const FEEDBACK_SUBJECT = 'Trackit feedback'
+const FEEDBACK_BODY = 'Hi Piyush,\n\nI have an idea for Trackit:\n\n'
 const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
   FEEDBACK_EMAIL,
 )}&su=${encodeURIComponent(FEEDBACK_SUBJECT)}&body=${encodeURIComponent(FEEDBACK_BODY)}`

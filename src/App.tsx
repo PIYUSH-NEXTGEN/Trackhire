@@ -61,8 +61,8 @@ export function App() {
           title="Browser storage is unavailable"
           description={
             dbErrorReason === 'timeout'
-              ? 'TrackHire took too long to open its local database. Close other TrackHire tabs or windows, check that site storage is allowed, then try again.'
-              : 'TrackHire could not open its local database. This can happen in private windows or when site data is blocked. Allow site storage for this page, then try again.'
+              ? 'Trackit took too long to open its local database. Close other Trackit tabs or windows, check that site storage is allowed, then try again.'
+              : 'Trackit could not open its local database. This can happen in private windows or when site data is blocked. Allow site storage for this page, then try again.'
           }
           action={
             <Button variant="primary" onClick={() => window.location.reload()}>

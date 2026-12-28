@@ -26,7 +26,7 @@ const counts = {
 
 function makeBackupFile(overrides: Partial<BackupFile> = {}): BackupFile {
   return {
-    format: 'trackhire-backup',
+    format: 'trackit-backup',
     formatVersion: 1,
     schemaVersion: 1,
     exportedAt: STAMP,
@@ -113,7 +113,7 @@ describe('BackupRestorePanel export', () => {
       'job-1',
     ])
     expect(second.data.savedLinks[0].followUpDays).toBe(3)
-    expect(await screen.findByText(/Backup exported: trackhire-backup-/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Backup exported: trackit-backup-/i)).toBeInTheDocument()
   })
 })
 

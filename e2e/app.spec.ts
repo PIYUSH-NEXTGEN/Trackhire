@@ -52,7 +52,7 @@ test('landing counters persist and landing backup respects the Cold DM checkbox'
   const jobOnly = await downloadJson(page, () =>
     page.getByRole('button', { name: /Export backup/i }).click(),
   )
-  expect(jobOnly.filename).toMatch(/^trackhire-backup-.*\.json$/)
+  expect(jobOnly.filename).toMatch(/^trackit-backup-.*\.json$/)
   expect(jobOnly.json.data.savedLinks.map((link: { kind: string }) => link.kind)).toEqual([
     'jobPortal',
   ])
@@ -146,7 +146,7 @@ test('settings backup export and replace import validate files and restore count
 
   const stamp = '2026-12-20T10:00:00.000Z'
   const replacement = {
-    format: 'trackhire-backup',
+    format: 'trackit-backup',
     formatVersion: 1,
     schemaVersion: 1,
     exportedAt: stamp,
@@ -240,7 +240,7 @@ test('settings notification controls toggle reminders and send a test', async ({
     ),
   ).toBeVisible()
   expect(
-    await page.evaluate(() => localStorage.getItem('trackhire.followup-notifications.v1')),
+    await page.evaluate(() => localStorage.getItem('trackit.followup-notifications.v1')),
   ).toBe('on')
 
   const sendTest = page.getByRole('button', { name: 'Send test notification' })
@@ -257,8 +257,8 @@ test('settings notification controls toggle reminders and send a test', async ({
   expect(sent).toEqual([
     {
       title: 'Cold DM follow-ups due today',
-      body: 'Reply to linkedin.com and x.com today. Open TrackHire on the Calendar page to see them.',
-      tag: 'trackhire-followups-test',
+      body: 'Reply to linkedin.com and x.com today. Open Trackit on the Calendar page to see them.',
+      tag: 'trackit-followups-test',
     },
   ])
 
@@ -266,7 +266,7 @@ test('settings notification controls toggle reminders and send a test', async ({
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByText('Follow-up reminders are off.')).toBeVisible()
   expect(
-    await page.evaluate(() => localStorage.getItem('trackhire.followup-notifications.v1')),
+    await page.evaluate(() => localStorage.getItem('trackit.followup-notifications.v1')),
   ).toBe('off')
 })
 
@@ -274,7 +274,7 @@ test('legacy records from an old database are counted, exported, and deleted', a
   await page.goto('/manifest.webmanifest')
   await page.evaluate(async () => {
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open('trackhire-db', 1)
+      const request = indexedDB.open('trackit-db', 1)
       request.onupgradeneeded = () => {
         const db = request.result
         db.createObjectStore('companies', { keyPath: 'id' })
@@ -312,8 +312,8 @@ test('legacy records from an old database are counted, exported, and deleted', a
   const exported = await downloadJson(page, () =>
     page.getByRole('button', { name: 'Export legacy data' }).click(),
   )
-  expect(exported.filename).toMatch(/^trackhire-legacy-.*\.json$/)
-  expect(exported.json.format).toBe('trackhire-legacy-export')
+  expect(exported.filename).toMatch(/^trackit-legacy-.*\.json$/)
+  expect(exported.json.format).toBe('trackit-legacy-export')
   expect(exported.json.data.companies).toEqual([{ id: 'legacy-company', name: 'Legacy Co' }])
   expect(exported.json.data.goals).toEqual([
     { id: 'legacy-goal', activityType: 'applied', period: 'day' },

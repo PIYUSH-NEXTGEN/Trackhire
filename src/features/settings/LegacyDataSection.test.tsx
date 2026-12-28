@@ -43,7 +43,7 @@ describe('LegacyDataSection', () => {
     await user.click(screen.getByRole('button', { name: /Export legacy data/i }))
     await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(1))
     const exported = JSON.parse(downloadMock.mock.calls[0]![1] as string)
-    expect(exported.format).toBe('trackhire-legacy-export')
+    expect(exported.format).toBe('trackit-legacy-export')
     expect(exported.data.companies).toHaveLength(2)
     expect(exported.data.applications).toHaveLength(1)
     expect(await screen.findByText(/Legacy data exported:/i)).toBeInTheDocument()

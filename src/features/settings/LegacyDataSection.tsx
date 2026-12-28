@@ -132,7 +132,7 @@ export function LegacyDataSection() {
           Legacy data
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">
-          Existing browsers may still hold records from an older TrackHire version. They are not
+          Existing browsers may still hold records from an older Trackit version. They are not
           shown in the app and are not part of normal backups. Export them first if you want a
           copy, then delete them. Deleting legacy data cannot be undone.
         </p>

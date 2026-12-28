@@ -1,7 +1,7 @@
-import type { TrackHireDatabase } from '@/db/database'
+import type { TrackitDatabase } from '@/db/database'
 import { db as defaultDb } from '@/db/database'
 
-export function createPreferencesRepository(db: TrackHireDatabase = defaultDb) {
+export function createPreferencesRepository(db: TrackitDatabase = defaultDb) {
   return {
     async get<T>(key: string, fallback: T): Promise<T> {
       const row = await db.preferences.get(key)

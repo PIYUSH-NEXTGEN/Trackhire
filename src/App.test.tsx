@@ -44,7 +44,7 @@ describe('App database startup', () => {
 
     expect(screen.getByText('Browser storage is unavailable')).toBeInTheDocument()
     expect(
-      screen.getByText(/took too long to open its local database.*Close other TrackHire tabs/i),
+      screen.getByText(/took too long to open its local database.*Close other Trackit tabs/i),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })

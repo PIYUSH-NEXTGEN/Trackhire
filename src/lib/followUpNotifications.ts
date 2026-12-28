@@ -4,8 +4,8 @@ import { todayLocalDate } from '@/lib/dates'
 import { describeLink } from '@/lib/links'
 import type { ISODate } from '@/types/domain'
 
-export const NOTIFICATIONS_ENABLED_STORAGE_KEY = 'trackhire.followup-notifications.v1'
-export const LAST_NOTIFIED_STORAGE_KEY = 'trackhire.followup-notified.v1'
+export const NOTIFICATIONS_ENABLED_STORAGE_KEY = 'trackit.followup-notifications.v1'
+export const LAST_NOTIFIED_STORAGE_KEY = 'trackit.followup-notified.v1'
 
 type ReadableStorage = Pick<Storage, 'getItem'>
 type WritableStorage = Pick<Storage, 'setItem'>
@@ -80,24 +80,24 @@ export function buildFollowUpNotification(hosts: string[]): FollowUpNotification
   if (unique.length === 0) {
     return {
       title: 'Cold DM follow-up due today',
-      body: 'Open TrackHire on the Calendar page to see whom to reply to.',
+      body: 'Open Trackit on the Calendar page to see whom to reply to.',
     }
   }
   if (unique.length === 1) {
     return {
       title: 'Cold DM follow-up due today',
-      body: `Reply to ${unique[0]} today. Open TrackHire on the Calendar page to see the chat.`,
+      body: `Reply to ${unique[0]} today. Open Trackit on the Calendar page to see the chat.`,
     }
   }
   if (unique.length === 2) {
     return {
       title: 'Cold DM follow-ups due today',
-      body: `Reply to ${unique[0]} and ${unique[1]} today. Open TrackHire on the Calendar page to see them.`,
+      body: `Reply to ${unique[0]} and ${unique[1]} today. Open Trackit on the Calendar page to see them.`,
     }
   }
   return {
     title: 'Cold DM follow-ups due today',
-    body: `Reply to ${unique[0]}, ${unique[1]} and ${unique.length - 2} more today. Open TrackHire on the Calendar page to see them.`,
+    body: `Reply to ${unique[0]}, ${unique[1]} and ${unique.length - 2} more today. Open Trackit on the Calendar page to see them.`,
   }
 }
 
@@ -136,7 +136,7 @@ async function runDueFollowUpCheck(today: ISODate): Promise<boolean> {
 
   const hosts = due.map((item) => describeLink(item.link.url).host)
   const { title, body } = buildFollowUpNotification(hosts)
-  if (!showFollowUpNotification(title, body, `trackhire-followups-${today}`)) return false
+  if (!showFollowUpNotification(title, body, `trackit-followups-${today}`)) return false
 
   saveLastNotifiedDate(today)
   lastNotifiedInMemory = today
@@ -161,5 +161,5 @@ export function showFollowUpNotification(title: string, body: string, tag: strin
 /** Sends a sample follow-up notification so the user can see how it looks. */
 export function sendTestFollowUpNotification(): boolean {
   const { title, body } = buildFollowUpNotification(['linkedin.com', 'x.com'])
-  return showFollowUpNotification(title, body, 'trackhire-followups-test')
+  return showFollowUpNotification(title, body, 'trackit-followups-test')
 }

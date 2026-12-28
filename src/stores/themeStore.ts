@@ -3,7 +3,7 @@ import { preferencesRepository } from '@/db/repositories/preferences'
 import { storageErrorMessage } from '@/lib/storageErrors'
 import { THEMES, type ThemePreference } from '@/types/domain'
 
-const STORAGE_KEY = 'trackhire-theme'
+const STORAGE_KEY = 'trackit-theme'
 const PREFERENCE_KEY = 'theme'
 
 type ResolvedTheme = 'light' | 'dark'

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TrackHireDatabase } from '@/db/database'
+import { TrackitDatabase } from '@/db/database'
 import { createPreferencesRepository } from '@/db/repositories/preferences'
 import { createSavedLinkRepository } from '@/db/repositories/savedLinks'
 import {
@@ -28,8 +28,8 @@ import { isQuotaExceededError, storageErrorMessage } from '@/lib/storageErrors'
 import type { SavedLink } from '@/types/domain'
 
 let seq = 0
-let db: TrackHireDatabase
-let otherDb: TrackHireDatabase
+let db: TrackitDatabase
+let otherDb: TrackitDatabase
 
 const sampleCounts: SearchCounts = {
   applied: 7,
@@ -62,8 +62,8 @@ const dmLink: SavedLink = {
 beforeEach(() => {
   seq += 1
   localStorage.clear()
-  db = new TrackHireDatabase(`trackhire-backup-test-${seq}`)
-  otherDb = new TrackHireDatabase(`trackhire-backup-test-${seq}-copy`)
+  db = new TrackitDatabase(`trackit-backup-test-${seq}`)
+  otherDb = new TrackitDatabase(`trackit-backup-test-${seq}-copy`)
 })
 
 afterEach(async () => {
@@ -71,7 +71,7 @@ afterEach(async () => {
   await otherDb.delete()
 })
 
-async function seed(target: TrackHireDatabase) {
+async function seed(target: TrackitDatabase) {
   const links = createSavedLinkRepository(target)
   await links.create({ kind: 'jobPortal', url: jobLink.url })
   await links.create({ kind: 'coldDm', url: dmLink.url, followUpDays: 3 })
@@ -104,7 +104,7 @@ describe('backup export', () => {
     saveSearchCounts(sampleCounts)
     const backup = await createBackup(db, () => '2026-12-26T10:15:00.000Z')
 
-    expect(backup.format).toBe('trackhire-backup')
+    expect(backup.format).toBe('trackit-backup')
     expect(backup.formatVersion).toBe(1)
     expect(backup.schemaVersion).toBe(1)
     expect(backup.exportedAt).toBe('2026-12-26T10:15:00.000Z')
@@ -130,8 +130,8 @@ describe('backup export', () => {
   })
 
   it('uses a predictable UTC file name', () => {
-    expect(backupFilename('2026-12-26T10:15:00.000Z')).toBe('trackhire-backup-20261226-101500.json')
-    expect(backupFilename('not-a-date')).toBe('trackhire-backup.json')
+    expect(backupFilename('2026-12-26T10:15:00.000Z')).toBe('trackit-backup-20261226-101500.json')
+    expect(backupFilename('not-a-date')).toBe('trackit-backup.json')
   })
 
   it('sorts links by ID for a stable snapshot', async () => {
@@ -145,7 +145,7 @@ describe('backup export', () => {
 })
 
 describe('backup validation', () => {
-  it('rejects invalid JSON and non-TrackHire files', () => {
+  it('rejects invalid JSON and non-Trackit files', () => {
     expect(parseBackupText('{not json')).toMatchObject({ ok: false, code: 'INVALID_JSON' })
     expect(parseBackupText('[]')).toMatchObject({ ok: false, code: 'NOT_A_BACKUP' })
     expect(parseBackupText('{"format":"other"}')).toMatchObject({ ok: false, code: 'NOT_A_BACKUP' })
@@ -307,7 +307,7 @@ describe('round-trip import', () => {
           return []
         },
       },
-    } as unknown as TrackHireDatabase
+    } as unknown as TrackitDatabase
 
     const backup = parseOk(JSON.stringify(makeBackup({ savedLinks: [jobLink] })))
     const preview = await previewImport(fakeDb, backup)
@@ -508,7 +508,7 @@ describe('plain text export', () => {
       searchCounts: sampleCounts,
       exportedAt: '2026-12-26T10:15:00.000Z',
     })
-    expect(text).toContain('TrackHire export')
+    expect(text).toContain('Trackit export')
     expect(text).toContain('Jobs applied: 7')
     expect(text).toContain('Offers: 1')
     expect(text).toContain(jobLink.url)
@@ -522,7 +522,7 @@ describe('plain text export', () => {
     expect(withDm).toContain('Cold DM links')
     expect(withDm).toContain(dmLink.url)
     expect(withDm).toContain('Follow up after: 3 days')
-    expect(textSummaryFilename('2026-12-26')).toBe('trackhire-summary-2026-12-26.txt')
+    expect(textSummaryFilename('2026-12-26')).toBe('trackit-summary-2026-12-26.txt')
   })
 })
 

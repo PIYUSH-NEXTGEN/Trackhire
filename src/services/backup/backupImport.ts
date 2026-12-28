@@ -1,4 +1,4 @@
-import { db as defaultDb, type TrackHireDatabase } from '@/db/database'
+import { db as defaultDb, type TrackitDatabase } from '@/db/database'
 import {
   loadSearchCounts,
   saveSearchCounts,
@@ -44,7 +44,7 @@ function normalizedLinkKey(link: Pick<SavedLink, 'kind' | 'url'>): string {
 }
 
 async function readExistingKeysInTransaction(
-  db: TrackHireDatabase,
+  db: TrackitDatabase,
 ): Promise<Record<BackupDataKey, Set<string>>> {
   return {
     savedLinks: sortedKeys(await db.savedLinks.toCollection().primaryKeys()),
@@ -53,7 +53,7 @@ async function readExistingKeysInTransaction(
 
 /** Reads the saved link IDs currently in the database. */
 export async function readExistingKeys(
-  db: TrackHireDatabase = defaultDb,
+  db: TrackitDatabase = defaultDb,
 ): Promise<Record<BackupDataKey, Set<string>>> {
   return db.transaction('r', [db.savedLinks], () => readExistingKeysInTransaction(db))
 }
@@ -89,7 +89,7 @@ function assertBackupValid(backup: BackupFile): void {
 }
 
 export async function previewImport(
-  db: TrackHireDatabase = defaultDb,
+  db: TrackitDatabase = defaultDb,
   backup: BackupFile,
 ): Promise<BackupPreview> {
   assertBackupValid(backup)
@@ -143,7 +143,7 @@ function emptyCountsWithCounts(data: BackupData): Record<BackupDataKey, number> 
 }
 
 async function replaceAll(
-  db: TrackHireDatabase,
+  db: TrackitDatabase,
   data: BackupData,
 ): Promise<ImportResult> {
   await db.savedLinks.clear()
@@ -151,7 +151,7 @@ async function replaceAll(
   return { mode: 'replace', inserted: emptyCountsWithCounts(data), skipped: 0 }
 }
 
-async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<ImportResult> {
+async function mergeAll(db: TrackitDatabase, data: BackupData): Promise<ImportResult> {
   const existing = await db.savedLinks.toArray()
   const existingKeys = new Set(existing.map((link) => link.id))
   const existingUrls = new Set(existing.map(normalizedLinkKey))
@@ -190,7 +190,7 @@ function errorDetail(error: unknown): string {
  * Errors are thrown with a clear message that says why the restore failed.
  */
 export async function applyImport(
-  db: TrackHireDatabase = defaultDb,
+  db: TrackitDatabase = defaultDb,
   backup: BackupFile,
   mode: ImportMode,
 ): Promise<ImportResult> {

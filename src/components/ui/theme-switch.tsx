@@ -4,7 +4,7 @@
  */
 
 const THEME_SWITCH_CSS = `
-.trackhire-theme-switch{
+.trackit-theme-switch{
   --toggle-size: 12px;
   --container-width: 5.625em;
   --container-height: 2.5em;
@@ -35,19 +35,19 @@ const THEME_SWITCH_CSS = `
   appearance: none;
   -webkit-appearance: none;
 }
-.trackhire-theme-switch, .trackhire-theme-switch *, .trackhire-theme-switch *::before, .trackhire-theme-switch *::after{
+.trackit-theme-switch, .trackit-theme-switch *, .trackit-theme-switch *::before, .trackit-theme-switch *::after{
   -webkit-box-sizing: border-box;
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   font-size: var(--toggle-size);
 }
-.trackhire-theme-switch:focus{ outline: none; }
-.trackhire-theme-switch:focus-visible .trackhire-theme-switch__container{
+.trackit-theme-switch:focus{ outline: none; }
+.trackit-theme-switch:focus-visible .trackit-theme-switch__container{
   outline: 2px solid rgba(0,162,255,0.85);
   outline-offset: 3px;
 }
-.trackhire-theme-switch__container{
+.trackit-theme-switch__container{
   width: var(--container-width);
   height: var(--container-height);
   background-color: var(--container-light-bg);
@@ -61,7 +61,7 @@ const THEME_SWITCH_CSS = `
   transition: var(--transition);
   position: relative;
 }
-.trackhire-theme-switch__container::before{
+.trackit-theme-switch__container::before{
   content: "";
   position: absolute;
   z-index: 1;
@@ -71,7 +71,7 @@ const THEME_SWITCH_CSS = `
   border-radius: var(--container-radius);
   pointer-events: none;
 }
-.trackhire-theme-switch__night{
+.trackit-theme-switch__night{
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -81,7 +81,7 @@ const THEME_SWITCH_CSS = `
   -webkit-transition: opacity var(--transition);
   transition: opacity var(--transition);
 }
-.trackhire-theme-switch__circle-container{
+.trackit-theme-switch__circle-container{
   width: var(--circle-container-diameter);
   height: var(--circle-container-diameter);
   background-color: rgba(255, 255, 255, 0.1);
@@ -102,7 +102,7 @@ const THEME_SWITCH_CSS = `
   transition: var(--circle-transition);
   pointer-events: none;
 }
-.trackhire-theme-switch__sun-moon-container{
+.trackit-theme-switch__sun-moon-container{
   pointer-events: auto;
   position: relative;
   z-index: 2;
@@ -120,7 +120,7 @@ const THEME_SWITCH_CSS = `
   -o-transition: var(--transition);
   transition: var(--transition);
 }
-.trackhire-theme-switch__moon{
+.trackit-theme-switch__moon{
   -webkit-transform: translateX(100%);
   -ms-transform: translateX(100%);
   transform: translateX(100%);
@@ -135,7 +135,7 @@ const THEME_SWITCH_CSS = `
   transition: var(--transition);
   position: relative;
 }
-.trackhire-theme-switch__spot{
+.trackit-theme-switch__spot{
   position: absolute;
   top: 0.75em;
   left: 0.312em;
@@ -146,19 +146,19 @@ const THEME_SWITCH_CSS = `
   -webkit-box-shadow: 0em 0.0312em 0.062em rgba(0, 0, 0, 0.25) inset;
   box-shadow: 0em 0.0312em 0.062em rgba(0, 0, 0, 0.25) inset;
 }
-.trackhire-theme-switch__spot:nth-of-type(2){
+.trackit-theme-switch__spot:nth-of-type(2){
   width: 0.375em;
   height: 0.375em;
   top: 0.937em;
   left: 1.375em;
 }
-.trackhire-theme-switch__spot:nth-last-of-type(3){
+.trackit-theme-switch__spot:nth-last-of-type(3){
   width: 0.25em;
   height: 0.25em;
   top: 0.312em;
   left: 0.812em;
 }
-.trackhire-theme-switch__clouds{
+.trackit-theme-switch__clouds{
   width: 1.25em;
   height: 1.25em;
   background-color: var(--clouds-color);
@@ -175,7 +175,7 @@ const THEME_SWITCH_CSS = `
   -o-transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
   transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
 }
-.trackhire-theme-switch__stars-container{
+.trackit-theme-switch__stars-container{
   position: absolute;
   color: var(--stars-color);
   top: 50%;
@@ -189,31 +189,31 @@ const THEME_SWITCH_CSS = `
   -o-transition: var(--transition);
   transition: var(--transition);
 }
-.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__night{
+.trackit-theme-switch[data-checked="true"] .trackit-theme-switch__night{
   opacity: 1;
 }
-.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__circle-container{
+.trackit-theme-switch[data-checked="true"] .trackit-theme-switch__circle-container{
   -webkit-transform: translateX(calc(var(--container-width) - var(--circle-container-diameter) - var(--circle-container-offset) * 2));
   transform: translateX(calc(var(--container-width) - var(--circle-container-diameter) - var(--circle-container-offset) * 2));
 }
-.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__circle-container:hover{
+.trackit-theme-switch[data-checked="true"] .trackit-theme-switch__circle-container:hover{
   -webkit-transform: translateX(calc(var(--container-width) - var(--circle-container-diameter) - var(--circle-container-offset) * 2 - 0.187em));
   transform: translateX(calc(var(--container-width) - var(--circle-container-diameter) - var(--circle-container-offset) * 2 - 0.187em));
 }
-.trackhire-theme-switch__circle-container:hover{
+.trackit-theme-switch__circle-container:hover{
   -webkit-transform: translateX(0.187em);
   transform: translateX(0.187em);
 }
-.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__moon{
+.trackit-theme-switch[data-checked="true"] .trackit-theme-switch__moon{
   -webkit-transform: translate(0);
   -ms-transform: translate(0);
   transform: translate(0);
 }
-.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__clouds{
+.trackit-theme-switch[data-checked="true"] .trackit-theme-switch__clouds{
   -webkit-transform: translateY(-3.437em);
   transform: translateY(-3.437em);
 }
-.trackhire-theme-switch[data-checked="true"] .trackhire-theme-switch__stars-container{
+.trackit-theme-switch[data-checked="true"] .trackit-theme-switch__stars-container{
   -webkit-transform: translateY(-50%);
   -ms-transform: translateY(-50%);
   transform: translateY(-50%);
@@ -238,14 +238,14 @@ export function ThemeSwitch({
       aria-checked={checked}
       aria-label={checked ? "Switch to light theme" : "Switch to dark theme"}
       data-checked={checked ? "true" : "false"}
-      className={`trackhire-theme-switch ${className}`.trim()}
+      className={`trackit-theme-switch ${className}`.trim()}
       onClick={() => onCheckedChange(!checked)}
     >
       <style dangerouslySetInnerHTML={{ __html: THEME_SWITCH_CSS }} />
-      <div className="trackhire-theme-switch__container">
-        <div className="trackhire-theme-switch__night" />
-        <div className="trackhire-theme-switch__clouds" />
-        <div className="trackhire-theme-switch__stars-container">
+      <div className="trackit-theme-switch__container">
+        <div className="trackit-theme-switch__night" />
+        <div className="trackit-theme-switch__clouds" />
+        <div className="trackit-theme-switch__stars-container">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 55" fill="none">
             <path
               fillRule="evenodd"
@@ -255,12 +255,12 @@ export function ThemeSwitch({
             />
           </svg>
         </div>
-        <div className="trackhire-theme-switch__circle-container">
-          <div className="trackhire-theme-switch__sun-moon-container">
-            <div className="trackhire-theme-switch__moon">
-              <div className="trackhire-theme-switch__spot" />
-              <div className="trackhire-theme-switch__spot" />
-              <div className="trackhire-theme-switch__spot" />
+        <div className="trackit-theme-switch__circle-container">
+          <div className="trackit-theme-switch__sun-moon-container">
+            <div className="trackit-theme-switch__moon">
+              <div className="trackit-theme-switch__spot" />
+              <div className="trackit-theme-switch__spot" />
+              <div className="trackit-theme-switch__spot" />
             </div>
           </div>
         </div>

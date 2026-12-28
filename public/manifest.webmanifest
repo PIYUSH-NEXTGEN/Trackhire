@@ -1,6 +1,6 @@
 {
-  "name": "TrackHire — Job Search Tracker",
-  "short_name": "TrackHire",
+  "name": "Trackit — Job Search Tracker",
+  "short_name": "Trackit",
   "description": "Privacy-first, local-first job search tracker. Your data stays in this browser.",
   "id": "/",
   "start_url": "/dashboard",

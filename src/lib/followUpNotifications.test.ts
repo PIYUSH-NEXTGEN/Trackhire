@@ -258,8 +258,8 @@ describe('follow-up notification permission and test sending', () => {
     expect(granted.sent).toEqual([
       {
         title: 'Cold DM follow-ups due today',
-        body: 'Reply to linkedin.com and x.com today. Open TrackHire on the Calendar page to see them.',
-        tag: 'trackhire-followups-test',
+        body: 'Reply to linkedin.com and x.com today. Open Trackit on the Calendar page to see them.',
+        tag: 'trackit-followups-test',
       },
     ])
   })

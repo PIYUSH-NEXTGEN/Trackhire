@@ -1,4 +1,4 @@
-import { db as defaultDb, type TrackHireDatabase } from '@/db/database'
+import { db as defaultDb, type TrackitDatabase } from '@/db/database'
 import {
   loadSearchCounts,
   normalizeSearchCounts,
@@ -29,7 +29,7 @@ function sortById<T extends { id: string }>(records: T[]): T[] {
  * and cold DM links only when `includeColdDm` is true.
  */
 export async function collectBackupData(
-  db: TrackHireDatabase = defaultDb,
+  db: TrackitDatabase = defaultDb,
   loadCounts: () => SearchCounts = loadSearchCounts,
   options: ExportOptions = {},
 ): Promise<BackupData> {
@@ -48,7 +48,7 @@ export async function collectBackupData(
 
 /** Builds a versioned backup from the current database and home-counter snapshot. */
 export async function createBackup(
-  db: TrackHireDatabase = defaultDb,
+  db: TrackitDatabase = defaultDb,
   now: () => string = () => new Date().toISOString(),
   loadCounts: () => SearchCounts = loadSearchCounts,
   options: ExportOptions = {},
@@ -72,10 +72,10 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-/** Predictable file name in UTC: trackhire-backup-YYYYMMDD-HHmmss.json. */
+/** Predictable file name in UTC: trackit-backup-YYYYMMDD-HHmmss.json. */
 export function backupFilename(exportedAt: string): string {
   const date = new Date(exportedAt)
-  if (Number.isNaN(date.getTime())) return 'trackhire-backup.json'
+  if (Number.isNaN(date.getTime())) return 'trackit-backup.json'
   const stamp = `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}-${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}`
-  return `trackhire-backup-${stamp}.json`
+  return `trackit-backup-${stamp}.json`
 }

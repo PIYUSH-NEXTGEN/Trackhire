@@ -1,4 +1,4 @@
-import type { TrackHireDatabase } from '@/db/database'
+import type { TrackitDatabase } from '@/db/database'
 import { db as defaultDb } from '@/db/database'
 import { RepositoryError } from '@/db/repositories/errors'
 import { nowIso } from '@/lib/dates'
@@ -12,7 +12,7 @@ export interface CreateSavedLinkInput {
   followUpDays?: number
 }
 
-export function createSavedLinkRepository(db: TrackHireDatabase = defaultDb) {
+export function createSavedLinkRepository(db: TrackitDatabase = defaultDb) {
   return {
     /** Saved links, newest first. Pass a kind to list one section only. */
     async list(kind?: SavedLinkKind): Promise<SavedLink[]> {

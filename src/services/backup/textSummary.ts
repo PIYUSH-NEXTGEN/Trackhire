@@ -42,7 +42,7 @@ function linkLines(links: SavedLink[], kind: SavedLink['kind']): string[] {
 export function buildTextSummary({ savedLinks, searchCounts, exportedAt }: TextSummaryInput): string {
   const hasColdDm = savedLinks.some((link) => link.kind === 'coldDm')
   const lines: string[] = [
-    'TrackHire export',
+    'Trackit export',
     '',
     `Exported: ${savedDate(exportedAt)}`,
     '',
@@ -66,5 +66,5 @@ export function buildTextSummary({ savedLinks, searchCounts, exportedAt }: TextS
 }
 
 export function textSummaryFilename(today: string): string {
-  return `trackhire-summary-${today}.txt`
+  return `trackit-summary-${today}.txt`
 }
