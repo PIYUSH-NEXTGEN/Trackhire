@@ -28,7 +28,6 @@ import type { ISODate, SavedLink, SavedLinkKind } from '@/types/domain'
 interface LinkKindConfig {
   title: string
   description: string
-  placeholder: string
   empty: string
   urlLabel: string
   icon: LucideIcon
@@ -39,7 +38,6 @@ const KIND_CONFIG: Record<SavedLinkKind, LinkKindConfig> = {
   jobPortal: {
     title: 'Job portal links',
     description: 'Paste a job link from any portal. It stays saved here.',
-    placeholder: 'https://linkedin.com/jobs/view/…',
     empty: 'No job links yet. Paste one above and save it.',
     urlLabel: 'Job portal link',
     icon: Briefcase,
@@ -48,7 +46,6 @@ const KIND_CONFIG: Record<SavedLinkKind, LinkKindConfig> = {
   coldDm: {
     title: 'Cold DM links',
     description: 'Save a chat link and set how many days later to follow up.',
-    placeholder: 'https://linkedin.com/in/username',
     empty: 'No cold DM links yet. Paste a chat link above.',
     urlLabel: 'Cold DM chat link',
     icon: MessageCircle,
@@ -322,7 +319,6 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
                 setUrl(event.target.value)
                 if (error) setError(null)
               }}
-              placeholder={config.placeholder}
               aria-invalid={Boolean(error)}
               className={cn(
                 'h-10 rounded-lg bg-surface-muted/40 pl-9 text-[13px]',
