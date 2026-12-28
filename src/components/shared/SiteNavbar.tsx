@@ -6,7 +6,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Calendar, Home, LayoutDashboard, Settings } from 'lucide-react'
+import { Calendar, Home, LayoutDashboard, Settings, X } from 'lucide-react'
 import { LiquidNavbar, type LiquidNavItem } from '@/components/ui/liquid-glass-navbar'
 import { ThemeSwitch } from '@/components/ui/theme-switch'
 import { useThemeStore } from '@/stores/themeStore'
@@ -50,6 +50,8 @@ export function SiteNavbar({
   const navigate = useNavigate()
   const resolvedTheme = useThemeStore((state) => state.resolved)
   const setTheme = useThemeStore((state) => state.setTheme)
+  const saveError = useThemeStore((state) => state.saveError)
+  const clearSaveError = useThemeStore((state) => state.clearSaveError)
   const isDark = resolvedTheme === 'dark'
   const [compactNav, setCompactNav] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches,
@@ -96,26 +98,44 @@ export function SiteNavbar({
   )
 
   return (
-    <header className={headerClassName}>
-      <div className="mx-auto grid h-full max-w-[1220px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:gap-4 sm:px-6">
-        <div className="col-start-2 flex w-max items-center justify-center">
-          <LiquidNavbar
-            items={navItems}
-            {...(active === undefined ? { defaultActive: 0 } : { active })}
-            trailing={
-              <ThemeSwitch
-                checked={isDark}
-                onCheckedChange={(checked) => {
-                  void setTheme(checked ? 'dark' : 'light').catch(() => undefined)
-                }}
-              />
-            }
-            tone={isDark ? 'dark' : 'light'}
-            compact={compactNav}
-            style={navStyle}
-          />
+    <>
+      <header className={headerClassName}>
+        <div className="mx-auto grid h-full max-w-[1220px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:gap-4 sm:px-6">
+          <div className="col-start-2 flex w-max items-center justify-center">
+            <LiquidNavbar
+              items={navItems}
+              {...(active === undefined ? { defaultActive: 0 } : { active })}
+              trailing={
+                <ThemeSwitch
+                  checked={isDark}
+                  onCheckedChange={(checked) => {
+                    void setTheme(checked ? 'dark' : 'light')
+                  }}
+                />
+              }
+              tone={isDark ? 'dark' : 'light'}
+              compact={compactNav}
+              style={navStyle}
+            />
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      {saveError ? (
+        <div
+          role="alert"
+          className="fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text shadow-lg"
+        >
+          <p className="min-w-0 flex-1">{saveError}</p>
+          <button
+            type="button"
+            onClick={clearSaveError}
+            aria-label="Dismiss theme error"
+            className="shrink-0 rounded p-0.5 text-text-muted transition-colors hover:bg-surface-hover hover:text-text"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+    </>
   )
 }

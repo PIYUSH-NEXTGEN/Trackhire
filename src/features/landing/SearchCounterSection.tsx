@@ -330,6 +330,7 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
   const [exportMessage, setExportMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(
     null,
   )
+  const [includeColdDm, setIncludeColdDm] = useState(false)
   const markExported = useBackupReminderStore((state) => state.markExported)
 
   const closeCelebration = useCallback(() => setCelebration(null), [])
@@ -354,7 +355,7 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
     setExporting(true)
     setExportMessage(null)
     try {
-      const backup = await createBackup()
+      const backup = await createBackup(undefined, undefined, undefined, { includeColdDm })
       const filename = backupFilename(backup.exportedAt)
       downloadTextFile(filename, serializeBackup(backup), 'application/json')
       setExportMessage({ tone: 'success', text: `Backup exported: ${filename}.` })
@@ -419,6 +420,23 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
               </strong>
             </ShineButton>
           </div>
+            <label className="flex max-w-[320px] items-start gap-2 text-left text-[11px] leading-4 text-[var(--l-muted)]">
+              <input
+                type="checkbox"
+                checked={includeColdDm}
+                onChange={(event) => setIncludeColdDm(event.target.checked)}
+                disabled={exporting}
+                className="mt-0.5 accent-current"
+              />
+              <span>
+                <span className="font-semibold text-[var(--l-text)]">
+                  Include Cold DM links in exports
+                </span>
+                <span className="block">
+                  Off: job portal links only. On: Cold DM links and follow-up days are included too.
+                </span>
+              </span>
+            </label>
             {exportMessage ? (
               <p
                 role={exportMessage.tone === 'error' ? 'alert' : 'status'}

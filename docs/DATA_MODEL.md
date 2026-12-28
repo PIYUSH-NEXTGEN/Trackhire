@@ -54,10 +54,16 @@ Known keys: `theme` (`light` \| `dark` \| `system`) and `lastBackupAt` (ISO inst
 
 Database schema versions 1 and 2 created tables for an older app version: `companies`,
 `applications`, `contacts`, `outreach`, `interviews`, `followUps`, `activityEvents`,
-`resumeVersions`, and `goals`. Current code does not read or write these tables, except
+`resumeVersions`, and `goals`. Current features do not use these tables, except
 `activityEvents` as a fallback date source for the backup reminder. The tables are kept
-in the Dexie schema so existing databases can open without migration. They are not shown
-in the app and are not exported in backups.
+in the Dexie schema so existing databases can open without migration.
+
+Settings → Legacy data shows row counts for these tables for existing databases. Users
+can export the legacy records with the Legacy data section, which downloads
+`trackhire-legacy-YYYYMMDD-HHmmss.json` in UTC with format `trackhire-legacy-export`
+(version 1). This file is separate from normal backups and cannot be restored by
+TrackHire. Users can also delete legacy records after a confirmation; the tables stay in
+the schema, empty. Normal backups never include legacy tables.
 
 ## Relationships
 

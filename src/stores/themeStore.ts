@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { preferencesRepository } from '@/db/repositories/preferences'
+import { storageErrorMessage } from '@/lib/storageErrors'
 import { THEMES, type ThemePreference } from '@/types/domain'
 
 const STORAGE_KEY = 'trackhire-theme'
@@ -43,8 +44,10 @@ interface ThemeState {
   theme: ThemePreference
   resolved: ResolvedTheme
   hydrated: boolean
+  saveError: string | null
   init: () => Promise<void>
   setTheme: (theme: ThemePreference) => Promise<void>
+  clearSaveError: () => void
 }
 
 let mediaListenerAttached = false
@@ -54,6 +57,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   theme: initialTheme,
   resolved: resolveTheme(initialTheme),
   hydrated: false,
+  saveError: null,
 
   init: async () => {
     let persisted: unknown = undefined
@@ -81,7 +85,19 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
 
   setTheme: async (theme) => {
     // Persist first so the UI never claims a preference that was not saved.
-    await preferencesRepository.set(PREFERENCE_KEY, theme)
-    set({ theme, resolved: applyTheme(theme) })
+    try {
+      await preferencesRepository.set(PREFERENCE_KEY, theme)
+    } catch (error) {
+      set({
+        saveError: storageErrorMessage(
+          error,
+          'Could not save the theme preference. Your appearance was not changed.',
+        ),
+      })
+      return
+    }
+    set({ theme, resolved: applyTheme(theme), saveError: null })
   },
+
+  clearSaveError: () => set({ saveError: null }),
 }))

@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Bell } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { BackupRestorePanel } from '@/features/backup/BackupRestorePanel'
+import { LegacyDataSection } from '@/features/settings/LegacyDataSection'
 import { cn } from '@/lib/cn'
 import { todayLocalDate } from '@/lib/dates'
 import {
@@ -20,6 +21,7 @@ const SETTINGS_LINKS = [
   { href: '#backup', label: 'Backup & Restore' },
   { href: '#backup-export', label: 'Export' },
   { href: '#backup-restore', label: 'Restore' },
+  { href: '#legacy-data', label: 'Legacy data' },
 ]
 
 function FollowUpNotificationsSection() {
@@ -221,6 +223,8 @@ export function SettingsPage() {
           <FollowUpNotificationsSection />
 
           <BackupRestorePanel />
+
+          <LegacyDataSection />
         </div>
       </div>
     </div>

@@ -1,0 +1,92 @@
+import type { TrackHireDatabase } from '@/db/database'
+import { db as defaultDb } from '@/db/database'
+
+/** Tables kept from schema versions 1 and 2 for existing databases. */
+export const LEGACY_TABLE_NAMES = [
+  'companies',
+  'applications',
+  'contacts',
+  'outreach',
+  'interviews',
+  'followUps',
+  'activityEvents',
+  'resumeVersions',
+] as const
+
+export type LegacyTableName = (typeof LEGACY_TABLE_NAMES)[number]
+
+export const LEGACY_EXPORT_FORMAT = 'trackhire-legacy-export'
+export const LEGACY_EXPORT_VERSION = 1
+
+export type LegacyDataCounts = Record<LegacyTableName, number>
+
+export interface LegacyDataExport {
+  format: typeof LEGACY_EXPORT_FORMAT
+  formatVersion: typeof LEGACY_EXPORT_VERSION
+  exportedAt: string
+  data: Record<LegacyTableName, unknown[]>
+}
+
+export async function getLegacyDataCounts(
+  db: TrackHireDatabase = defaultDb,
+): Promise<LegacyDataCounts> {
+  const entries = await Promise.all(
+    LEGACY_TABLE_NAMES.map(async (name) => {
+      const count = await db.table(name).count()
+      return [name, count] as const
+    }),
+  )
+  return Object.fromEntries(entries) as LegacyDataCounts
+}
+
+/**
+ * Reads every legacy table in one read transaction so the snapshot is consistent.
+ * This export is separate from the normal backup and cannot be restored by TrackHire.
+ */
+export async function createLegacyDataExport(
+  db: TrackHireDatabase = defaultDb,
+  now: () => string = () => new Date().toISOString(),
+): Promise<LegacyDataExport> {
+  const tables = LEGACY_TABLE_NAMES.map((name) => db.table(name))
+  const rows = await db.transaction('r', tables, async () => {
+    const entries = await Promise.all(
+      LEGACY_TABLE_NAMES.map(async (name) => {
+        const records = await db.table(name).toArray()
+        return [name, records] as const
+      }),
+    )
+    return Object.fromEntries(entries) as Record<LegacyTableName, unknown[]>
+  })
+  return {
+    format: LEGACY_EXPORT_FORMAT,
+    formatVersion: LEGACY_EXPORT_VERSION,
+    exportedAt: now(),
+    data: rows,
+  }
+}
+
+export function serializeLegacyDataExport(exported: LegacyDataExport): string {
+  return JSON.stringify(exported, null, 2)
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0')
+}
+
+/** Predictable file name in UTC: trackhire-legacy-YYYYMMDD-HHmmss.json. */
+export function legacyExportFilename(exportedAt: string): string {
+  const date = new Date(exportedAt)
+  if (Number.isNaN(date.getTime())) return 'trackhire-legacy.json'
+  const stamp = `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}-${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}`
+  return `trackhire-legacy-${stamp}.json`
+}
+
+/** Deletes all rows from the legacy tables. The tables stay in the schema, empty. */
+export async function clearLegacyData(db: TrackHireDatabase = defaultDb): Promise<void> {
+  const tables = LEGACY_TABLE_NAMES.map((name) => db.table(name))
+  await db.transaction('rw', tables, async () => {
+    for (const table of tables) {
+      await table.clear()
+    }
+  })
+}
