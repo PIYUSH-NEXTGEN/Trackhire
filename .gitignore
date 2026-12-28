@@ -7,3 +7,5 @@ node_modules/.tmp
 screenshots
 /test-results
 /playwright-report
+
+phase1.md

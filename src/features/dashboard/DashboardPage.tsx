@@ -144,13 +144,13 @@ export function DashboardPage() {
               kind="jobPortal"
               items={jobLinks}
               today={today}
-              onChanged={() => void reload()}
+              onChanged={reload}
             />
             <SavedLinksSection
               kind="coldDm"
               items={coldDmLinks}
               today={today}
-              onChanged={() => void reload()}
+              onChanged={reload}
             />
           </div>
         </>

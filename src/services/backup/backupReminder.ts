@@ -23,9 +23,9 @@ export interface BackupReminderState {
  * Backup reminder rule:
  * - If a last backup time is stored, the reminder is due when it is more than
  *   BACKUP_REMINDER_DAYS days old.
- * - If no backup time is stored, the reminder is due when the oldest activity
- *   event is more than BACKUP_REMINDER_DAYS days old. New workspaces get time
- *   before the first reminder.
+ * - If no backup time is stored, the reminder is due when the oldest recorded
+ *   date (oldest saved link or activity event) is more than BACKUP_REMINDER_DAYS
+ *   days old. New workspaces get time before the first reminder.
  */
 export async function getBackupReminderState(
   db: TrackHireDatabase = defaultDb,
@@ -41,9 +41,13 @@ export async function getBackupReminderState(
     return { lastBackupAt, due, reason: due ? 'old' : null }
   }
 
-  const oldestEvent = await db.activityEvents.orderBy('occurredAt').first()
-  if (!oldestEvent) return { lastBackupAt: null, due: false, reason: null }
-  const oldestTime = Date.parse(oldestEvent.occurredAt)
+  const [oldestEvent, oldestLink] = await Promise.all([
+    db.activityEvents.orderBy('occurredAt').first(),
+    db.savedLinks.orderBy('createdAt').first(),
+  ])
+  const oldestDate = oldestEvent?.occurredAt ?? oldestLink?.createdAt
+  if (!oldestDate) return { lastBackupAt: null, due: false, reason: null }
+  const oldestTime = Date.parse(oldestDate)
   const due = !Number.isNaN(oldestTime) && now.getTime() - oldestTime > limit
   return { lastBackupAt: null, due, reason: due ? 'never' : null }
 }

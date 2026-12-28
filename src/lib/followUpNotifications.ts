@@ -104,7 +104,17 @@ export function buildFollowUpNotification(hosts: string[]): FollowUpNotification
  * Does nothing when reminders are off, permission is missing, no chat is due,
  * or a notification was already sent today.
  */
-export async function checkAndNotifyDueFollowUps(today: ISODate = todayLocalDate()): Promise<boolean> {
+let notificationCheck: Promise<boolean> | null = null
+
+export function checkAndNotifyDueFollowUps(today: ISODate = todayLocalDate()): Promise<boolean> {
+  if (notificationCheck) return notificationCheck
+  notificationCheck = runDueFollowUpCheck(today).finally(() => {
+    notificationCheck = null
+  })
+  return notificationCheck
+}
+
+async function runDueFollowUpCheck(today: ISODate): Promise<boolean> {
   if (!notificationsSupported()) return false
   if (Notification.permission !== 'granted') return false
   if (!loadFollowUpNotificationsEnabled()) return false

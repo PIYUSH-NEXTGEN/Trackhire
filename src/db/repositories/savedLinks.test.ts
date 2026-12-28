@@ -57,6 +57,29 @@ describe('saved link repository', () => {
     ).resolves.toMatchObject({ kind: 'coldDm' })
   })
 
+  it('marks a cold DM follow-up as done and can undo it', async () => {
+    const links = createSavedLinkRepository(db)
+    const dm = await links.create({
+      kind: 'coldDm',
+      url: 'https://chat.example/dm/3',
+      followUpDays: 2,
+    })
+    const done = await links.setFollowUpDone(dm.id, true)
+    expect(done.followUpDone).toBe(true)
+    expect((await links.list('coldDm'))[0]?.followUpDone).toBe(true)
+
+    const undone = await links.setFollowUpDone(dm.id, false)
+    expect(undone.followUpDone).toBeUndefined()
+
+    const job = await links.create({ kind: 'jobPortal', url: 'https://jobs.example/2' })
+    await expect(links.setFollowUpDone(job.id, true)).rejects.toMatchObject({
+      code: 'INVALID_URL',
+    })
+    await expect(links.setFollowUpDone('missing', true)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+  })
+
   it('removes a saved link and reports a missing link', async () => {
     const links = createSavedLinkRepository(db)
     const link = await links.create({ kind: 'jobPortal', url: 'https://jobs.example/1' })

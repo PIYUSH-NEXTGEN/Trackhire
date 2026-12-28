@@ -67,13 +67,21 @@ export async function previewImport(
 ): Promise<BackupPreview> {
   const data = backup.data
   const existingKeys = await readExistingKeys(db)
+  const dbLinks = await db.savedLinks.toArray()
+  const existingUrls = new Set(dbLinks.map((link) => `${link.kind}|${link.url}`))
   const counts = emptyCounts()
   const existing = emptyCounts()
 
   for (const key of BACKUP_DATA_KEYS) {
     const keys = keysOfTable(data, key)
     counts[key] = keys.length
-    existing[key] = keys.filter((value) => existingKeys[key].has(value)).length
+    existing[key] = data[key].filter((record) => {
+      if (existingKeys[key].has(record.id)) return true
+      if (record.kind === 'jobPortal' || record.kind === 'coldDm') {
+        return existingUrls.has(`${record.kind}|${record.url}`)
+      }
+      return false
+    }).length
   }
 
   const totalExisting = BACKUP_DATA_KEYS.reduce((sum, key) => sum + existing[key], 0)
@@ -114,8 +122,12 @@ async function replaceAll(
 }
 
 async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<ImportResult> {
-  const existingKeys = sortedKeys(await db.savedLinks.toCollection().primaryKeys())
-  const toAdd: SavedLink[] = data.savedLinks.filter((link) => !existingKeys.has(link.id))
+  const existing = await db.savedLinks.toArray()
+  const existingKeys = new Set(existing.map((link) => link.id))
+  const existingUrls = new Set(existing.map((link) => `${link.kind}|${link.url}`))
+  const toAdd: SavedLink[] = data.savedLinks.filter(
+    (link) => !existingKeys.has(link.id) && !existingUrls.has(`${link.kind}|${link.url}`),
+  )
   if (toAdd.length > 0) await db.savedLinks.bulkAdd(toAdd)
   const inserted = emptyCounts()
   inserted.savedLinks = toAdd.length

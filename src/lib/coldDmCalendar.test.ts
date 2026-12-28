@@ -28,6 +28,14 @@ describe('getColdDmFollowUps', () => {
     expect(items[0].link.id).toBe('a')
     expect(items[0].dueDate).toBe('2026-12-31')
   })
+
+  it('leaves out follow-ups that are marked done', () => {
+    const items = getColdDmFollowUps([
+      link({ id: 'open', followUpDays: 3 }),
+      link({ id: 'done', followUpDays: 3, followUpDone: true }),
+    ])
+    expect(items.map((item) => item.link.id)).toEqual(['open'])
+  })
 })
 
 describe('groupColdDmByDate', () => {

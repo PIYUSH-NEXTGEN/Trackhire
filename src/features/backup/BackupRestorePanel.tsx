@@ -227,8 +227,9 @@ export function BackupRestorePanel() {
       setPendingBackup(parsed.backup)
       setPreview(nextPreview)
       setImportMode('merge')
-    } catch {
-      setImportError('Could not compare the backup with your current data. Try again.')
+    } catch (error) {
+      const detail = error instanceof Error && error.message.trim() !== '' ? ` (${error.message.trim()})` : ''
+      setImportError(`Could not compare the backup with your current data${detail}. Try again.`)
     }
   }
 

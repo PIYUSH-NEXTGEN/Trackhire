@@ -59,7 +59,7 @@ export interface SavedLinksSectionProps {
   kind: SavedLinkKind
   items: SavedLink[]
   today: ISODate
-  onChanged: () => void
+  onChanged: () => void | Promise<void>
 }
 
 function FollowUpBadge({ link, today }: { link: SavedLink; today: ISODate }) {
@@ -159,7 +159,7 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
       await savedLinkRepository.create({ kind, url, followUpDays })
       setUrl('')
       setDays('')
-      onChanged()
+      await onChanged()
     } catch (caught) {
       showError(
         caught instanceof RepositoryError
@@ -188,7 +188,7 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
     setError(null)
     try {
       await savedLinkRepository.setFollowUpDone(link.id, !link.followUpDone)
-      onChanged()
+      await onChanged()
     } catch (caught) {
       showError(
         caught instanceof RepositoryError
@@ -206,7 +206,7 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
     setError(null)
     try {
       await savedLinkRepository.remove(link.id)
-      onChanged()
+      await onChanged()
     } catch (caught) {
       showError(
         caught instanceof RepositoryError

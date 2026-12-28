@@ -325,6 +325,23 @@ describe('merge import', () => {
     expect(after.map((link) => link.url)).toEqual([jobLink.url])
   })
 
+  it('skips a link during merge when the same kind and URL already exists under another ID', async () => {
+    const links = createSavedLinkRepository(otherDb)
+    await links.create({ kind: 'jobPortal', url: jobLink.url })
+
+    const incoming = parseOk(
+      JSON.stringify(makeBackup({ savedLinks: [{ ...jobLink, id: 'different-id' }] })),
+    )
+    const preview = await previewImport(otherDb, incoming)
+    expect(preview.existing.savedLinks).toBe(1)
+    expect(preview.newRecords).toBe(0)
+
+    const merged = await applyImport(otherDb, incoming, 'merge')
+    expect(merged.inserted.savedLinks).toBe(0)
+    expect(merged.skipped).toBe(1)
+    expect(await links.list('jobPortal')).toHaveLength(1)
+  })
+
   it('fills empty home counters from a merge and keeps existing counters', async () => {
     const incomingCounts: SearchCounts = { ...DEFAULT_SEARCH_COUNTS, applied: 9, offers: 2 }
     const incoming = parseOk(JSON.stringify(makeBackup({ searchCounts: incomingCounts })))
@@ -400,6 +417,28 @@ describe('storage error messages', () => {
 
 describe('backup reminder', () => {
   const NOW = new Date('2026-12-26T10:00:00.000Z')
+
+  it('uses the oldest saved link when there are no activity events', async () => {
+    const { getBackupReminderState } = await import('@/services/backup/backupReminder')
+    await db.savedLinks.add({
+      ...jobLink,
+      createdAt: '2026-12-01T10:00:00.000Z', // 25 days before NOW
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    })
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: null,
+      due: true,
+      reason: 'never',
+    })
+
+    await db.savedLinks.clear()
+    await db.savedLinks.add({
+      ...jobLink,
+      createdAt: '2026-12-20T10:00:00.000Z', // 6 days before NOW
+      updatedAt: '2026-12-20T10:00:00.000Z',
+    })
+    expect((await getBackupReminderState(db, NOW)).due).toBe(false)
+  })
 
   it('is not due for a new workspace with no activity', async () => {
     const { getBackupReminderState } = await import('@/services/backup/backupReminder')
