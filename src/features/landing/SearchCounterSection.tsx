@@ -412,18 +412,25 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
           >
             Count Everything.
           </h2>
-          <div className="flex flex-col items-end gap-2">
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <ShineButton onClick={() => navigate('/settings#backup-export')}>
+          <div className="flex w-full flex-col items-end gap-2 sm:w-auto">
+          <div className="grid w-full grid-cols-2 items-stretch gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
+            <ShineButton
+              className="w-full min-w-0 sm:w-auto"
+              onClick={() => navigate('/settings#backup-export')}
+            >
               <Download size={16} strokeWidth={2} aria-hidden="true" />
               Export backup
             </ShineButton>
-            <ShineButton href={REPO_URL} ariaLabel="Star on GitHub">
+            <ShineButton
+              className="w-full min-w-0 sm:w-auto"
+              href={REPO_URL}
+              ariaLabel="Star on GitHub"
+            >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                 <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
               </svg>
               Star on GitHub
-              <strong className="ml-1 inline-flex items-center gap-1 rounded-lg border border-current px-2 py-0.5 text-[12px] font-semibold tabular-nums opacity-70">
+              <strong className="ml-0.5 inline-flex items-center gap-1 rounded-lg border border-current px-1.5 py-0.5 text-[11px] font-semibold tabular-nums opacity-70 sm:ml-1 sm:px-2 sm:text-[12px]">
                 <Star size={12} strokeWidth={2} aria-hidden="true" />
                 {stars !== null ? formatStars(stars) : '—'}
               </strong>

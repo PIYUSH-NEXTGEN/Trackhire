@@ -231,10 +231,12 @@ export function LandingPage() {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       mx += (tx - mx) * 0.06
+      const mobileSpeedScale =
+        window.innerWidth < 640 ? 1440 / window.innerWidth : 1
 
       people.forEach((person) => {
         if (!reducedMotion) {
-          person.x += person.dir * person.speed * dt
+          person.x += person.dir * person.speed * mobileSpeedScale * dt
 
           if (person.x > 104 || person.x < -6) {
             place(person)

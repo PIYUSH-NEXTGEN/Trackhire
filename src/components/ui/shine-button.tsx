@@ -57,6 +57,9 @@ const SHINE_BUTTON_CSS = `
   25%{ opacity: 1; }
   50%, 100%{ background-position: 0% 0; opacity: 0; }
 }
+@media (max-width: 639px){
+  .shine-btn__text{ gap: 4px; }
+}
 `
 
 export interface ShineButtonProps {
@@ -79,7 +82,7 @@ export function ShineButton({
   disabled = false,
   ariaLabel,
 }: ShineButtonProps) {
-  const classes = `shine-btn inline-flex h-12 items-center justify-center rounded-xl border border-[var(--l-border)] bg-[var(--l-surface)] px-5 text-[14px] font-semibold text-[var(--l-text)] hover:border-[var(--l-border-strong)] hover:bg-[var(--l-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--l-border-strong)] disabled:pointer-events-none disabled:opacity-50 ${className}`.trim()
+  const classes = `shine-btn inline-flex h-12 min-w-0 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--l-border)] bg-[var(--l-surface)] px-2 text-[12px] font-semibold text-[var(--l-text)] hover:border-[var(--l-border-strong)] hover:bg-[var(--l-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--l-border-strong)] disabled:pointer-events-none disabled:opacity-50 sm:px-5 sm:text-[14px] [&_.shine-btn__text]:gap-[5px] sm:[&_.shine-btn__text]:gap-2 ${className}`.trim()
 
   const content = (
     <>
