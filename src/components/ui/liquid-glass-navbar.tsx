@@ -820,57 +820,6 @@ const LiquidNavbar = React.forwardRef<HTMLElement, LiquidNavbarProps>(
     }, [tone]);
 
     /* ---------------------------------- */
-    /*  Global pointer                    */
-    /* ---------------------------------- */
-    React.useEffect(() => {
-      const nav = navRef.current;
-      if (!nav || tone === "dark") return;
-
-      const bgState = { x: 0, y: 0, target: 0 };
-      const bgEl = document.createElement("div");
-      bgEl.className = "nimbus-rim-light";
-      bgEl.style.cssText = "height:2px;filter:blur(0.5px);opacity:0;";
-      nav.appendChild(bgEl);
-
-      let raf = 0;
-      const onMove = (e: PointerEvent) => {
-        const r = nav.getBoundingClientRect();
-        const inX = e.clientX >= r.left - 40 && e.clientX <= r.right + 40;
-        const inY = e.clientY >= r.top - 40 && e.clientY <= r.bottom + 40;
-
-        if (inX && inY) {
-          bgState.target = 1;
-          const relX = (e.clientX - r.left) / r.width;
-          const relY = (e.clientY - r.top) / r.height;
-          bgEl.style.left = `${relX * 100}%`;
-          bgEl.style.top = `${Math.max(0, relY * 100 - 30)}%`;
-        } else {
-          bgState.target = 0;
-        }
-
-        const item = (e.target as Element)?.closest?.(".nimbus-item") as HTMLElement | null;
-        if (item) {
-          bgEl.style.left = `${((e.clientX - r.left) / r.width) * 100}%`;
-          bgEl.style.top = `${Math.max(0, ((e.clientY - r.top) / r.height) * 100 - 10)}%`;
-        }
-      };
-
-      const tick = () => {
-        bgState.x += (bgState.target - bgState.x) * 0.08;
-        bgEl.style.opacity = String(bgState.x * 0.9);
-        raf = requestAnimationFrame(tick);
-      };
-      window.addEventListener("pointermove", onMove, { passive: true });
-      raf = requestAnimationFrame(tick);
-
-      return () => {
-        window.removeEventListener("pointermove", onMove);
-        cancelAnimationFrame(raf);
-        bgEl.remove();
-      };
-    }, [tone]);
-
-    /* ---------------------------------- */
     /*  Smooth mouse                      */
     /* ---------------------------------- */
     React.useEffect(() => {
