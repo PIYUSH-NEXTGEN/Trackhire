@@ -79,8 +79,11 @@ saved links and counters. If `searchCounts` is missing, it defaults to zero.
 ### Record rules
 
 Validation is strict (`zod` strict objects): unknown fields are rejected. Optional fields
-may be omitted. Timestamps are ISO 8601 UTC instants (`YYYY-MM-DDTHH:mm:ss(.sss)Z`).
-IDs are non-empty strings, unique within `savedLinks`.
+may be omitted. Timestamps are real ISO 8601 UTC instants (`YYYY-MM-DDTHH:mm:ss(.sss)Z`);
+impossible calendar dates and invalid clock times such as `24:00` are rejected. IDs are
+non-empty strings, unique within `savedLinks`. Valid saved-link URLs are normalized with
+the same rules as Dashboard links before schema and duplicate checks, so older backups
+with unnormalized URLs are still accepted and cannot create duplicate links.
 
 `searchCounts` fields `applied`, `outreach`, `replied`, `interviews`, `rejected`, and
 `offers` are whole numbers from `0` to `999999`. Counters live in browser local storage
@@ -90,7 +93,7 @@ IDs are non-empty strings, unique within `savedLinks`.
 |---|---|---|
 | id | yes | Non-empty string, unique in `savedLinks`. |
 | kind | yes | `jobPortal` or `coldDm`. |
-| url | yes | `http` or `https` link, up to 1000 characters. |
+| url | yes | `http` or `https` link, up to 1000 characters; normalized before checking. |
 | followUpDays | no | Cold DM links only. Whole number 1 to 365. |
 | followUpDone | no | Cold DM links only. Boolean. |
 | createdAt, updatedAt | yes | ISO 8601 UTC instants. |
@@ -111,8 +114,8 @@ touches the database during validation.
 2. JSON parse -> `INVALID_JSON`.
 3. Format identifier -> `NOT_A_BACKUP`.
 4. Format version and schema version -> `UNSUPPORTED_VERSION` or `NEWER_SCHEMA`.
-5. Record schema -> `INVALID_DATA`, with field paths.
-6. Integrity rules -> `INVALID_REFERENCES`, with duplicate details.
+5. Saved-link URL normalization, then record schema -> `INVALID_DATA`, with field paths.
+6. Integrity rules -> `INVALID_REFERENCES`, with duplicate details (after normalization).
 
 At most 20 issues are shown; the rest are counted.
 
@@ -136,11 +139,12 @@ Modes:
   links and counters that are not in the backup are lost. Cold DM links in the browser
   are also deleted unless the backup includes them.
 
-All database writes run in one read-write IndexedDB transaction. If a write fails (for
-example because storage is full), the transaction rolls back and the database is
-unchanged. If the links are restored but saving home counters to local storage fails, an
-error says that the links were restored and the counters were not saved; the user can
-add the counters manually.
+Restore re-validates the full backup schema and import mode before any write; an invalid
+object cannot bypass parsing checks. All database writes run in one read-write IndexedDB
+transaction. If a write fails (for example because storage is full), the transaction rolls
+back and the database is unchanged. If the links are restored but saving home counters to
+local storage fails, an error says that the links were restored and the counters were not
+saved; the user can add the counters manually.
 
 The UI shows parse errors with field paths or duplicate details, and restore failures
 with the underlying error text. The preview stays open so the user can retry.
@@ -164,7 +168,8 @@ The text file is not used for restore.
 - The reminder is due when `lastBackupAt` is more than 14 days old.
 - If no `lastBackupAt` is stored, the reminder is due when the oldest valid timestamp
   across saved links and legacy activity events is more than 14 days old. Invalid dates
-  are ignored. New workspaces get 14 days before the first reminder.
+  are skipped so an invalid oldest record cannot hide a valid older one. New workspaces
+  get 14 days before the first reminder.
 - The reminder is a slim banner with a link to Settings → Backup & Restore. It can be
   dismissed for the current browser session and is hidden on Settings.
 

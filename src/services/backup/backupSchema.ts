@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_FOLLOW_UP_DAYS } from '@/lib/links'
+import { MAX_FOLLOW_UP_DAYS, MAX_LINK_LENGTH, normalizeLinkUrl } from '@/lib/links'
 import {
   DEFAULT_SEARCH_COUNTS,
   MAX_SEARCH_COUNT,
@@ -39,11 +39,30 @@ export interface BackupFile {
   data: BackupData
 }
 
-const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/
+const ISO_INSTANT_RE =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?Z$/
 
-/** True for an ISO 8601 UTC instant such as 2026-12-26T10:15:00.000Z. */
+/** True for a real ISO 8601 UTC instant such as 2026-12-26T10:15:00.000Z. */
 export function isIsoInstant(value: string): boolean {
-  return ISO_INSTANT_RE.test(value) && !Number.isNaN(Date.parse(value))
+  const match = ISO_INSTANT_RE.exec(value)
+  if (!match) return false
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, msText] = match
+  const year = Number(yearText)
+  const month = Number(monthText)
+  const day = Number(dayText)
+  const hour = Number(hourText)
+  const minute = Number(minuteText)
+  const second = Number(secondText)
+  if (hour > 23 || minute > 59 || second > 59) return false
+
+  const date = new Date(0)
+  date.setUTCFullYear(year, month - 1, day)
+  date.setUTCHours(hour, minute, second, msText ? Number(msText.padEnd(3, '0')) : 0)
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  )
 }
 
 const id = z.string().min(1).max(200)
@@ -60,15 +79,11 @@ const savedLinkSchema = z
     kind: z.enum(['jobPortal', 'coldDm']),
     url: z
       .string()
-      .max(1000)
-      .refine((value) => {
-        try {
-          const parsed = new URL(value)
-          return parsed.protocol === 'http:' || parsed.protocol === 'https:'
-        } catch {
-          return false
-        }
-      }, 'Use an http or https link.'),
+      .max(MAX_LINK_LENGTH)
+      .refine(
+        (value) => normalizeLinkUrl(value) === value,
+        'Use a normalized http or https link, the same form TrackHire saves.',
+      ),
     followUpDays: z.number().int().min(1).max(MAX_FOLLOW_UP_DAYS).optional(),
     followUpDone: z.boolean().optional(),
     createdAt: timestamp,
@@ -139,6 +154,12 @@ function formatZodIssues(issues: z.core.$ZodIssue[]): string[] {
     const path = issue.path.length > 0 ? issue.path.join('.') : 'backup'
     return `${path}: ${issue.message}`
   })
+}
+
+/** Validates the full backup shape before service-level writes. */
+export function validateBackupFile(value: unknown): string[] {
+  const result = backupFileSchema.safeParse(value)
+  return result.success ? [] : formatZodIssues(result.error.issues)
 }
 
 /** Checks duplicate IDs and duplicate links within the same kind. */
@@ -282,6 +303,24 @@ export function parseBackupText(
     for (const key of LEGACY_DATA_KEYS) {
       if (key in data) {
         delete data[key]
+        changed = true
+      }
+    }
+    // Normalize valid URLs before strict validation and duplicate checks so old
+    // backups cannot bypass the saved-link normalization and uniqueness rules.
+    if (Array.isArray(data.savedLinks)) {
+      let linksChanged = false
+      const links = data.savedLinks.map((record) => {
+        if (typeof record !== 'object' || record === null || Array.isArray(record)) return record
+        const link = record as Record<string, unknown>
+        if (typeof link.url !== 'string') return record
+        const normalized = normalizeLinkUrl(link.url)
+        if (!normalized || normalized === link.url) return record
+        linksChanged = true
+        return { ...link, url: normalized }
+      })
+      if (linksChanged) {
+        data.savedLinks = links
         changed = true
       }
     }

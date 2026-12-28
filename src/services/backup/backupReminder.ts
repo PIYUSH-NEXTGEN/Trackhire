@@ -42,8 +42,14 @@ export async function getBackupReminderState(
   }
 
   const [oldestEvent, oldestLink] = await Promise.all([
-    db.activityEvents.orderBy('occurredAt').first(),
-    db.savedLinks.orderBy('createdAt').first(),
+    db.activityEvents
+      .orderBy('occurredAt')
+      .filter((event) => isIsoInstant(event.occurredAt))
+      .first(),
+    db.savedLinks
+      .orderBy('createdAt')
+      .filter((link) => isIsoInstant(link.createdAt))
+      .first(),
   ])
   const candidateTimes = [oldestEvent?.occurredAt, oldestLink?.createdAt]
     .map((value) => (value ? Date.parse(value) : Number.NaN))

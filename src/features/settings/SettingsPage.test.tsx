@@ -115,4 +115,42 @@ describe('SettingsPage notifications', () => {
     expect(requestPermission).toHaveBeenCalledTimes(1)
     expect(sent).toHaveLength(0)
   })
+
+  it('keeps reminders off and reports an error when browser storage rejects the setting', async () => {
+    const user = userEvent.setup()
+    fakeNotification('default', 'granted')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'QuotaExceededError')
+    })
+    renderSettings()
+
+    const toggle = screen.getByRole('switch')
+    await user.click(toggle)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save notification settings in this browser.',
+    )
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(localStorage.getItem('trackhire.followup-notifications.v1')).toBeNull()
+  })
+
+  it('keeps reminders on when turning them off cannot be saved', async () => {
+    const user = userEvent.setup()
+    fakeNotification('granted', 'granted')
+    localStorage.setItem('trackhire.followup-notifications.v1', 'on')
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'QuotaExceededError')
+    })
+    renderSettings()
+
+    const toggle = screen.getByRole('switch')
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await user.click(toggle)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save notification settings in this browser.',
+    )
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(localStorage.getItem('trackhire.followup-notifications.v1')).toBe('on')
+  })
 })

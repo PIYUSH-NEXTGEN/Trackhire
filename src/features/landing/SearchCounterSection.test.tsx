@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { db } from '@/db/database'
 import { downloadTextFile } from '@/lib/download'
@@ -98,6 +98,24 @@ describe('SearchCounterSection backup export', () => {
       'Could not export the backup. Your data is unchanged.',
     )
   })
+
+  it('exports visible counters even when browser storage rejected saving them', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota exceeded', 'QuotaExceededError')
+    })
+    renderSection()
+    await screen.findAllByRole('alert')
+
+    await user.click(screen.getByRole('button', { name: 'Increase Jobs applied by 1' }))
+    expect(screen.getByRole('textbox', { name: 'Jobs applied' })).toHaveValue('1')
+
+    await user.click(screen.getByRole('button', { name: /Export backup/i }))
+    await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(1))
+
+    const backup = JSON.parse(downloadMock.mock.calls[0]![1] as string)
+    expect(backup.data.searchCounts.applied).toBe(1)
+  })
 })
 
 describe('SearchCounterSection counter saving', () => {
@@ -125,5 +143,22 @@ describe('SearchCounterSection counter saving', () => {
 
     expect(screen.getByRole('textbox', { name: 'Jobs applied' })).toHaveValue('2')
     expect(JSON.parse(localStorage.getItem(SEARCH_COUNTS_STORAGE_KEY) ?? '{}').applied).toBe(2)
+  })
+
+  it('updates visible counters when another tab changes the stored tally', async () => {
+    renderSection()
+    expect(screen.getByRole('textbox', { name: 'Jobs applied' })).toHaveValue('0')
+
+    localStorage.setItem(
+      SEARCH_COUNTS_STORAGE_KEY,
+      JSON.stringify({ applied: 4, outreach: 0, replied: 0, interviews: 0, rejected: 0, offers: 0 }),
+    )
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: SEARCH_COUNTS_STORAGE_KEY }))
+    })
+
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Jobs applied' })).toHaveValue('4'),
+    )
   })
 })

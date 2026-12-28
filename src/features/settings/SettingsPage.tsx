@@ -33,8 +33,20 @@ function FollowUpNotificationsSection() {
   )
   const [busy, setBusy] = useState(false)
   const [testMessage, setTestMessage] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const supported = permission !== 'unsupported'
+
+  function persistEnabled(next: boolean): boolean {
+    if (!saveFollowUpNotificationsEnabled(next)) {
+      setSaveError(
+        'Could not save notification settings in this browser. Check site storage settings and try again.',
+      )
+      return false
+    }
+    setSaveError(null)
+    return true
+  }
 
   async function handleSendTest() {
     if (busy) return
@@ -65,18 +77,18 @@ function FollowUpNotificationsSection() {
     setBusy(true)
     try {
       if (enabled) {
-        saveFollowUpNotificationsEnabled(false)
+        if (!persistEnabled(false)) return
         setEnabled(false)
         return
       }
       const nextPermission = await requestFollowUpNotificationPermission()
       setPermission(nextPermission)
       if (nextPermission === 'granted') {
-        saveFollowUpNotificationsEnabled(true)
+        if (!persistEnabled(true)) return
         setEnabled(true)
         await checkAndNotifyDueFollowUps(todayLocalDate())
       } else {
-        saveFollowUpNotificationsEnabled(false)
+        persistEnabled(false)
         setEnabled(false)
       }
     } finally {
@@ -179,6 +191,11 @@ function FollowUpNotificationsSection() {
           </p>
         )}
       </div>
+      {saveError && (
+        <p role="alert" className="text-xs text-danger">
+          {saveError}
+        </p>
+      )}
     </section>
   )
 }

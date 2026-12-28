@@ -283,6 +283,53 @@ describe('round-trip import', () => {
     expect(samePreview.skippedRecords).toBe(1)
     expect(samePreview.existing.savedLinks).toBe(1)
   })
+
+  it('reads saved link IDs and URLs inside one read transaction for the preview', async () => {
+    let transactionActive = false
+    let linksReadInTransaction = false
+    const fakeDb = {
+      transaction: async (
+        _mode: unknown,
+        _tables: unknown,
+        scope: () => Promise<unknown>,
+      ) => {
+        transactionActive = true
+        try {
+          return await scope()
+        } finally {
+          transactionActive = false
+        }
+      },
+      savedLinks: {
+        toCollection: () => ({ primaryKeys: async () => [] }),
+        toArray: async () => {
+          linksReadInTransaction = transactionActive
+          return []
+        },
+      },
+    } as unknown as TrackHireDatabase
+
+    const backup = parseOk(JSON.stringify(makeBackup({ savedLinks: [jobLink] })))
+    const preview = await previewImport(fakeDb, backup)
+
+    expect(linksReadInTransaction).toBe(true)
+    expect(preview.newRecords).toBe(1)
+  })
+
+  it('rejects an invalid backup object passed directly to applyImport', async () => {
+    await createSavedLinkRepository(otherDb).create({
+      kind: 'jobPortal',
+      url: 'https://keep.example/job/1',
+    })
+    const invalid = makeBackup({
+      savedLinks: [{ ...jobLink, url: 'not a url' }],
+    })
+
+    await expect(applyImport(otherDb, invalid, 'merge')).rejects.toThrow(/not valid/i)
+
+    const after = await collectBackupData(otherDb)
+    expect(after.savedLinks.map((item) => item.url)).toEqual(['https://keep.example/job/1'])
+  })
 })
 
 describe('merge import', () => {
@@ -604,6 +651,31 @@ describe('backup reminder', () => {
       lastBackupAt: null,
       due: false,
       reason: null,
+    })
+  })
+
+  it('skips an invalid oldest saved link and uses the next valid date', async () => {
+    const { getBackupReminderState } = await import('@/services/backup/backupReminder')
+    await db.savedLinks.bulkAdd([
+      {
+        ...jobLink,
+        id: 'invalid-oldest',
+        createdAt: '0000-not-a-date',
+        updatedAt: '0000-not-a-date',
+      },
+      {
+        ...jobLink,
+        id: 'valid-older',
+        url: 'https://jobs.example/older',
+        createdAt: '2026-12-01T10:00:00.000Z',
+        updatedAt: '2026-12-01T10:00:00.000Z',
+      },
+    ])
+
+    expect(await getBackupReminderState(db, NOW)).toEqual({
+      lastBackupAt: null,
+      due: true,
+      reason: 'never',
     })
   })
 

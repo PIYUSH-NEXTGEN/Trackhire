@@ -18,11 +18,12 @@ function readStorage(key: string, storage?: ReadableStorage): string | null {
   }
 }
 
-function writeStorage(key: string, value: string, storage?: WritableStorage): void {
+function writeStorage(key: string, value: string, storage?: WritableStorage): boolean {
   try {
     ;(storage ?? window.localStorage).setItem(key, value)
+    return true
   } catch {
-    return
+    return false
   }
 }
 
@@ -31,11 +32,12 @@ export function loadFollowUpNotificationsEnabled(storage?: ReadableStorage): boo
   return readStorage(NOTIFICATIONS_ENABLED_STORAGE_KEY, storage) === 'on'
 }
 
+/** Saves the reminder setting. Returns false when browser storage rejects the write. */
 export function saveFollowUpNotificationsEnabled(
   enabled: boolean,
   storage?: WritableStorage,
-): void {
-  writeStorage(NOTIFICATIONS_ENABLED_STORAGE_KEY, enabled ? 'on' : 'off', storage)
+): boolean {
+  return writeStorage(NOTIFICATIONS_ENABLED_STORAGE_KEY, enabled ? 'on' : 'off', storage)
 }
 
 /** Local date (YYYY-MM-DD) of the last follow-up notification we sent. */
@@ -43,8 +45,8 @@ export function loadLastNotifiedDate(storage?: ReadableStorage): ISODate | null 
   return readStorage(LAST_NOTIFIED_STORAGE_KEY, storage)
 }
 
-export function saveLastNotifiedDate(date: ISODate, storage?: WritableStorage): void {
-  writeStorage(LAST_NOTIFIED_STORAGE_KEY, date, storage)
+export function saveLastNotifiedDate(date: ISODate, storage?: WritableStorage): boolean {
+  return writeStorage(LAST_NOTIFIED_STORAGE_KEY, date, storage)
 }
 
 export function notificationsSupported(): boolean {

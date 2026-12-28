@@ -147,11 +147,44 @@ describe('backup schema validation', () => {
       'createdAt',
     )
     expectInvalidData(
+      makeBackup({ data: { savedLinks: [{ ...jobLink, createdAt: '2026-02-30T10:00:00.000Z' }] } }),
+      'createdAt',
+    )
+    expectInvalidData(
       makeBackup({ data: { savedLinks: [{ ...jobLink, updatedAt: '2026-12-20T10:00:00+02:00' }] } }),
       'updatedAt',
     )
+    expectInvalidData(makeBackup({ exportedAt: '2026-12-20T24:00:00Z' }), 'exportedAt')
     expectInvalidData(makeBackup({ exportedAt: 'not-a-timestamp' }), 'exportedAt')
     expectInvalidData(makeBackup({ appVersion: '   ' }), 'appVersion')
+  })
+
+  it('normalizes valid backup link URLs and still detects duplicate links', () => {
+    const normalized = parseObject(
+      makeBackup({
+        data: {
+          savedLinks: [{ ...jobLink, url: 'HTTPS://JOBS.EXAMPLE' }],
+          searchCounts: counts,
+        },
+      }),
+    )
+    expect(normalized.ok).toBe(true)
+    if (normalized.ok) {
+      expect(normalized.backup.data.savedLinks[0]?.url).toBe('https://jobs.example/')
+    }
+
+    const duplicate = parseObject(
+      makeBackup({
+        data: {
+          savedLinks: [
+            jobLink,
+            { ...jobLink, id: 'normalized-duplicate', url: 'HTTPS://JOBS.EXAMPLE/view/42' },
+          ],
+          searchCounts: counts,
+        },
+      }),
+    )
+    expect(duplicate).toMatchObject({ ok: false, code: 'INVALID_REFERENCES' })
   })
 
   it('rejects invalid counter values and search count type mismatches', () => {

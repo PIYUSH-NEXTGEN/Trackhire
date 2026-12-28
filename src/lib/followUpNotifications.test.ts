@@ -47,6 +47,16 @@ describe('follow-up notification settings', () => {
     expect(storage.getItem(LAST_NOTIFIED_STORAGE_KEY)).toBe('2026-12-28')
     expect(loadLastNotifiedDate(storage)).toBe('2026-12-28')
   })
+
+  it('returns false when browser storage rejects a setting write', () => {
+    const blocked = {
+      setItem: () => {
+        throw new Error('blocked')
+      },
+    }
+    expect(saveFollowUpNotificationsEnabled(true, blocked)).toBe(false)
+    expect(saveLastNotifiedDate('2026-12-28', blocked)).toBe(false)
+  })
 })
 
 describe('follow-up notification content', () => {

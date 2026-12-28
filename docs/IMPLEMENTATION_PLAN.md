@@ -7,9 +7,9 @@ backup/restore.
 ## Current features
 
 - **Landing page (`/`)**: hero, theme switch, share links, and "Count Everything" tally
-  for six home counters. Counts save in local storage. An "Export backup" shortcut
-  downloads a JSON backup and offers the same "Include Cold DM links in exports" option
-  as Settings.
+  for six home counters. Counts save in local storage, stay exportable if saving fails,
+  and sync across tabs through `storage` events. An "Export backup" shortcut downloads a
+  JSON backup and offers the same "Include Cold DM links in exports" option as Settings.
 - **Dashboard (`/dashboard`)**: saved job portal links and Cold DM links in side-by-side
   columns, 15 links per column before a new column starts. Cold DM links support
   follow-up days, done tick, and badge states. Contact buttons open Gmail compose and
@@ -18,14 +18,15 @@ backup/restore.
   overdue/due today/upcoming states, selected-day list, Done button, and Open chat.
 - **Follow-up notifications**: one browser notification per day when a cold DM
   follow-up is due. Toggle and test button in Settings -> Notifications. Settings live in
-  local storage; a storage-write failure falls back without losing the in-memory check.
+  local storage; a failed write leaves the toggle unchanged and shows an inline error.
 - **Settings (`/settings`)**: follow-up notification controls, Backup & Restore, and
   Legacy data.
 - **Backup & Restore**:
   - JSON backup with only saved links and home counters; optional Cold DM links.
   - Plain text summary as a main export next to JSON.
-  - Restore from JSON with strict validation, preview, merge (skip existing IDs and
-    duplicate kind+URL links), and replace with confirmation.
+  - Restore from JSON with strict validation of records, timestamps, and URLs, preview,
+    merge (skip existing IDs and duplicate kind+normalized URL links), and replace with
+    confirmation. Valid URLs in older backups are normalized before checking.
   - Clear parse errors with field paths and restore errors with underlying details.
   - Backup reminder after 14 days without an export. The fallback date is the oldest
     valid timestamp from saved links and legacy activity events.
@@ -46,7 +47,7 @@ backup/restore.
 Run from the repository root:
 
 - `npm test` - Vitest unit, integration, and component tests. Current suite: 25 test
-  files, 132 tests, covering date/format/id/storage helpers, preferences, theme store,
+  files, 142 tests, covering date/format/id/storage helpers, preferences, theme store,
   backup store, backup schema/export/import/reminder, legacy counts/export/delete and
   v1-to-v3 migration, follow-up notifications and hook, saved links, calendar, landing
   counters/export, Settings, and navigation/reminder components.
@@ -67,11 +68,11 @@ Latest verification on 2026-12-28:
 
 | Check | Result |
 |---|---|
-| `npm test` | Passed: 25 files, 132 tests |
+| `npm test` | Passed: 25 files, 142 tests |
 | `npm run test:e2e` | Passed: 5 tests |
 | `npm run typecheck` | Passed |
 | `npm run build` | Passed |
-| `npm run preview:check` | Passed: 5 steps, 0 failed steps, 0 browser errors; production load 151 ms, 11 resources, 193 KB transferred |
+| `npm run preview:check` | Passed: 5 steps, 0 failed steps, 0 browser errors; production load 76 ms, 11 resources, 193 KB transferred |
 
 The repository has no lint, formatting, or coverage scripts configured; none were added.
 GitHub Actions workflows in `.github/workflows` run `ci.yml` on pushes to `main`, pull

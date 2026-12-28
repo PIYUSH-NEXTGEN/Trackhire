@@ -4,9 +4,11 @@ import {
   saveSearchCounts,
   type SearchCounts,
 } from '@/features/landing/searchCounts'
+import { normalizeLinkUrl } from '@/lib/links'
 import type { SavedLink } from '@/types/domain'
 import {
   BACKUP_DATA_KEYS,
+  validateBackupFile,
   validateBackupIntegrity,
   type BackupData,
   type BackupDataKey,
@@ -37,13 +39,23 @@ function sortedKeys(keys: unknown[]): Set<string> {
   return new Set(keys.map((key) => String(key)))
 }
 
+function normalizedLinkKey(link: Pick<SavedLink, 'kind' | 'url'>): string {
+  return `${link.kind}|${normalizeLinkUrl(link.url) ?? link.url}`
+}
+
+async function readExistingKeysInTransaction(
+  db: TrackHireDatabase,
+): Promise<Record<BackupDataKey, Set<string>>> {
+  return {
+    savedLinks: sortedKeys(await db.savedLinks.toCollection().primaryKeys()),
+  }
+}
+
 /** Reads the saved link IDs currently in the database. */
 export async function readExistingKeys(
   db: TrackHireDatabase = defaultDb,
 ): Promise<Record<BackupDataKey, Set<string>>> {
-  return db.transaction('r', [db.savedLinks], async () => ({
-    savedLinks: sortedKeys(await db.savedLinks.toCollection().primaryKeys()),
-  }))
+  return db.transaction('r', [db.savedLinks], () => readExistingKeysInTransaction(db))
 }
 
 export interface BackupPreview {
@@ -66,36 +78,38 @@ export async function previewImport(
   backup: BackupFile,
 ): Promise<BackupPreview> {
   const data = backup.data
-  const existingKeys = await readExistingKeys(db)
-  const dbLinks = await db.savedLinks.toArray()
-  const existingUrls = new Set(dbLinks.map((link) => `${link.kind}|${link.url}`))
-  const counts = emptyCounts()
-  const existing = emptyCounts()
+  return db.transaction('r', [db.savedLinks], async () => {
+    const existingKeys = await readExistingKeysInTransaction(db)
+    const dbLinks = await db.savedLinks.toArray()
+    const existingUrls = new Set(dbLinks.map(normalizedLinkKey))
+    const counts = emptyCounts()
+    const existing = emptyCounts()
 
-  for (const key of BACKUP_DATA_KEYS) {
-    const keys = keysOfTable(data, key)
-    counts[key] = keys.length
-    existing[key] = data[key].filter((record) => {
-      if (existingKeys[key].has(record.id)) return true
-      if (record.kind === 'jobPortal' || record.kind === 'coldDm') {
-        return existingUrls.has(`${record.kind}|${record.url}`)
-      }
-      return false
-    }).length
-  }
+    for (const key of BACKUP_DATA_KEYS) {
+      const keys = keysOfTable(data, key)
+      counts[key] = keys.length
+      existing[key] = data[key].filter((record) => {
+        if (existingKeys[key].has(record.id)) return true
+        if (record.kind === 'jobPortal' || record.kind === 'coldDm') {
+          return existingUrls.has(normalizedLinkKey(record))
+        }
+        return false
+      }).length
+    }
 
-  const totalExisting = BACKUP_DATA_KEYS.reduce((sum, key) => sum + existing[key], 0)
-  const totalItems = BACKUP_DATA_KEYS.reduce((sum, key) => sum + counts[key], 0)
+    const totalExisting = BACKUP_DATA_KEYS.reduce((sum, key) => sum + existing[key], 0)
+    const totalItems = BACKUP_DATA_KEYS.reduce((sum, key) => sum + counts[key], 0)
 
-  return {
-    exportedAt: backup.exportedAt,
-    appVersion: backup.appVersion,
-    counts,
-    totalRecords: totalItems,
-    existing,
-    newRecords: totalItems - totalExisting,
-    skippedRecords: totalExisting,
-  }
+    return {
+      exportedAt: backup.exportedAt,
+      appVersion: backup.appVersion,
+      counts,
+      totalRecords: totalItems,
+      existing,
+      newRecords: totalItems - totalExisting,
+      skippedRecords: totalExisting,
+    }
+  })
 }
 
 export interface ImportResult {
@@ -124,9 +138,9 @@ async function replaceAll(
 async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<ImportResult> {
   const existing = await db.savedLinks.toArray()
   const existingKeys = new Set(existing.map((link) => link.id))
-  const existingUrls = new Set(existing.map((link) => `${link.kind}|${link.url}`))
+  const existingUrls = new Set(existing.map(normalizedLinkKey))
   const toAdd: SavedLink[] = data.savedLinks.filter(
-    (link) => !existingKeys.has(link.id) && !existingUrls.has(`${link.kind}|${link.url}`),
+    (link) => !existingKeys.has(link.id) && !existingUrls.has(normalizedLinkKey(link)),
   )
   if (toAdd.length > 0) await db.savedLinks.bulkAdd(toAdd)
   const inserted = emptyCounts()
@@ -164,6 +178,16 @@ export async function applyImport(
   backup: BackupFile,
   mode: ImportMode,
 ): Promise<ImportResult> {
+  const schemaIssues = validateBackupFile(backup)
+  if (schemaIssues.length > 0) {
+    throw new BackupImportError(
+      `This backup is not valid. Nothing was changed. ${schemaIssues[0]}`,
+    )
+  }
+  if (mode !== 'merge' && mode !== 'replace') {
+    throw new BackupImportError('Restore failed: unknown import mode. Nothing was changed.')
+  }
+
   const integrityIssues = validateBackupIntegrity(backup.data)
   if (integrityIssues.length > 0) {
     throw new BackupImportError(

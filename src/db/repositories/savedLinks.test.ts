@@ -39,6 +39,12 @@ describe('saved link repository', () => {
       links.create({ kind: 'jobPortal', url: 'javascript:alert(1)' }),
     ).rejects.toMatchObject({ code: 'INVALID_URL' })
     await expect(
+      links.create({ kind: 'jobPortal', url: 'https://jobs.example/1', followUpDays: 2 }),
+    ).rejects.toMatchObject({ code: 'INVALID_URL' })
+    await expect(
+      links.create({ kind: 'unknown' as never, url: 'https://jobs.example/2' }),
+    ).rejects.toMatchObject({ code: 'INVALID_URL' })
+    await expect(
       links.create({ kind: 'coldDm', url: 'https://chat.example/1', followUpDays: 0 }),
     ).rejects.toMatchObject({ code: 'INVALID_URL' })
     await expect(
@@ -55,6 +61,21 @@ describe('saved link repository', () => {
     await expect(
       links.create({ kind: 'coldDm', url: 'https://jobs.example/1' }),
     ).resolves.toMatchObject({ kind: 'coldDm' })
+  })
+
+  it('detects a duplicate when an existing stored URL is not normalized', async () => {
+    const links = createSavedLinkRepository(db)
+    await db.savedLinks.add({
+      id: 'legacy-uppercase-link',
+      kind: 'jobPortal',
+      url: 'HTTPS://JOBS.EXAMPLE/view/42',
+      createdAt: '2026-12-20T10:00:00.000Z',
+      updatedAt: '2026-12-20T10:00:00.000Z',
+    })
+
+    await expect(
+      links.create({ kind: 'jobPortal', url: 'https://jobs.example/view/42' }),
+    ).rejects.toMatchObject({ code: 'DUPLICATE_LINK' })
   })
 
   it('marks a cold DM follow-up as done and can undo it', async () => {

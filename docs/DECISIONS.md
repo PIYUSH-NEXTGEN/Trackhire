@@ -27,14 +27,18 @@ No account, server, or network sync exists.
 JSON backups contain only `savedLinks` and `searchCounts` (format version 1, schema
 version 1). Job portal links are always exported. Cold DM links are included only when
 the user ticks "Include Cold DM links in exports". Older backup tables are dropped when
-read. Import validates size, JSON, format/version, records, and duplicate IDs/links;
-shows a preview; supports merge and replace in one IndexedDB transaction. The contract is
-in `docs/BACKUP_FORMAT.md`.
+read. Valid URLs are normalized to the Dashboard form before strict validation and
+duplicate checks. Import validates size, JSON, format/version, records, timestamps, and
+duplicate IDs/links; restore re-validates the schema and mode before writes. It shows a
+preview and supports merge and replace in one IndexedDB transaction. The contract is in
+`docs/BACKUP_FORMAT.md`.
 
-Merge skips links with an existing ID or the same kind+URL pair. Replace deletes current
-saved links and writes the backup links. Home counters are restored on replace, or on
-merge only when current counters are all zero. If counters cannot be saved to local
-storage, the error says the links were restored but counters were not saved.
+Merge skips links with an existing ID or the same kind+normalized URL pair. Replace
+deletes current saved links and writes the backup links. Home counters are restored on
+replace, or on merge only when current counters are all zero. If counters cannot be saved
+to local storage, the error says the links were restored but counters were not saved. The
+Landing export uses the visible counters, so a failed storage write does not export stale
+values.
 
 "Export plain text" is a main export next to JSON and downloads a readable summary of
 the same data. It also updates the backup reminder. Without `lastBackupAt`, the reminder
@@ -47,7 +51,8 @@ Cold DM follow-ups are derived from saved links, not a separate table. A done ti
 a follow-up complete; done follow-ups leave the Calendar and are skipped by
 notifications. Browser notifications are optional and off by default. When enabled, one
 notification is sent per day when at least one follow-up is due today. A test
-notification button is available in Settings.
+notification button is available in Settings. A failed storage write for the setting
+leaves the toggle unchanged and shows an inline error.
 
 ## D-006: Theme
 

@@ -24,7 +24,8 @@ Indexes: `kind`, `createdAt`.
 
 Rules:
 
-- Links are unique by `kind` + `url` (enforced by the repository).
+- Links are unique by `kind` + normalized `url` (enforced by the repository, including
+  comparison against older stored URLs).
 - A Cold DM follow-up date is derived from `createdAt` + `followUpDays` in local time.
 - Done follow-ups are skipped by the Calendar and by follow-up notifications.
 - Deleting a link removes only that link.
@@ -43,12 +44,17 @@ Known keys: `theme` (`light` \| `dark` \| `system`) and `lastBackupAt` (ISO inst
 ## Other browser storage
 
 - `trackhire.search-tally.v1` (local storage): home-page counters `applied`, `outreach`,
-  `replied`, `interviews`, `rejected`, `offers`. Whole numbers from 0 to 999999.
+  `replied`, `interviews`, `rejected`, `offers`. Whole numbers from 0 to 999999. Visible
+  counters stay in memory and remain exportable if saving to local storage fails; other
+  tabs apply `storage` events. Concurrent writes from two tabs can still overwrite each
+  other.
 - `trackhire-theme` (local storage): cached theme for first paint only; IndexedDB holds
   the saved theme preference.
 - `trackhire.followup-notifications.v1` (local storage): `'on'` or `'off'`; default off.
+  Failed writes leave the Settings toggle unchanged and show an inline error.
 - `trackhire.followup-notified.v1` (local storage): local date (`YYYY-MM-DD`) of the
-  last follow-up notification sent, to enforce one per day.
+  last follow-up notification sent, to enforce one per day. Failed writes are reported so
+  the reminder can try again later.
 
 ## Legacy tables
 

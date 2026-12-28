@@ -4,7 +4,7 @@ import { RepositoryError } from '@/db/repositories/errors'
 import { nowIso } from '@/lib/dates'
 import { newId } from '@/lib/id'
 import { MAX_FOLLOW_UP_DAYS, normalizeLinkUrl } from '@/lib/links'
-import type { SavedLink, SavedLinkKind } from '@/types/domain'
+import { SAVED_LINK_KINDS, type SavedLink, type SavedLinkKind } from '@/types/domain'
 
 export interface CreateSavedLinkInput {
   kind: SavedLinkKind
@@ -23,12 +23,19 @@ export function createSavedLinkRepository(db: TrackHireDatabase = defaultDb) {
     },
 
     async create(input: CreateSavedLinkInput): Promise<SavedLink> {
+      if (!(SAVED_LINK_KINDS as readonly string[]).includes(input.kind)) {
+        throw new RepositoryError('INVALID_URL', 'Choose a valid saved link section.')
+      }
       const url = normalizeLinkUrl(input.url)
       if (!url) {
         throw new RepositoryError(
           'INVALID_URL',
           'Paste a full web link, such as https://linkedin.com/jobs/view/123.',
         )
+      }
+
+      if (input.followUpDays !== undefined && input.kind !== 'coldDm') {
+        throw new RepositoryError('INVALID_URL', 'Only cold DM links can have follow-up days.')
       }
 
       let followUpDays: number | undefined
@@ -48,7 +55,7 @@ export function createSavedLinkRepository(db: TrackHireDatabase = defaultDb) {
 
       return db.transaction('rw', [db.savedLinks], async () => {
         const existing = await db.savedLinks.where('kind').equals(input.kind).toArray()
-        if (existing.some((link) => link.url === url)) {
+        if (existing.some((link) => normalizeLinkUrl(link.url) === url)) {
           throw new RepositoryError('DUPLICATE_LINK', 'This link is already saved.')
         }
         const now = nowIso()

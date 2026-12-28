@@ -14,6 +14,7 @@ import {
   loadSearchCounts,
   MAX_SEARCH_COUNT,
   saveSearchCounts,
+  SEARCH_COUNTS_STORAGE_KEY,
   type SearchCounts,
 } from '@/features/landing/searchCounts'
 
@@ -340,6 +341,15 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
   }, [counts])
 
   useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== SEARCH_COUNTS_STORAGE_KEY) return
+      setCounts(loadSearchCounts())
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
+  }, [])
+
+  useEffect(() => {
     const controller = new AbortController()
     fetch(REPO_STARS_URL, { signal: controller.signal, headers: { Accept: 'application/vnd.github+json' } })
       .then((response) => (response.ok ? response.json() : null))
@@ -355,7 +365,7 @@ export function SearchCounterSection({ themeStyle, isDark }: SearchCounterSectio
     setExporting(true)
     setExportMessage(null)
     try {
-      const backup = await createBackup(undefined, undefined, undefined, { includeColdDm })
+      const backup = await createBackup(undefined, undefined, () => counts, { includeColdDm })
       const filename = backupFilename(backup.exportedAt)
       downloadTextFile(filename, serializeBackup(backup), 'application/json')
       setExportMessage({ tone: 'success', text: `Backup exported: ${filename}.` })
