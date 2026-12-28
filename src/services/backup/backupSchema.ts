@@ -1,30 +1,19 @@
 import { z } from 'zod'
-import { isDateOnly } from '@/lib/dates'
+import { MAX_FOLLOW_UP_DAYS } from '@/lib/links'
 import {
   DEFAULT_SEARCH_COUNTS,
   MAX_SEARCH_COUNT,
   type SearchCounts,
 } from '@/features/landing/searchCounts'
-import {
-  ACTIVITY_ENTITY_TYPES,
-  INTERVIEW_TYPES,
-  OUTREACH_TYPES,
-  RESPONSE_STATUSES,
-  THEMES,
-  type ActivityEvent,
-  type Company,
-  type Contact,
-  type Interview,
-  type Outreach,
-  type Preference,
-  type ResumeVersion,
-  type SavedLink,
-} from '@/types/domain'
+import type { SavedLink } from '@/types/domain'
 
 /**
  * TrackHire backup format v1. The full contract is documented in docs/BACKUP_FORMAT.md.
  * Validation is strict: unknown fields are rejected so typos and foreign files fail
  * before any user data changes.
+ *
+ * Exports contain only home-page counters and saved links: job portal links always,
+ * and cold DM links only when the user chooses to include them.
  */
 export const BACKUP_FORMAT = 'trackhire-backup'
 export const BACKUP_FORMAT_VERSION = 1
@@ -33,34 +22,13 @@ export const APP_VERSION = '0.1.0'
 /** Maximum size of a backup file that TrackHire will read. */
 export const MAX_BACKUP_FILE_BYTES = 25 * 1024 * 1024
 
-export const BACKUP_DATA_KEYS = [
-  'companies',
-  'contacts',
-  'outreach',
-  'interviews',
-  'resumeVersions',
-  'savedLinks',
-  'activityEvents',
-  'preferences',
-] as const
+export const BACKUP_DATA_KEYS = ['savedLinks'] as const
 export type BackupDataKey = (typeof BACKUP_DATA_KEYS)[number]
 
 export interface BackupData {
-  companies: Company[]
-  contacts: Contact[]
-  outreach: Outreach[]
-  interviews: Interview[]
-  resumeVersions: ResumeVersion[]
   savedLinks: SavedLink[]
-  activityEvents: ActivityEvent[]
-  preferences: Preference[]
   searchCounts: SearchCounts
 }
-
-/** Entity tables only (preferences are settings, not user records). */
-export const BACKUP_RECORD_KEYS = BACKUP_DATA_KEYS.filter(
-  (key) => key !== 'preferences',
-) as Exclude<BackupDataKey, 'preferences'>[]
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT
@@ -80,113 +48,16 @@ export function isIsoInstant(value: string): boolean {
 
 const id = z.string().min(1).max(200)
 const timestamp = z.string().refine(isIsoInstant, 'Use an ISO 8601 UTC timestamp.')
-const dateOnly = z.string().refine(isDateOnly, 'Use a date in YYYY-MM-DD format.')
 const requiredText = (max: number) =>
   z
     .string()
     .max(max)
     .refine((value) => value.trim().length > 0, 'Must not be blank.')
-const optionalText = (max: number) => z.string().max(max).optional()
-const httpLink = optionalText(1000)
 
-const companySchema = z
-  .object({
-    id,
-    name: requiredText(120),
-    website: httpLink,
-    linkedinUrl: httpLink,
-    industry: optionalText(100),
-    location: optionalText(150),
-    notes: optionalText(5000),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  })
-  .strict()
-
-const contactSchema = z
-  .object({
-    id,
-    companyId: id.optional(),
-    name: requiredText(150),
-    designation: optionalText(120),
-    email: optionalText(254),
-    linkedinUrl: httpLink,
-    phone: optionalText(40),
-    notes: optionalText(5000),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  })
-  .strict()
-
-const outreachSchema = z
-  .object({
-    id,
-    companyId: id,
-    contactId: id.optional(),
-    applicationId: id.optional(),
-    type: z.enum(OUTREACH_TYPES),
-    sentAt: dateOnly.optional(),
-    subject: optionalText(200),
-    messageNotes: optionalText(5000),
-    responseStatus: z.enum(RESPONSE_STATUSES),
-    respondedAt: dateOnly.optional(),
-    followUpDate: dateOnly.optional(),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  })
-  .strict()
-  .superRefine((record, ctx) => {
-    if (record.responseStatus !== 'Not Sent' && !record.sentAt) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['sentAt'],
-        message: 'A sent outreach record needs a sent date.',
-      })
-    }
-  })
-
-const checklistItemSchema = z
-  .object({
-    id: z.string().min(1).max(100),
-    label: requiredText(200),
-    done: z.boolean(),
-  })
-  .strict()
-
-const interviewSchema = z
-  .object({
-    id,
-    applicationId: id,
-    round: requiredText(100),
-    type: z.enum(INTERVIEW_TYPES),
-    scheduledAt: timestamp,
-    interviewer: optionalText(150),
-    meetingUrl: httpLink,
-    preparationNotes: optionalText(5000),
-    questionsAsked: optionalText(5000),
-    feedback: optionalText(5000),
-    outcome: optionalText(150),
-    checklist: z.array(checklistItemSchema).max(100),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  })
-  .strict()
-
-const resumeVersionSchema = z
-  .object({
-    id,
-    name: requiredText(120),
-    description: optionalText(5000),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  })
-  .strict()
-
-// Backups carry job portal links only. Cold DM links stay on this device.
 const savedLinkSchema = z
   .object({
     id,
-    kind: z.literal('jobPortal'),
+    kind: z.enum(['jobPortal', 'coldDm']),
     url: z
       .string()
       .max(1000)
@@ -198,22 +69,20 @@ const savedLinkSchema = z
           return false
         }
       }, 'Use an http or https link.'),
+    followUpDays: z.number().int().min(1).max(MAX_FOLLOW_UP_DAYS).optional(),
     createdAt: timestamp,
     updatedAt: timestamp,
   })
   .strict()
-
-const activityEventSchema = z
-  .object({
-    id,
-    entityType: z.enum(ACTIVITY_ENTITY_TYPES),
-    entityId: id,
-    eventType: requiredText(100),
-    description: requiredText(2000),
-    occurredAt: timestamp,
-    metadata: z.record(z.string(), z.unknown()).optional(),
+  .superRefine((link, ctx) => {
+    if (link.kind === 'jobPortal' && link.followUpDays !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['followUpDays'],
+        message: 'Only cold DM links can have follow-up days.',
+      })
+    }
   })
-  .strict()
 
 const searchCountSchema = z.number().int().min(0).max(MAX_SEARCH_COUNT)
 
@@ -228,43 +97,9 @@ const searchCountsSchema = z
   })
   .strict()
 
-const preferenceSchema = z
-  .object({
-    key: requiredText(100),
-    value: z.unknown(),
-  })
-  .strict()
-  .superRefine((preference, ctx) => {
-    if (preference.key === 'theme') {
-      if (!(THEMES as readonly unknown[]).includes(preference.value)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['value'],
-          message: `Theme must be one of: ${THEMES.join(', ')}.`,
-        })
-      }
-    }
-    if (preference.key === 'lastBackupAt') {
-      if (typeof preference.value !== 'string' || !isIsoInstant(preference.value)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['value'],
-          message: 'Last backup time must be an ISO 8601 UTC timestamp.',
-        })
-      }
-    }
-  })
-
 export const backupDataSchema = z
   .object({
-    companies: z.array(companySchema),
-    contacts: z.array(contactSchema),
-    outreach: z.array(outreachSchema),
-    interviews: z.array(interviewSchema),
-    resumeVersions: z.array(resumeVersionSchema),
     savedLinks: z.array(savedLinkSchema).default(() => []),
-    activityEvents: z.array(activityEventSchema),
-    preferences: z.array(preferenceSchema),
     searchCounts: searchCountsSchema.default(() => ({ ...DEFAULT_SEARCH_COUNTS })),
   })
   .strict()
@@ -298,65 +133,27 @@ function formatZodIssues(issues: z.core.$ZodIssue[]): string[] {
   })
 }
 
-/**
- * Checks duplicate IDs, duplicate company names, duplicate preference keys, and
- * references between records. Activity event entity references are not checked
- * because events are kept as history after an entity is deleted.
- */
+/** Checks duplicate IDs and duplicate links within the same kind. */
 export function validateBackupIntegrity(data: BackupData): string[] {
   const issues: string[] = []
+  const seenIds = new Set<string>()
+  const reportedIds = new Set<string>()
+  const seenUrls = new Set<string>()
 
-  const checkDuplicateIds = (key: BackupDataKey) => {
-    const seen = new Set<string>()
-    const reported = new Set<string>()
-    data[key].forEach((record, index) => {
-      const field = key === 'preferences' ? 'key' : 'id'
-      const value = String((record as unknown as Record<string, unknown>)[field])
-      // Zod has already checked the shape, so the value is a string here.
-      const recordId = value
-      if (seen.has(recordId) && !reported.has(recordId)) {
-        reported.add(recordId)
-        issues.push(`${key}[${index}]: duplicate ${field} "${recordId}".`)
-      }
-      seen.add(recordId)
-    })
-  }
-  for (const key of BACKUP_DATA_KEYS) checkDuplicateIds(key)
+  data.savedLinks.forEach((link, index) => {
+    if (seenIds.has(link.id) && !reportedIds.has(link.id)) {
+      reportedIds.add(link.id)
+      issues.push(`savedLinks[${index}]: duplicate id "${link.id}".`)
+    }
+    seenIds.add(link.id)
 
-  const companyIds = new Set(data.companies.map((company) => company.id))
-  const companyNames = new Map<string, string>()
-  data.companies.forEach((company, index) => {
-    const name = company.name.trim().toLowerCase()
-    const existing = companyNames.get(name)
-    if (existing !== undefined) {
-      issues.push(
-        `companies[${index}] ("${company.name}"): duplicate company name (also used by ID "${existing}").`,
-      )
-    } else {
-      companyNames.set(name, company.id)
+    const urlKey = `${link.kind}|${link.url}`
+    if (seenUrls.has(urlKey)) {
+      issues.push(`savedLinks[${index}]: duplicate ${link.kind} link "${link.url}".`)
     }
+    seenUrls.add(urlKey)
   })
-  const contactIds = new Set(data.contacts.map((contact) => contact.id))
 
-  data.contacts.forEach((contact, index) => {
-    if (contact.companyId && !companyIds.has(contact.companyId)) {
-      issues.push(
-        `contacts[${index}] (${contact.id}): company "${contact.companyId}" does not exist in this backup.`,
-      )
-    }
-  })
-  data.outreach.forEach((record, index) => {
-    if (!companyIds.has(record.companyId)) {
-      issues.push(
-        `outreach[${index}] (${record.id}): company "${record.companyId}" does not exist in this backup.`,
-      )
-    }
-    if (record.contactId && !contactIds.has(record.contactId)) {
-      issues.push(
-        `outreach[${index}] (${record.id}): contact "${record.contactId}" does not exist in this backup.`,
-      )
-    }
-  })
   return issues
 }
 
@@ -383,10 +180,24 @@ function fail(
     : { ok: false, code, message }
 }
 
+/** Keys from older backups that are not part of the current export. */
+const LEGACY_DATA_KEYS = [
+  'goals',
+  'applications',
+  'followUps',
+  'companies',
+  'contacts',
+  'outreach',
+  'interviews',
+  'resumeVersions',
+  'activityEvents',
+  'preferences',
+]
+
 /**
  * Parses and validates backup text as untrusted input. Checks size, JSON syntax,
  * format identifier, format and schema versions, every record, duplicate IDs,
- * and references. Never changes a database.
+ * and duplicate links. Never changes a database.
  */
 export function parseBackupText(
   text: string,
@@ -458,20 +269,13 @@ export function parseBackupText(
   if (typeof header.data === 'object' && header.data !== null && !Array.isArray(header.data)) {
     const data = { ...(header.data as Record<string, unknown>) }
     let changed = false
-    if ('goals' in data) {
-      delete data.goals
-      changed = true
-    }
-    // Older backups include application records. Application tracking is removed,
-    // so drop that table and keep the rest of the backup.
-    if ('applications' in data) {
-      delete data.applications
-      changed = true
-    }
-    // Scheduled follow-ups are removed; follow-ups are tracked by cold DM links.
-    if ('followUps' in data) {
-      delete data.followUps
-      changed = true
+    // Older backups include tables that are not part of exports now. Drop them
+    // and keep the counters and saved links.
+    for (const key of LEGACY_DATA_KEYS) {
+      if (key in data) {
+        delete data[key]
+        changed = true
+      }
     }
     if (changed) sanitized = { ...header, data }
   }
@@ -490,7 +294,7 @@ export function parseBackupText(
   if (integrityIssues.length > 0) {
     return fail(
       'INVALID_REFERENCES',
-      'This backup contains duplicate IDs or links to missing records. Nothing was changed.',
+      'This backup contains duplicate IDs or links. Nothing was changed.',
       integrityIssues,
     )
   }

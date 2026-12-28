@@ -10,7 +10,9 @@ import type {
   ISODate,
   Outreach,
   ResumeVersion,
+  SavedLink,
 } from '@/types/domain'
+import { describeLink, followUpDateFrom } from '@/lib/links'
 
 /**
  * CSV exports for spreadsheets. Rules:
@@ -44,7 +46,13 @@ export function toCsv(headers: readonly string[], rows: readonly unknown[][]): s
   return `${BOM}${lines.join('\r\n')}\r\n`
 }
 
-export type CsvKind = 'applications' | 'outreach' | 'contacts' | 'interviews' | 'counters'
+export type CsvKind =
+  | 'applications'
+  | 'outreach'
+  | 'contacts'
+  | 'interviews'
+  | 'counters'
+  | 'savedLinks'
 
 export interface CsvExport {
   kind: CsvKind
@@ -61,6 +69,7 @@ export interface CsvSourceData {
   outreach: Outreach[]
   interviews: Interview[]
   resumeVersions: ResumeVersion[]
+  savedLinks?: SavedLink[]
   searchCounts?: SearchCounts
 }
 
@@ -123,6 +132,7 @@ export const CSV_HEADERS = {
     'Rejected',
     'Offers',
   ],
+  savedLinks: ['Type', 'Site', 'Link', 'Saved date', 'Follow-up days', 'Follow-up date'],
 } as const
 
 function companyNames(companies: Company[]): Map<string, string> {
@@ -285,6 +295,33 @@ export function buildCountersCsv(
   }
 }
 
+export function buildSavedLinksCsv(
+  data: Pick<CsvSourceData, 'savedLinks'>,
+  today: ISODate,
+): CsvExport {
+  const links = data.savedLinks ?? []
+  const rows = links.map((link) => {
+    const { host } = describeLink(link.url)
+    const savedOn = link.createdAt.slice(0, 10)
+    const due =
+      link.kind === 'coldDm' ? followUpDateFrom(link.createdAt, link.followUpDays) : null
+    return [
+      link.kind === 'coldDm' ? 'Cold DM' : 'Job portal',
+      host,
+      link.url,
+      savedOn,
+      link.kind === 'coldDm' && link.followUpDays ? link.followUpDays : '',
+      due ?? '',
+    ]
+  })
+  return {
+    kind: 'savedLinks',
+    filename: `trackhire-saved-links-${today}.csv`,
+    content: toCsv(CSV_HEADERS.savedLinks, rows),
+    rowCount: rowCount(rows),
+  }
+}
+
 /** Builds one CSV export by kind from a full data snapshot. */
 export function buildCsvExport(
   kind: CsvKind,
@@ -302,5 +339,7 @@ export function buildCsvExport(
       return buildInterviewsCsv(data, today)
     case 'counters':
       return buildCountersCsv(data, today)
+    case 'savedLinks':
+      return buildSavedLinksCsv(data, today)
   }
 }

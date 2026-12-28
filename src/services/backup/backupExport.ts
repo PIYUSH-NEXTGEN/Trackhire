@@ -12,66 +12,38 @@ import {
   type BackupData,
   type BackupFile,
 } from '@/services/backup/backupSchema'
+import type { SavedLink } from '@/types/domain'
+
+export interface ExportOptions {
+  /** Include cold DM links in the export. Defaults to false. */
+  includeColdDm?: boolean
+}
 
 function sortById<T extends { id: string }>(records: T[]): T[] {
   return [...records].sort((a, b) => a.id.localeCompare(b.id))
 }
 
 /**
- * Reads every table in one read transaction so the snapshot is consistent.
- * Records are sorted by ID (preferences by key) for stable files and diffs.
- * Cold DM links are left out so they never leave the browser in a backup.
+ * Reads the export data in one read transaction so the snapshot is consistent.
+ * Exports contain only home-page counters and saved links: job portal links always,
+ * and cold DM links only when `includeColdDm` is true.
  */
 export async function collectBackupData(
   db: TrackHireDatabase = defaultDb,
   loadCounts: () => SearchCounts = loadSearchCounts,
+  options: ExportOptions = {},
 ): Promise<BackupData> {
-  return db.transaction(
-    'r',
-    [
-      db.companies,
-      db.contacts,
-      db.outreach,
-      db.interviews,
-      db.resumeVersions,
-      db.savedLinks,
-      db.activityEvents,
-      db.preferences,
-    ],
-    async () => {
-      const [
-        companies,
-        contacts,
-        outreach,
-        interviews,
-        resumeVersions,
-        savedLinks,
-        activityEvents,
-        preferences,
-      ] = await Promise.all([
-        db.companies.toArray(),
-        db.contacts.toArray(),
-        db.outreach.toArray(),
-        db.interviews.toArray(),
-        db.resumeVersions.toArray(),
-        db.savedLinks.toArray(),
-        db.activityEvents.toArray(),
-        db.preferences.toArray(),
-      ])
-      return {
-        companies: sortById(companies),
-        contacts: sortById(contacts),
-        outreach: sortById(outreach),
-        interviews: sortById(interviews),
-        resumeVersions: sortById(resumeVersions),
-        // Exports include job portal links only. Cold DM links stay on this device.
-        savedLinks: sortById(savedLinks.filter((link) => link.kind === 'jobPortal')),
-        activityEvents: sortById(activityEvents),
-        preferences: [...preferences].sort((a, b) => a.key.localeCompare(b.key)),
-        searchCounts: normalizeSearchCounts(loadCounts()),
-      }
-    },
-  )
+  return db.transaction('r', [db.savedLinks], async () => {
+    const savedLinks = await db.savedLinks.toArray()
+    const included = savedLinks.filter(
+      (link) =>
+        link.kind === 'jobPortal' || (link.kind === 'coldDm' && Boolean(options.includeColdDm)),
+    )
+    return {
+      savedLinks: sortById(included) as SavedLink[],
+      searchCounts: normalizeSearchCounts(loadCounts()),
+    }
+  })
 }
 
 /** Builds a versioned backup from the current database and home-counter snapshot. */
@@ -79,8 +51,9 @@ export async function createBackup(
   db: TrackHireDatabase = defaultDb,
   now: () => string = () => new Date().toISOString(),
   loadCounts: () => SearchCounts = loadSearchCounts,
+  options: ExportOptions = {},
 ): Promise<BackupFile> {
-  const data = await collectBackupData(db, loadCounts)
+  const data = await collectBackupData(db, loadCounts, options)
   return {
     format: BACKUP_FORMAT,
     formatVersion: BACKUP_FORMAT_VERSION,

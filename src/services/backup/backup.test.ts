@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TrackHireDatabase } from '@/db/database'
 import { createActivityEventRepository } from '@/db/repositories/activityEvents'
-import { createApplicationRepository } from '@/db/repositories/applications'
-import { createCompanyRepository } from '@/db/repositories/companies'
-import { createContactRepository } from '@/db/repositories/contacts'
-import { createInterviewRepository } from '@/db/repositories/interviews'
-import { createOutreachRepository } from '@/db/repositories/outreach'
 import { createPreferencesRepository } from '@/db/repositories/preferences'
-import { createResumeVersionRepository } from '@/db/repositories/resumeVersions'
 import { createSavedLinkRepository } from '@/db/repositories/savedLinks'
 import {
   backupFilename,
@@ -15,11 +9,7 @@ import {
   createBackup,
   serializeBackup,
 } from '@/services/backup/backupExport'
-import {
-  BackupImportError,
-  applyImport,
-  previewImport,
-} from '@/services/backup/backupImport'
+import { applyImport, previewImport } from '@/services/backup/backupImport'
 import {
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
@@ -28,6 +18,7 @@ import {
   type BackupData,
   type BackupFile,
 } from '@/services/backup/backupSchema'
+import { buildTextSummary, textSummaryFilename } from '@/services/backup/textSummary'
 import {
   DEFAULT_SEARCH_COUNTS,
   loadSearchCounts,
@@ -35,7 +26,7 @@ import {
   type SearchCounts,
 } from '@/features/landing/searchCounts'
 import { isQuotaExceededError, storageErrorMessage } from '@/lib/storageErrors'
-import type { Company } from '@/types/domain'
+import type { SavedLink } from '@/types/domain'
 
 let seq = 0
 let db: TrackHireDatabase
@@ -48,6 +39,25 @@ const sampleCounts: SearchCounts = {
   interviews: 2,
   rejected: 3,
   offers: 1,
+}
+
+const STAMP = '2026-12-20T10:00:00.000Z'
+
+const jobLink: SavedLink = {
+  id: 'link-job',
+  kind: 'jobPortal',
+  url: 'https://jobs.example/view/42',
+  createdAt: STAMP,
+  updatedAt: STAMP,
+}
+
+const dmLink: SavedLink = {
+  id: 'link-dm',
+  kind: 'coldDm',
+  url: 'https://chat.example/dm/7',
+  followUpDays: 3,
+  createdAt: STAMP,
+  updatedAt: STAMP,
 }
 
 beforeEach(() => {
@@ -63,70 +73,9 @@ afterEach(async () => {
 })
 
 async function seed(target: TrackHireDatabase) {
-  const companies = createCompanyRepository(target)
-  const acme = await companies.create({
-    name: 'Acme',
-    website: 'https://acme.example',
-    location: 'Berlin',
-  })
-  const resumes = createResumeVersionRepository(target)
-  const resume = await resumes.create({ name: 'Backend' })
-  const applications = createApplicationRepository(target)
-  const application = await applications.create({
-    companyId: acme.id,
-    position: 'Backend Developer',
-    applicationDate: '2026-12-20',
-    status: 'Applied',
-    source: 'LinkedIn',
-    employmentType: 'Full-time',
-    salary: 60000,
-    currency: 'USD',
-    resumeVersionId: resume.id,
-    notes: '=SUM(A1)',
-  })
-  const contacts = createContactRepository(target)
-  const contact = await contacts.create({
-    name: 'Jane Doe',
-    companyId: acme.id,
-    email: 'jane@example.com',
-    designation: 'Recruiter',
-  })
-  const outreach = createOutreachRepository(target)
-  const record = await outreach.create({
-    companyId: acme.id,
-    contactId: contact.id,
-    applicationId: application.id,
-    type: 'Cold Email',
-    responseStatus: 'Replied',
-    sentAt: '2026-12-21',
-    subject: 'Quick question',
-    respondedAt: '2026-12-22',
-    followUpDate: '2026-12-28',
-  })
-  const interviews = createInterviewRepository(target)
-  await interviews.create({
-    applicationId: application.id,
-    round: 'Round 1',
-    type: 'Technical',
-    scheduledAt: '2026-12-28T10:00:00.000Z',
-    interviewer: 'Jane Doe',
-    checklist: [{ id: 't1', label: 'Research company', done: true }],
-  })
-  await target.followUps.add({
-    id: 'legacy-follow-up',
-    title: 'Legacy follow-up',
-    dueAt: '2026-12-28',
-    status: 'pending',
-    createdAt: '2026-12-20T10:00:00.000Z',
-    updatedAt: '2026-12-20T10:00:00.000Z',
-  })
-  const savedLinks = createSavedLinkRepository(target)
-  await savedLinks.create({ kind: 'jobPortal', url: 'https://jobs.example/view/42' })
-  await savedLinks.create({ kind: 'coldDm', url: 'https://chat.example/dm/7', followUpDays: 3 })
-  const preferences = createPreferencesRepository(target)
-  await preferences.set('theme', 'dark')
-  await preferences.set('lastBackupAt', '2026-12-20T09:00:00.000Z')
-  return { acme, resume, application, contact, record }
+  const links = createSavedLinkRepository(target)
+  await links.create({ kind: 'jobPortal', url: jobLink.url })
+  await links.create({ kind: 'coldDm', url: dmLink.url, followUpDays: 3 })
 }
 
 function makeBackup(data: Partial<BackupData> = {}): BackupFile {
@@ -137,14 +86,7 @@ function makeBackup(data: Partial<BackupData> = {}): BackupFile {
     exportedAt: '2026-12-26T10:15:00.000Z',
     appVersion: '0.1.0',
     data: {
-      companies: [],
-      contacts: [],
-      outreach: [],
-      interviews: [],
-      resumeVersions: [],
       savedLinks: [],
-      activityEvents: [],
-      preferences: [],
       searchCounts: { ...DEFAULT_SEARCH_COUNTS },
       ...data,
     },
@@ -157,15 +99,8 @@ function parseOk(text: string): BackupFile {
   return result.backup
 }
 
-const company = (id: string, name: string): Company => ({
-  id,
-  name,
-  createdAt: '2026-12-01T10:00:00.000Z',
-  updatedAt: '2026-12-01T10:00:00.000Z',
-})
-
 describe('backup export', () => {
-  it('creates a versioned snapshot of every table and home counters', async () => {
+  it('exports only counters and job portal links by default', async () => {
     await seed(db)
     saveSearchCounts(sampleCounts)
     const backup = await createBackup(db, () => '2026-12-26T10:15:00.000Z')
@@ -175,20 +110,24 @@ describe('backup export', () => {
     expect(backup.schemaVersion).toBe(1)
     expect(backup.exportedAt).toBe('2026-12-26T10:15:00.000Z')
     expect(backup.appVersion).toBe('0.1.0')
-    expect(backup.data.companies).toHaveLength(1)
-    expect(backup.data.contacts).toHaveLength(1)
-    expect(backup.data.outreach).toHaveLength(1)
-    expect(backup.data.interviews).toHaveLength(1)
-    expect('followUps' in backup.data).toBe(false)
-    expect(backup.data.resumeVersions).toHaveLength(1)
+    expect(Object.keys(backup.data).sort()).toEqual(['savedLinks', 'searchCounts'])
     expect(backup.data.savedLinks).toHaveLength(1)
-    expect(backup.data.savedLinks[0].kind).toBe('jobPortal')
-    expect(backup.data.activityEvents.length).toBeGreaterThan(0)
-    expect(backup.data.preferences).toHaveLength(2)
+    expect(backup.data.savedLinks[0]).toMatchObject({ kind: 'jobPortal', url: jobLink.url })
     expect(backup.data.searchCounts).toEqual(sampleCounts)
 
     const parsed = parseOk(serializeBackup(backup))
     expect(parsed).toEqual(backup)
+  })
+
+  it('includes cold DM links only when asked', async () => {
+    await seed(db)
+    const withDm = await createBackup(db, undefined, undefined, { includeColdDm: true })
+    expect(withDm.data.savedLinks.map((link) => link.kind).sort()).toEqual(['coldDm', 'jobPortal'])
+    const dm = withDm.data.savedLinks.find((link) => link.kind === 'coldDm')
+    expect(dm?.followUpDays).toBe(3)
+
+    const withoutDm = await collectBackupData(db)
+    expect(withoutDm.savedLinks.map((link) => link.kind)).toEqual(['jobPortal'])
   })
 
   it('uses a predictable UTC file name', () => {
@@ -196,12 +135,13 @@ describe('backup export', () => {
     expect(backupFilename('not-a-date')).toBe('trackhire-backup.json')
   })
 
-  it('sorts records by ID for a stable snapshot', async () => {
-    const data = await collectBackupData(db)
-    expect(data.companies).toEqual([])
-    await db.companies.bulkAdd([company('b', 'Beta'), company('a', 'Alpha')])
+  it('sorts links by ID for a stable snapshot', async () => {
+    await db.savedLinks.bulkAdd([
+      { ...jobLink, id: 'b', url: 'https://b.example/1' },
+      { ...jobLink, id: 'a', url: 'https://a.example/1' },
+    ])
     const sorted = await collectBackupData(db)
-    expect(sorted.companies.map((item) => item.id)).toEqual(['a', 'b'])
+    expect(sorted.savedLinks.map((item) => item.id)).toEqual(['a', 'b'])
   })
 })
 
@@ -237,40 +177,19 @@ describe('backup validation', () => {
     })
   })
 
-  it('rejects invalid records and reports the path', () => {
-    const badContact = makeBackup({
-      contacts: [
-        {
-          id: 'ct1',
-          name: '   ',
-          createdAt: '2026-12-20T10:00:00.000Z',
-          updatedAt: '2026-12-20T10:00:00.000Z',
-        },
-      ],
-    })
-    const contactResult = parseBackupText(JSON.stringify(badContact))
-    expect(contactResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
-    if (!contactResult.ok) {
-      expect(contactResult.issues?.some((issue) => issue.includes('contacts.0.name'))).toBe(true)
+  it('rejects invalid links and counters and reports the path', () => {
+    const badUrl = makeBackup({ savedLinks: [{ ...jobLink, url: 'not a url' }] })
+    const urlResult = parseBackupText(JSON.stringify(badUrl))
+    expect(urlResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
+    if (!urlResult.ok) {
+      expect(urlResult.issues?.some((issue) => issue.includes('savedLinks.0.url'))).toBe(true)
     }
 
-    const missingSentAt = makeBackup({
-      companies: [company('c1', 'Acme')],
-      outreach: [
-        {
-          id: 'o1',
-          companyId: 'c1',
-          type: 'Cold Email',
-          responseStatus: 'Sent',
-          createdAt: '2026-12-20T10:00:00.000Z',
-          updatedAt: '2026-12-20T10:00:00.000Z',
-        },
-      ],
-    })
-    const sentResult = parseBackupText(JSON.stringify(missingSentAt))
-    expect(sentResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
-    if (!sentResult.ok) {
-      expect(sentResult.issues?.some((issue) => issue.includes('sentAt'))).toBe(true)
+    const badDays = makeBackup({ savedLinks: [{ ...jobLink, followUpDays: 2 }] })
+    const badDaysResult = parseBackupText(JSON.stringify(badDays))
+    expect(badDaysResult).toMatchObject({ ok: false, code: 'INVALID_DATA' })
+    if (!badDaysResult.ok) {
+      expect(badDaysResult.issues?.some((issue) => issue.includes('followUpDays'))).toBe(true)
     }
 
     const unknownField = { ...makeBackup(), extra: true }
@@ -278,84 +197,6 @@ describe('backup validation', () => {
       ok: false,
       code: 'INVALID_DATA',
     })
-
-    const badTheme = makeBackup({ preferences: [{ key: 'theme', value: 'neon' }] })
-    expect(parseBackupText(JSON.stringify(badTheme))).toMatchObject({
-      ok: false,
-      code: 'INVALID_DATA',
-    })
-
-    const unknownPreference = makeBackup({ preferences: [{ key: 'custom', value: { a: 1 } }] })
-    expect(parseBackupText(JSON.stringify(unknownPreference)).ok).toBe(true)
-  })
-
-  it('rejects duplicate IDs and broken references', () => {
-    const duplicate = makeBackup({
-      companies: [company('c1', 'Acme'), company('c1', 'Beta')],
-    })
-    const duplicateResult = parseBackupText(JSON.stringify(duplicate))
-    expect(duplicateResult).toMatchObject({ ok: false, code: 'INVALID_REFERENCES' })
-    if (!duplicateResult.ok) {
-      expect(duplicateResult.issues?.some((issue) => issue.includes('duplicate id'))).toBe(true)
-    }
-
-    const brokenOutreach = makeBackup({
-      companies: [company('c1', 'Acme')],
-      outreach: [
-        {
-          id: 'o1',
-          companyId: 'c1',
-          contactId: 'missing-contact',
-          type: 'Cold Email',
-          responseStatus: 'Not Sent',
-          createdAt: '2026-12-20T10:00:00.000Z',
-          updatedAt: '2026-12-20T10:00:00.000Z',
-        },
-      ],
-    })
-    expect(parseBackupText(JSON.stringify(brokenOutreach))).toMatchObject({
-      ok: false,
-      code: 'INVALID_REFERENCES',
-    })
-
-    const duplicateCompanyNames = makeBackup({
-      companies: [company('c1', 'Acme'), company('c2', ' acme ')],
-    })
-    expect(parseBackupText(JSON.stringify(duplicateCompanyNames))).toMatchObject({
-      ok: false,
-      code: 'INVALID_REFERENCES',
-    })
-  })
-
-  it('drops the removed goals and followUps tables from older backups', () => {
-    const legacy = {
-      ...makeBackup(),
-      data: {
-        ...makeBackup().data,
-        goals: [],
-        followUps: [
-          {
-            id: 'f1',
-            title: 'Old follow-up',
-            dueAt: '2026-12-28',
-            status: 'pending',
-            createdAt: '2026-12-20T10:00:00.000Z',
-            updatedAt: '2026-12-20T10:00:00.000Z',
-          },
-        ],
-      },
-    }
-    const parsed = parseOk(JSON.stringify(legacy))
-    expect('goals' in parsed.data).toBe(false)
-    expect('followUps' in parsed.data).toBe(false)
-  })
-
-  it('defaults missing home counters to zero and rejects invalid counters', () => {
-    const legacyBase = makeBackup()
-    const legacyData = { ...legacyBase.data } as Record<string, unknown>
-    delete legacyData.searchCounts
-    const parsed = parseOk(JSON.stringify({ ...legacyBase, data: legacyData }))
-    expect(parsed.data.searchCounts).toEqual(DEFAULT_SEARCH_COUNTS)
 
     const negative = makeBackup({
       searchCounts: { ...DEFAULT_SEARCH_COUNTS, applied: -1 },
@@ -367,79 +208,86 @@ describe('backup validation', () => {
         true,
       )
     }
+  })
 
-    const fractional = makeBackup({
-      searchCounts: { ...DEFAULT_SEARCH_COUNTS, offers: 1.5 },
+  it('rejects duplicate IDs and duplicate links', () => {
+    const duplicate = makeBackup({
+      savedLinks: [jobLink, { ...jobLink, url: 'https://other.example/1' }],
     })
-    expect(parseBackupText(JSON.stringify(fractional))).toMatchObject({
+    const duplicateResult = parseBackupText(JSON.stringify(duplicate))
+    expect(duplicateResult).toMatchObject({ ok: false, code: 'INVALID_REFERENCES' })
+    if (!duplicateResult.ok) {
+      expect(duplicateResult.issues?.some((issue) => issue.includes('duplicate id'))).toBe(true)
+    }
+
+    const duplicateUrl = makeBackup({ savedLinks: [jobLink, { ...jobLink, id: 'second' }] })
+    expect(parseBackupText(JSON.stringify(duplicateUrl))).toMatchObject({
       ok: false,
-      code: 'INVALID_DATA',
+      code: 'INVALID_REFERENCES',
     })
   })
 
-  it('allows activity events that point to records no longer present', () => {
-    const history = makeBackup({
-      activityEvents: [
-        {
-          id: 'e1',
-          entityType: 'application',
-          entityId: 'deleted-application',
-          eventType: 'application.status_changed',
-          description: 'Status changed from Applied to Rejected',
-          occurredAt: '2026-12-20T10:00:00.000Z',
-          metadata: { from: 'Applied', to: 'Rejected' },
-        },
-      ],
-    })
-    expect(parseOk(JSON.stringify(history)).data.activityEvents).toHaveLength(1)
+  it('drops old tables from legacy backups and defaults missing counters', () => {
+    const legacyData: Record<string, unknown> = {
+      savedLinks: [jobLink],
+      goals: [],
+      applications: [],
+      followUps: [],
+      companies: [],
+      contacts: [],
+      outreach: [],
+      interviews: [],
+      resumeVersions: [],
+      activityEvents: [],
+      preferences: [],
+    }
+    const parsed = parseOk(JSON.stringify({ ...makeBackup(), data: legacyData }))
+    expect(Object.keys(parsed.data).sort()).toEqual(['savedLinks', 'searchCounts'])
+    expect(parsed.data.savedLinks).toEqual([jobLink])
+    expect(parsed.data.searchCounts).toEqual(DEFAULT_SEARCH_COUNTS)
   })
 })
 
 describe('round-trip import', () => {
-  it('replaces all data and matches the original records and counters exactly', async () => {
+  it('replaces links and counters and matches the backup exactly', async () => {
     await seed(db)
     saveSearchCounts(sampleCounts)
-    const backup = parseOk(serializeBackup(await createBackup(db)))
-    const expected = await collectBackupData(db)
+    const backup = parseOk(
+      serializeBackup(await createBackup(db, undefined, undefined, { includeColdDm: true })),
+    )
+    const expected = await collectBackupData(db, undefined, { includeColdDm: true })
     localStorage.clear()
 
     const result = await applyImport(otherDb, backup, 'replace')
     expect(result.mode).toBe('replace')
-    expect(result.inserted.companies).toBe(1)
-    expect(result.inserted.savedLinks).toBe(1)
-    expect(result.inserted.preferences).toBe(2)
+    expect(result.inserted.savedLinks).toBe(2)
     expect(result.skipped).toBe(0)
     expect(loadSearchCounts()).toEqual(sampleCounts)
 
-    const actual = await collectBackupData(otherDb)
+    const actual = await collectBackupData(otherDb, undefined, { includeColdDm: true })
     expect(actual).toEqual(expected)
   })
 
-  it('previews an empty database and a database with the same records', async () => {
+  it('previews an empty database and a database with the same links', async () => {
     await seed(db)
     const backup = parseOk(serializeBackup(await createBackup(db)))
 
     const emptyPreview = await previewImport(otherDb, backup)
     expect(emptyPreview.exportedAt).toBe(backup.exportedAt)
-    const recordCount = 6 + backup.data.activityEvents.length
-    expect(emptyPreview.totalRecords).toBe(recordCount)
-    expect(emptyPreview.preferenceCount).toBe(2)
+    expect(emptyPreview.totalRecords).toBe(1)
     expect(emptyPreview.skippedRecords).toBe(0)
-    expect(emptyPreview.newRecords).toBe(recordCount + 2)
-    expect(emptyPreview.mergeBlocked).toBe(false)
+    expect(emptyPreview.newRecords).toBe(1)
 
     await applyImport(otherDb, backup, 'replace')
     const samePreview = await previewImport(otherDb, backup)
     expect(samePreview.newRecords).toBe(0)
-    expect(samePreview.skippedRecords).toBe(recordCount + 2)
-    expect(samePreview.existing.companies).toBe(1)
-    expect(samePreview.existing.preferences).toBe(2)
-    expect(samePreview.mergeBlocked).toBe(false)
+    expect(samePreview.skippedRecords).toBe(1)
+    expect(samePreview.existing.savedLinks).toBe(1)
   })
 })
 
 describe('merge import', () => {
-  it('adds new records and skips existing IDs without changing them', async () => {
+  it('adds new links and skips existing IDs without changing them', async () => {
     await seed(db)
     const backup = parseOk(serializeBackup(await createBackup(db)))
     await applyImport(otherDb, backup, 'replace')
@@ -447,73 +295,34 @@ describe('merge import', () => {
     const extra = parseOk(
       JSON.stringify(
         makeBackup({
-          companies: [{ ...company('new-company', 'New Co'), location: 'Paris' }],
-          contacts: [
-            {
-              id: 'new-contact',
-              companyId: 'new-company',
-              name: 'New Person',
-              createdAt: '2026-12-20T10:00:00.000Z',
-              updatedAt: '2026-12-20T10:00:00.000Z',
-            },
-          ],
+          savedLinks: [{ ...jobLink, id: 'new-link', url: 'https://new.example/job/1' }],
         }),
       ),
     )
     const merged = await applyImport(otherDb, extra, 'merge')
-    expect(merged.inserted.companies).toBe(1)
-    expect(merged.inserted.contacts).toBe(1)
-    expect(merged.inserted.preferences).toBe(0)
+    expect(merged.inserted.savedLinks).toBe(1)
     expect(merged.skipped).toBe(0)
 
     const afterMerge = await collectBackupData(otherDb)
-    expect(afterMerge.companies).toHaveLength(2)
-    expect(afterMerge.contacts).toHaveLength(2)
+    expect(afterMerge.savedLinks).toHaveLength(2)
 
-    // Merging the original again skips all existing entries and changes nothing.
     const before = await collectBackupData(otherDb)
     const second = await applyImport(otherDb, backup, 'merge')
-    expect(second.inserted.companies).toBe(0)
-    expect(second.skipped).toBe(6 + 2 + backup.data.activityEvents.length)
+    expect(second.inserted.savedLinks).toBe(0)
+    expect(second.skipped).toBe(1)
     expect(await collectBackupData(otherDb)).toEqual(before)
   })
 
-  it('keeps cold DM links out of backups and keeps them on replace', async () => {
-    await seed(db)
-    const backup = parseOk(serializeBackup(await createBackup(db)))
-    expect(backup.data.savedLinks.map((link) => link.kind)).toEqual(['jobPortal'])
-
+  it('replace clears existing links that are not in the backup', async () => {
     const links = createSavedLinkRepository(otherDb)
     await links.create({ kind: 'jobPortal', url: 'https://old.example/job/1' })
     await links.create({ kind: 'coldDm', url: 'https://chat.example/dm/9', followUpDays: 2 })
+
+    const backup = parseOk(JSON.stringify(makeBackup({ savedLinks: [jobLink] })))
     await applyImport(otherDb, backup, 'replace')
 
     const after = await links.list()
-    expect(after).toHaveLength(2)
-    expect(after.filter((link) => link.kind === 'jobPortal').map((link) => link.url)).toEqual([
-      'https://jobs.example/view/42',
-    ])
-    expect(after.filter((link) => link.kind === 'coldDm').map((link) => link.url)).toEqual([
-      'https://chat.example/dm/9',
-    ])
-  })
-
-  it('rejects a backup that contains a cold DM link', () => {
-    const withColdDm = makeBackup({
-      savedLinks: [
-        {
-          id: 'link-1',
-          kind: 'coldDm',
-          url: 'https://chat.example/dm/1',
-          createdAt: '2026-12-20T10:00:00.000Z',
-          updatedAt: '2026-12-20T10:00:00.000Z',
-        } as never,
-      ],
-    })
-    expect(parseBackupText(JSON.stringify(withColdDm))).toMatchObject({
-      ok: false,
-      code: 'INVALID_DATA',
-    })
+    expect(after.map((link) => link.url)).toEqual([jobLink.url])
   })
 
   it('fills empty home counters from a merge and keeps existing counters', async () => {
@@ -530,44 +339,51 @@ describe('merge import', () => {
     expect(loadSearchCounts()).toEqual(incomingCounts)
   })
 
-  it('blocks merge when a company name exists with a different ID', async () => {
-    await seed(db)
-    const backup = parseOk(serializeBackup(await createBackup(db)))
-    const otherCompanies = createCompanyRepository(otherDb)
-    await otherCompanies.create({ name: 'acme' })
-
-    const preview = await previewImport(otherDb, backup)
-    expect(preview.companyNameConflicts).toEqual(['Acme'])
-    expect(preview.mergeBlocked).toBe(true)
-
-    await expect(applyImport(otherDb, backup, 'merge')).rejects.toBeInstanceOf(BackupImportError)
-    const companies = await otherDb.companies.toArray()
-    expect(companies).toHaveLength(1)
-    expect(companies[0].name).toBe('acme')
-  })
-
-  it('rolls back replace when a write fails', async () => {
-    const original = createCompanyRepository(otherDb)
-    const kept = await original.create({ name: 'Original Co' })
-    await createApplicationRepository(otherDb).create({
-      companyId: kept.id,
-      position: 'Kept role',
-      applicationDate: '2026-12-01',
-      status: 'Applied',
+  it('rolls back replace when a write fails and says why', async () => {
+    await createSavedLinkRepository(otherDb).create({
+      kind: 'jobPortal',
+      url: 'https://keep.example/job/1',
     })
 
-    const backup = makeBackup({
-      companies: [company('imported-company', 'Imported Co')],
-    })
-    const spy = vi.spyOn(otherDb.companies, 'bulkAdd').mockRejectedValueOnce(new Error('Storage full'))
+    const backup = parseOk(JSON.stringify(makeBackup({ savedLinks: [jobLink] })))
+    const spy = vi
+      .spyOn(otherDb.savedLinks, 'bulkAdd')
+      .mockRejectedValueOnce(new Error('Storage full'))
     try {
-      await expect(applyImport(otherDb, backup, 'replace')).rejects.toThrow('Storage full')
+      await expect(applyImport(otherDb, backup, 'replace')).rejects.toThrow(
+        /Storage full/,
+      )
     } finally {
       spy.mockRestore()
     }
 
     const afterFailure = await collectBackupData(otherDb)
-    expect(afterFailure.companies.map((item) => item.name)).toEqual(['Original Co'])
+    expect(afterFailure.savedLinks.map((item) => item.url)).toEqual(['https://keep.example/job/1'])
+  })
+})
+
+describe('plain text export', () => {
+  it('writes counters and links in plain language and hides DM links when not included', () => {
+    const text = buildTextSummary({
+      savedLinks: [jobLink],
+      searchCounts: sampleCounts,
+      exportedAt: '2026-12-26T10:15:00.000Z',
+    })
+    expect(text).toContain('TrackHire export')
+    expect(text).toContain('Jobs applied: 7')
+    expect(text).toContain('Offers: 1')
+    expect(text).toContain(jobLink.url)
+    expect(text).not.toContain('Cold DM links')
+
+    const withDm = buildTextSummary({
+      savedLinks: [jobLink, dmLink],
+      searchCounts: sampleCounts,
+      exportedAt: '2026-12-26T10:15:00.000Z',
+    })
+    expect(withDm).toContain('Cold DM links')
+    expect(withDm).toContain(dmLink.url)
+    expect(withDm).toContain('Follow up after: 3 days')
+    expect(textSummaryFilename('2026-12-26')).toBe('trackhire-summary-2026-12-26.txt')
   })
 })
 

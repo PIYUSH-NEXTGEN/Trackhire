@@ -4,16 +4,7 @@ import {
   saveSearchCounts,
   type SearchCounts,
 } from '@/features/landing/searchCounts'
-import type {
-  ActivityEvent,
-  Company,
-  Contact,
-  Interview,
-  Outreach,
-  Preference,
-  ResumeVersion,
-  SavedLink,
-} from '@/types/domain'
+import type { SavedLink } from '@/types/domain'
 import {
   BACKUP_DATA_KEYS,
   validateBackupIntegrity,
@@ -39,7 +30,6 @@ function emptyCounts(): Record<BackupDataKey, number> {
 }
 
 function keysOfTable(data: BackupData, key: BackupDataKey): string[] {
-  if (key === 'preferences') return data.preferences.map((preference) => preference.key)
   return data[key].map((record) => record.id)
 }
 
@@ -47,67 +37,13 @@ function sortedKeys(keys: unknown[]): Set<string> {
   return new Set(keys.map((key) => String(key)))
 }
 
-const TABLE_LABELS: Record<BackupDataKey, string> = {
-  companies: 'company',
-  contacts: 'contact',
-  outreach: 'outreach record',
-  interviews: 'interview',
-  resumeVersions: 'resume version',
-  savedLinks: 'job portal link',
-  activityEvents: 'activity event',
-  preferences: 'preference',
-}
-
-/**
- * Reads the primary keys currently in the database, per table, in one read transaction.
- */
+/** Reads the saved link IDs currently in the database. */
 export async function readExistingKeys(
   db: TrackHireDatabase = defaultDb,
 ): Promise<Record<BackupDataKey, Set<string>>> {
-  return db.transaction(
-    'r',
-    [
-      db.companies,
-      db.contacts,
-      db.outreach,
-      db.interviews,
-      db.resumeVersions,
-      db.savedLinks,
-      db.activityEvents,
-      db.preferences,
-    ],
-    async () => {
-      const [
-        companies,
-        contacts,
-        outreach,
-        interviews,
-        resumeVersions,
-        savedLinks,
-        activityEvents,
-        preferences,
-      ] = await Promise.all([
-        db.companies.toCollection().primaryKeys(),
-        db.contacts.toCollection().primaryKeys(),
-        db.outreach.toCollection().primaryKeys(),
-        db.interviews.toCollection().primaryKeys(),
-        db.resumeVersions.toCollection().primaryKeys(),
-        db.savedLinks.toCollection().primaryKeys(),
-        db.activityEvents.toCollection().primaryKeys(),
-        db.preferences.toCollection().primaryKeys(),
-      ])
-      return {
-        companies: sortedKeys(companies),
-        contacts: sortedKeys(contacts),
-        outreach: sortedKeys(outreach),
-        interviews: sortedKeys(interviews),
-        resumeVersions: sortedKeys(resumeVersions),
-        savedLinks: sortedKeys(savedLinks),
-        activityEvents: sortedKeys(activityEvents),
-        preferences: sortedKeys(preferences),
-      }
-    },
-  )
+  return db.transaction('r', [db.savedLinks], async () => ({
+    savedLinks: sortedKeys(await db.savedLinks.toCollection().primaryKeys()),
+  }))
 }
 
 export interface BackupPreview {
@@ -115,19 +51,14 @@ export interface BackupPreview {
   appVersion: string
   /** Number of records in each table of the backup. */
   counts: Record<BackupDataKey, number>
-  /** Entity records only (everything except preferences). */
+  /** Saved links in the backup. */
   totalRecords: number
-  preferenceCount: number
-  /** Incoming records whose ID (or preference key) already exists in this browser. */
+  /** Incoming saved links whose ID already exists in this browser. */
   existing: Record<BackupDataKey, number>
-  /** Incoming records that do not exist in this browser yet. */
+  /** Incoming saved links that do not exist in this browser yet. */
   newRecords: number
-  /** Incoming records that merge will skip because their ID already exists. */
+  /** Incoming saved links that merge will skip because their ID already exists. */
   skippedRecords: number
-  /** Company names in the backup that exist in this browser with a different ID. */
-  companyNameConflicts: string[]
-  /** True when merge cannot run safely because of company name conflicts. */
-  mergeBlocked: boolean
 }
 
 export async function previewImport(
@@ -148,28 +79,14 @@ export async function previewImport(
   const totalExisting = BACKUP_DATA_KEYS.reduce((sum, key) => sum + existing[key], 0)
   const totalItems = BACKUP_DATA_KEYS.reduce((sum, key) => sum + counts[key], 0)
 
-  const dbCompanies = await db.companies.toArray()
-  const dbCompanyIdsByName = new Map(
-    dbCompanies.map((company) => [company.name.trim().toLowerCase(), company.id]),
-  )
-  const companyNameConflicts = data.companies
-    .filter((company) => {
-      const existingId = dbCompanyIdsByName.get(company.name.trim().toLowerCase())
-      return existingId !== undefined && existingId !== company.id
-    })
-    .map((company) => company.name)
-
   return {
     exportedAt: backup.exportedAt,
     appVersion: backup.appVersion,
     counts,
-    totalRecords: totalItems - counts.preferences,
-    preferenceCount: counts.preferences,
+    totalRecords: totalItems,
     existing,
     newRecords: totalItems - totalExisting,
     skippedRecords: totalExisting,
-    companyNameConflicts,
-    mergeBlocked: companyNameConflicts.length > 0,
   }
 }
 
@@ -181,93 +98,28 @@ export interface ImportResult {
   skipped: number
 }
 
-async function replaceAll(
-  db: TrackHireDatabase,
-  data: BackupData,
-): Promise<ImportResult> {
-  await Promise.all([
-    db.companies.clear(),
-    db.contacts.clear(),
-    db.outreach.clear(),
-    db.interviews.clear(),
-    db.resumeVersions.clear(),
-    // Cold DM links are not in backups, so replace keeps them on this device.
-    db.savedLinks.where('kind').equals('jobPortal').delete(),
-    db.activityEvents.clear(),
-    db.preferences.clear(),
-  ])
-  await Promise.all([
-    data.companies.length > 0 ? db.companies.bulkAdd(data.companies) : undefined,
-    data.contacts.length > 0 ? db.contacts.bulkAdd(data.contacts) : undefined,
-    data.outreach.length > 0 ? db.outreach.bulkAdd(data.outreach) : undefined,
-    data.interviews.length > 0 ? db.interviews.bulkAdd(data.interviews) : undefined,
-    data.resumeVersions.length > 0 ? db.resumeVersions.bulkAdd(data.resumeVersions) : undefined,
-    data.savedLinks.length > 0 ? db.savedLinks.bulkAdd(data.savedLinks) : undefined,
-    data.activityEvents.length > 0 ? db.activityEvents.bulkAdd(data.activityEvents) : undefined,
-    data.preferences.length > 0 ? db.preferences.bulkAdd(data.preferences) : undefined,
-  ])
-  return { mode: 'replace', inserted: emptyCountsWithCounts(data), skipped: 0 }
-}
-
 function emptyCountsWithCounts(data: BackupData): Record<BackupDataKey, number> {
   const inserted = emptyCounts()
   for (const key of BACKUP_DATA_KEYS) inserted[key] = keysOfTable(data, key).length
   return inserted
 }
 
-function mergeTable<T, K extends string>(
-  table: {
-    toCollection(): { primaryKeys(): Promise<unknown[]> }
-    bulkAdd(items: T[]): Promise<unknown>
-  },
-  records: T[],
-  keyOf: (record: T) => K,
-): Promise<{ added: number; skipped: number }> {
-  return table.toCollection().primaryKeys().then(async (existingKeys) => {
-    const existing = sortedKeys(existingKeys)
-    const toAdd = records.filter((record) => !existing.has(keyOf(record)))
-    if (toAdd.length > 0) await table.bulkAdd(toAdd)
-    return { added: toAdd.length, skipped: records.length - toAdd.length }
-  })
+async function replaceAll(
+  db: TrackHireDatabase,
+  data: BackupData,
+): Promise<ImportResult> {
+  await db.savedLinks.clear()
+  if (data.savedLinks.length > 0) await db.savedLinks.bulkAdd(data.savedLinks)
+  return { mode: 'replace', inserted: emptyCountsWithCounts(data), skipped: 0 }
 }
 
 async function mergeAll(db: TrackHireDatabase, data: BackupData): Promise<ImportResult> {
-  const dbCompanies = await db.companies.toArray()
-  const dbCompanyIdsByName = new Map(
-    dbCompanies.map((company) => [company.name.trim().toLowerCase(), company.id]),
-  )
-  const conflicts = data.companies.filter((company) => {
-    const existingId = dbCompanyIdsByName.get(company.name.trim().toLowerCase())
-    return existingId !== undefined && existingId !== company.id
-  })
-  if (conflicts.length > 0) {
-    const names = conflicts
-      .slice(0, 3)
-      .map((company) => `"${company.name}"`)
-      .join(', ')
-    const more = conflicts.length > 3 ? ` and ${conflicts.length - 3} more` : ''
-    throw new BackupImportError(
-      `Cannot merge: the company ${names}${more} already exists with a different ID. Use "Replace all data" instead, or edit the backup.`,
-    )
-  }
-
-  const results = await Promise.all([
-    mergeTable<Company, string>(db.companies, data.companies, (r) => r.id),
-    mergeTable<Contact, string>(db.contacts, data.contacts, (r) => r.id),
-    mergeTable<Outreach, string>(db.outreach, data.outreach, (r) => r.id),
-    mergeTable<Interview, string>(db.interviews, data.interviews, (r) => r.id),
-    mergeTable<ResumeVersion, string>(db.resumeVersions, data.resumeVersions, (r) => r.id),
-    mergeTable<SavedLink, string>(db.savedLinks, data.savedLinks, (r) => r.id),
-    mergeTable<ActivityEvent, string>(db.activityEvents, data.activityEvents, (r) => r.id),
-    mergeTable<Preference, string>(db.preferences, data.preferences, (r) => r.key),
-  ])
+  const existingKeys = sortedKeys(await db.savedLinks.toCollection().primaryKeys())
+  const toAdd: SavedLink[] = data.savedLinks.filter((link) => !existingKeys.has(link.id))
+  if (toAdd.length > 0) await db.savedLinks.bulkAdd(toAdd)
   const inserted = emptyCounts()
-  let skipped = 0
-  BACKUP_DATA_KEYS.forEach((key, index) => {
-    inserted[key] = results[index].added
-    skipped += results[index].skipped
-  })
-  return { mode: 'merge', inserted, skipped }
+  inserted.savedLinks = toAdd.length
+  return { mode: 'merge', inserted, skipped: data.savedLinks.length - toAdd.length }
 }
 
 function restoreSearchCounts(counts: SearchCounts, mode: ImportMode): void {
@@ -280,16 +132,20 @@ function restoreSearchCounts(counts: SearchCounts, mode: ImportMode): void {
   if (!hasCurrentCounts) saveSearchCounts(counts)
 }
 
+function errorDetail(error: unknown): string {
+  if (error instanceof Error && error.message.trim() !== '') return error.message.trim()
+  if (typeof error === 'string' && error.trim() !== '') return error.trim()
+  return ''
+}
+
 /**
  * Applies a validated backup in one read-write transaction.
- * - merge: adds records whose ID is not in the database; skips existing IDs and
- *   existing preference keys without changing them. Company name conflicts with a
- *   different ID block the merge. Home counters are only filled when the browser has
- *   no counter values yet.
- * - replace: clears every table and writes the backup data. Activity events and
- *   preferences are replaced too, and home counters are restored from the backup.
- *   Cold DM links are not in backups, so they stay on this device.
+ * - merge: adds saved links whose ID is not in the database; skips existing IDs.
+ *   Home counters are only filled when the browser has no counter values yet.
+ * - replace: clears the saved links and writes the backup links. Home counters are
+ *   restored from the backup.
  * If any database write fails, the transaction rolls back and the database is unchanged.
+ * Errors are thrown with a clear message that says why the restore failed.
  */
 export async function applyImport(
   db: TrackHireDatabase = defaultDb,
@@ -299,32 +155,25 @@ export async function applyImport(
   const integrityIssues = validateBackupIntegrity(backup.data)
   if (integrityIssues.length > 0) {
     throw new BackupImportError(
-      'This backup contains duplicate IDs or links to missing records. Nothing was changed.',
+      `This backup contains duplicate IDs or links. Nothing was changed. ${integrityIssues[0]}`,
     )
   }
 
-  const result = await db.transaction(
-    'rw',
-    [
-      db.companies,
-      db.contacts,
-      db.outreach,
-      db.interviews,
-      db.resumeVersions,
-      db.savedLinks,
-      db.activityEvents,
-      db.preferences,
-    ],
-    async () => {
+  let result: ImportResult
+  try {
+    result = await db.transaction('rw', [db.savedLinks], async () => {
       if (mode === 'replace') return replaceAll(db, backup.data)
       return mergeAll(db, backup.data)
-    },
-  )
+    })
+  } catch (error) {
+    if (error instanceof BackupImportError) throw error
+    const detail = errorDetail(error)
+    throw new BackupImportError(
+      detail
+        ? `Restore failed: ${detail} Nothing was changed.`
+        : 'Restore failed while writing browser storage. Nothing was changed.',
+    )
+  }
   restoreSearchCounts(backup.data.searchCounts, mode)
   return result
-}
-
-/** Human-readable table name for messages. */
-export function backupTableLabel(key: BackupDataKey): string {
-  return TABLE_LABELS[key]
 }

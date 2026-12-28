@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Bell, Database, Download, Lock } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { BackupRestorePanel } from '@/features/backup/BackupRestorePanel'
 import { cn } from '@/lib/cn'
@@ -15,26 +15,7 @@ import {
   type FollowUpNotificationPermission,
 } from '@/lib/followUpNotifications'
 
-const STORAGE_NOTES = [
-  {
-    icon: Database,
-    title: 'Records & counters',
-    text: 'Saved job links, outreach, activity history, preferences, and home-page counters stay on this device.',
-  },
-  {
-    icon: Lock,
-    title: 'Not encrypted at rest',
-    text: 'Anyone who can open this browser profile can read your TrackHire data.',
-  },
-  {
-    icon: Download,
-    title: 'Keep a backup',
-    text: 'Clearing site data, switching browsers, or losing this profile removes access to your records and counters.',
-  },
-]
-
 const SETTINGS_LINKS = [
-  { href: '#local-data', label: 'Local data' },
   { href: '#notifications', label: 'Notifications' },
   { href: '#backup', label: 'Backup & Restore' },
   { href: '#backup-export', label: 'Export' },
@@ -215,7 +196,7 @@ export function SettingsPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Settings"
-        description="Manage local data, export backups, and restore your job search."
+        description="Manage notifications, export backups, and restore your job search."
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-12">
@@ -237,37 +218,6 @@ export function SettingsPage() {
         </aside>
 
         <div className="flex min-w-0 flex-col gap-12">
-          <section
-            id="local-data"
-            aria-labelledby="storage-heading"
-            className="flex scroll-mt-24 flex-col gap-6"
-          >
-            <div>
-              <h2 id="storage-heading" className="text-base font-semibold text-text">
-                Local data
-              </h2>
-              <p className="mt-1 max-w-2xl text-sm text-text-muted">
-                There is no account and no server copy. Your records live in IndexedDB and your
-                home-page counters live in this browser&apos;s local storage.
-              </p>
-            </div>
-            <ul className="flex flex-col divide-y divide-border border-y border-border">
-              {STORAGE_NOTES.map((note) => (
-                <li key={note.title} className="flex items-start gap-4 py-4">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                    <note.icon size={15} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-medium text-text">{note.title}</h3>
-                    <p className="mt-0.5 max-w-2xl text-sm leading-6 text-text-muted">
-                      {note.text}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-
           <FollowUpNotificationsSection />
 
           <BackupRestorePanel />
