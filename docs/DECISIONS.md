@@ -6,7 +6,8 @@ Current architecture and product decisions for TrackHire.
 
 React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + React Router 7 + Dexie 4 + Zod +
 Zustand + date-fns + Lucide. Vitest, Testing Library, jsdom, and fake-indexeddb for
-tests; Playwright for the production preview check.
+unit/integration/component tests; Playwright for browser E2E tests (`npm run test:e2e`)
+and the production preview check.
 
 ## D-002: Local-first storage
 
@@ -36,7 +37,9 @@ merge only when current counters are all zero. If counters cannot be saved to lo
 storage, the error says the links were restored but counters were not saved.
 
 "Export plain text" is a main export next to JSON and downloads a readable summary of
-the same data. It also updates the backup reminder.
+the same data. It also updates the backup reminder. Without `lastBackupAt`, the reminder
+uses the oldest valid timestamp across saved links and legacy activity events, so a
+newer saved link cannot hide an older first-use date.
 
 ## D-005: Follow-ups and notifications
 
@@ -63,5 +66,8 @@ Suspense. Pages share a top navigation bar. Animations use CSS keyframes and res
 Applications, contacts, interviews, outreach, resumes, analytics, scheduled follow-ups,
 and CSV export were removed from the current app. Their unused feature files,
 repositories, analytics services, CSV helpers, and outdated browser check script were
-deleted. Legacy database tables remain in the Dexie schema so existing databases open
-without data loss; they are not shown or exported.
+deleted. Legacy database tables from older schemas are kept so existing databases open
+without data loss. They are not part of current features or normal backups, but
+Settings -> Legacy data detects the tables that exist in the open database (including
+`goals` in upgraded version 1 databases), reports counts, and offers a separate JSON
+export and confirmed deletion.

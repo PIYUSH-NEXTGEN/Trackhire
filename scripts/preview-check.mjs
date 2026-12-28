@@ -77,7 +77,7 @@ await step('service worker registers, controls the page, and caches the shell', 
 })
 
 await step('save a link, go offline, reload, and navigate lazy pages', async () => {
-  await page.getByLabel('Job portal link').fill('https://jobs.example/offline')
+  await page.getByRole('textbox', { name: 'Job portal link' }).fill('https://jobs.example/offline')
   await page.getByRole('button', { name: 'Save job portal link' }).click()
   await page.getByText('jobs.example').waitFor()
 
@@ -87,11 +87,11 @@ await step('save a link, go offline, reload, and navigate lazy pages', async () 
   await page.getByRole('link', { name: 'jobs.example' }).waitFor()
 
   // These pages were never opened online, so this proves lazy chunks are precached.
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
   await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor()
   await page.getByRole('heading', { name: 'Backup & Restore', level: 2 }).waitFor()
 
-  await page.getByRole('link', { name: 'Calendar' }).click()
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click()
   await page.getByRole('heading', { name: 'Calendar', level: 1 }).waitFor()
   await context.setOffline(false)
 })

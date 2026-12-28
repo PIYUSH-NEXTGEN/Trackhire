@@ -162,9 +162,9 @@ The text file is not used for restore.
 
 - `lastBackupAt` (preference in IndexedDB) is written after a JSON or plain text export.
 - The reminder is due when `lastBackupAt` is more than 14 days old.
-- If no `lastBackupAt` is stored, the reminder is due when the oldest saved link or the
-  oldest legacy activity event is more than 14 days old. New workspaces get 14 days
-  before the first reminder.
+- If no `lastBackupAt` is stored, the reminder is due when the oldest valid timestamp
+  across saved links and legacy activity events is more than 14 days old. Invalid dates
+  are ignored. New workspaces get 14 days before the first reminder.
 - The reminder is a slim banner with a link to Settings → Backup & Restore. It can be
   dismissed for the current browser session and is hidden on Settings.
 
