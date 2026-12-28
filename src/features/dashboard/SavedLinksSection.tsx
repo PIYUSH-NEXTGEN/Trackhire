@@ -154,12 +154,14 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
       followUpDays = parsed.days
     }
 
+    const submittedUrl = url
+    const submittedDays = days
     setSaving(true)
     setError(null)
     try {
-      await savedLinkRepository.create({ kind, url, followUpDays })
-      setUrl('')
-      setDays('')
+      await savedLinkRepository.create({ kind, url: submittedUrl, followUpDays })
+      setUrl((current) => (current === submittedUrl ? '' : current))
+      setDays((current) => (current === submittedDays ? '' : current))
       await onChanged()
     } catch (caught) {
       showError(
