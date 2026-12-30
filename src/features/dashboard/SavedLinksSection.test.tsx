@@ -102,6 +102,57 @@ describe('SavedLinksSection job portal links', () => {
   })
 })
 
+describe('SavedLinksSection editing', () => {
+  it('edits a job portal link URL and edits cold DM follow-up days', async () => {
+    const user = userEvent.setup()
+    const job: SavedLink = {
+      id: 'job-edit',
+      kind: 'jobPortal',
+      url: 'https://jobs.example/view/1',
+      createdAt: '2026-12-24T10:00:00.000Z',
+      updatedAt: '2026-12-24T10:00:00.000Z',
+    }
+    await db.savedLinks.add(job)
+    render(<Harness kind="jobPortal" initialItems={[job]} today="2026-12-28" />)
+
+    await user.click(screen.getByRole('button', { name: 'Edit jobs.example link' }))
+    const urlInput = screen.getByLabelText('Edit link URL for jobs.example')
+    await user.clear(urlInput)
+    await user.type(urlInput, 'https://linkedin.com/jobs/view/77')
+    await user.click(screen.getByRole('button', { name: 'Save changes for jobs.example' }))
+
+    expect(await screen.findByText('linkedin.com')).toBeInTheDocument()
+    expect((await db.savedLinks.get('job-edit'))?.url).toBe(
+      'https://linkedin.com/jobs/view/77',
+    )
+  })
+
+  it('edits follow-up days for a cold DM link', async () => {
+    const user = userEvent.setup()
+    const dm: SavedLink = {
+      id: 'dm-edit',
+      kind: 'coldDm',
+      url: 'https://chat.example/dm/1',
+      followUpDays: 2,
+      createdAt: '2026-12-24T10:00:00.000Z',
+      updatedAt: '2026-12-24T10:00:00.000Z',
+    }
+    await db.savedLinks.add(dm)
+    render(<Harness kind="coldDm" initialItems={[dm]} today="2026-12-28" />)
+
+    await user.click(screen.getByRole('button', { name: 'Edit chat.example link' }))
+    const daysInput = screen.getByLabelText('Edit follow-up days for chat.example')
+    await user.clear(daysInput)
+    await user.type(daysInput, '6')
+    await user.click(screen.getByRole('button', { name: 'Save changes for chat.example' }))
+
+    await waitFor(async () =>
+      expect((await db.savedLinks.get('dm-edit'))?.followUpDays).toBe(6),
+    )
+    expect(await screen.findByText(/^Follow up /)).toBeInTheDocument()
+  })
+})
+
 describe('SavedLinksSection follow-up and removal', () => {
   it('adds follow-up days to a cold DM link that has none', async () => {
     const user = userEvent.setup()

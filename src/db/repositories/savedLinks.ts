@@ -12,6 +12,21 @@ export interface CreateSavedLinkInput {
   followUpDays?: number
 }
 
+export interface UpdateSavedLinkInput {
+  url: string
+  followUpDays?: number
+}
+
+function validateFollowUpDays(days: number): number {
+  if (!Number.isInteger(days) || days < 1 || days > MAX_FOLLOW_UP_DAYS) {
+    throw new RepositoryError(
+      'INVALID_URL',
+      `Follow-up days must be a whole number from 1 to ${MAX_FOLLOW_UP_DAYS}.`,
+    )
+  }
+  return days
+}
+
 export function createSavedLinkRepository(db: TrackitDatabase = defaultDb) {
   return {
     /** Saved links, newest first. Pass a kind to list one section only. */
@@ -104,6 +119,46 @@ export function createSavedLinkRepository(db: TrackitDatabase = defaultDb) {
         }
         const updated: SavedLink = { ...existing, followUpDays: days, updatedAt: nowIso() }
         delete updated.followUpDone
+        await db.savedLinks.put(updated)
+        return updated
+      })
+    },
+
+    /** Edits a saved link URL and, for cold DMs, its follow-up days. */
+    async update(id: string, input: UpdateSavedLinkInput): Promise<SavedLink> {
+      const url = normalizeLinkUrl(input.url)
+      if (!url) {
+        throw new RepositoryError(
+          'INVALID_URL',
+          'Paste a full web link, such as https://linkedin.com/jobs/view/123.',
+        )
+      }
+      if (input.followUpDays !== undefined) {
+        validateFollowUpDays(input.followUpDays)
+      }
+
+      return db.transaction('rw', [db.savedLinks], async () => {
+        const existing = await db.savedLinks.get(id)
+        if (!existing) throw new RepositoryError('NOT_FOUND', 'Saved link not found.')
+        if (input.followUpDays !== undefined && existing.kind !== 'coldDm') {
+          throw new RepositoryError('INVALID_URL', 'Only cold DM links can have follow-up days.')
+        }
+
+        const siblings = await db.savedLinks.where('kind').equals(existing.kind).toArray()
+        if (siblings.some((link) => link.id !== id && normalizeLinkUrl(link.url) === url)) {
+          throw new RepositoryError('DUPLICATE_LINK', 'This link is already saved.')
+        }
+
+        const updated: SavedLink = { ...existing, url, updatedAt: nowIso() }
+        if (existing.kind === 'coldDm') {
+          if (input.followUpDays === undefined) {
+            delete updated.followUpDays
+            delete updated.followUpDone
+          } else {
+            updated.followUpDays = input.followUpDays
+            if (input.followUpDays !== existing.followUpDays) delete updated.followUpDone
+          }
+        }
         await db.savedLinks.put(updated)
         return updated
       })

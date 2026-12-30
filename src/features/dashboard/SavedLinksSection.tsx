@@ -5,6 +5,7 @@ import {
   Copy,
   Loader2,
   MessageCircle,
+  Pencil,
   Plus,
   Trash2,
   Upload,
@@ -92,7 +93,9 @@ function FollowUpBadge({ link, today }: { link: SavedLink; today: ISODate }) {
 }
 
 const iconButtonClass =
-  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-subtle transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-50 sm:h-7 sm:w-7 sm:px-0'
+
+const iconButtonLabelClass = 'sm:sr-only'
 
 const LINKS_PER_COLUMN = 15
 
@@ -121,6 +124,10 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
   const [addingFollowUpId, setAddingFollowUpId] = useState<string | null>(null)
   const [followUpDraft, setFollowUpDraft] = useState('')
   const [savingFollowUpId, setSavingFollowUpId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editUrl, setEditUrl] = useState('')
+  const [editDays, setEditDays] = useState('')
+  const [savingEditId, setSavingEditId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -238,6 +245,58 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
       )
     } finally {
       setSavingFollowUpId(null)
+    }
+  }
+
+  function startEditing(link: SavedLink) {
+    setEditingId(link.id)
+    setEditUrl(link.url)
+    setEditDays(link.followUpDays ? String(link.followUpDays) : '')
+    setAddingFollowUpId(null)
+    setError(null)
+  }
+
+  function cancelEditing() {
+    if (savingEditId) return
+    setEditingId(null)
+    setEditUrl('')
+    setEditDays('')
+  }
+
+  async function handleSaveEdit(event: FormEvent<HTMLFormElement>, link: SavedLink) {
+    event.preventDefault()
+    if (savingEditId) return
+    if (editUrl.trim() === '') {
+      showError('Paste a link first.')
+      return
+    }
+
+    let followUpDays: number | undefined
+    if (kind === 'coldDm') {
+      const parsed = parseFollowUpDays(editDays)
+      if (!parsed.ok) {
+        showError(`Follow-up days must be a whole number from 1 to ${MAX_FOLLOW_UP_DAYS}.`)
+        return
+      }
+      followUpDays = parsed.days
+    }
+
+    setSavingEditId(link.id)
+    setError(null)
+    try {
+      await savedLinkRepository.update(link.id, { url: editUrl, followUpDays })
+      setEditingId((current) => (current === link.id ? null : current))
+      setEditUrl('')
+      setEditDays('')
+      await onChanged()
+    } catch (caught) {
+      showError(
+        caught instanceof RepositoryError
+          ? caught.message
+          : 'Could not update the link. Try again.',
+      )
+    } finally {
+      setSavingEditId(null)
     }
   }
 
@@ -402,97 +461,202 @@ export function SavedLinksSection({ kind, items, today, onChanged }: SavedLinksS
                   const canAddFollowUp = kind === 'coldDm' && !link.followUpDays
                   const addingFollowUp = addingFollowUpId === link.id
                   const savingFollowUp = savingFollowUpId === link.id
+                  const editing = editingId === link.id
+                  const savingEdit = savingEditId === link.id
                   return (
                     <li
                       key={link.id}
                       className="animate-link-in group px-4 py-2.5 transition-colors hover:bg-surface-hover/60"
                     >
-                      <div className="flex items-center gap-2">
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex min-w-0 flex-1 flex-col rounded-sm py-0.5"
-                      >
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="truncate text-sm font-medium text-text decoration-text-subtle underline-offset-2 group-hover:underline">
-                            {host}
-                          </span>
-                          {kind === 'coldDm' && <FollowUpBadge link={link} today={today} />}
-                        </span>
-                        <span className="truncate text-xs text-text-subtle">
-                          {path || link.url}
-                        </span>
-                      </a>
+                      {editing ? (
+                        <form
+                          onSubmit={(event) => void handleSaveEdit(event, link)}
+                          noValidate
+                          className="flex flex-col gap-2"
+                        >
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <div className="min-w-0 flex-1">
+                              <label htmlFor={`edit-url-${link.id}`} className="sr-only">
+                                Edit {kind === 'coldDm' ? 'cold DM chat' : 'job portal'} link
+                              </label>
+                              <Input
+                                id={`edit-url-${link.id}`}
+                                type="url"
+                                inputMode="url"
+                                autoComplete="off"
+                                spellCheck={false}
+                                value={editUrl}
+                                onChange={(event) => {
+                                  setEditUrl(event.target.value)
+                                  if (error) setError(null)
+                                }}
+                                aria-label={`Edit link URL for ${host}`}
+                                className="h-9 rounded-lg bg-surface-muted/40 px-3 text-[13px]"
+                              />
+                            </div>
+                            {kind === 'coldDm' && (
+                              <div className="relative w-full sm:w-32">
+                                <label
+                                  htmlFor={`edit-days-${link.id}`}
+                                  className="sr-only"
+                                >
+                                  Edit follow-up days
+                                </label>
+                                <Input
+                                  id={`edit-days-${link.id}`}
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={1}
+                                  max={MAX_FOLLOW_UP_DAYS}
+                                  step={1}
+                                  value={editDays}
+                                  onChange={(event) => setEditDays(event.target.value)}
+                                  placeholder="3"
+                                  title={`Follow up after this many days (1–${MAX_FOLLOW_UP_DAYS})`}
+                                  aria-label={`Edit follow-up days for ${host}`}
+                                  className="h-9 rounded-lg bg-surface-muted/40 pl-3 pr-10 text-[13px] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] text-text-subtle"
+                                >
+                                  days
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="submit"
+                              variant="primary"
+                              size="sm"
+                              disabled={savingEdit || editUrl.trim() === ''}
+                              aria-label={`Save changes for ${host}`}
+                            >
+                              {savingEdit ? (
+                                <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                              ) : null}
+                              {savingEdit ? 'Saving…' : 'Save changes'}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={cancelEditing}
+                              disabled={savingEdit}
+                              aria-label={`Cancel editing ${host}`}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </form>
+                      ) : (
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                          <a
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex min-w-0 flex-1 flex-col rounded-sm py-0.5"
+                          >
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="truncate text-sm font-medium text-text decoration-text-subtle underline-offset-2 group-hover:underline">
+                                {host}
+                              </span>
+                              {kind === 'coldDm' && <FollowUpBadge link={link} today={today} />}
+                            </span>
+                            <span className="truncate text-xs text-text-subtle">
+                              {path || link.url}
+                            </span>
+                          </a>
 
-                      <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-60 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-                        {canAddFollowUp && !addingFollowUp && (
-                          <button
-                            type="button"
-                            onClick={() => startAddingFollowUp(link)}
-                            disabled={savingFollowUpId !== null}
-                            aria-label={`Add follow-up days for ${host}`}
-                            title="Add follow-up days"
-                            className={cn(iconButtonClass, 'hover:text-accent')}
-                          >
-                            <Plus size={15} aria-hidden="true" />
-                          </button>
-                        )}
-                        {canCompleteFollowUp && (
-                          <button
-                            type="button"
-                            onClick={() => void handleToggleDone(link)}
-                            disabled={togglingDone}
-                            aria-pressed={Boolean(link.followUpDone)}
-                            aria-label={
-                              link.followUpDone
-                                ? `Mark ${host} follow-up as not done`
-                                : `Mark ${host} follow-up as done`
-                            }
-                            title={link.followUpDone ? 'Mark as not done' : 'Mark follow-up as done'}
-                            className={cn(
-                              iconButtonClass,
-                              link.followUpDone
-                                ? 'bg-success-soft text-success hover:bg-success-soft/80 hover:text-success'
-                                : 'hover:text-success',
+                          <div className="flex flex-wrap items-center gap-1 sm:shrink-0 sm:flex-nowrap sm:gap-0.5">
+                            {canAddFollowUp && !addingFollowUp && (
+                              <button
+                                type="button"
+                                onClick={() => startAddingFollowUp(link)}
+                                disabled={savingFollowUpId !== null}
+                                aria-label={`Add follow-up days for ${host}`}
+                                title="Add follow-up days"
+                                className={cn(iconButtonClass, 'hover:text-accent')}
+                              >
+                                <Plus size={15} aria-hidden="true" />
+                                <span className={iconButtonLabelClass}>Follow-up</span>
+                              </button>
                             )}
-                          >
-                            {togglingDone ? (
-                              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                            ) : (
-                              <Check size={15} aria-hidden="true" />
+                            {canCompleteFollowUp && (
+                              <button
+                                type="button"
+                                onClick={() => void handleToggleDone(link)}
+                                disabled={togglingDone}
+                                aria-pressed={Boolean(link.followUpDone)}
+                                aria-label={
+                                  link.followUpDone
+                                    ? `Mark ${host} follow-up as not done`
+                                    : `Mark ${host} follow-up as done`
+                                }
+                                title={
+                                  link.followUpDone ? 'Mark as not done' : 'Mark follow-up as done'
+                                }
+                                className={cn(
+                                  iconButtonClass,
+                                  link.followUpDone
+                                    ? 'bg-success-soft text-success hover:bg-success-soft/80 hover:text-success'
+                                    : 'hover:text-success',
+                                )}
+                              >
+                                {togglingDone ? (
+                                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Check size={15} aria-hidden="true" />
+                                )}
+                                <span className={iconButtonLabelClass}>
+                                  {link.followUpDone ? 'Undo' : 'Done'}
+                                </span>
+                              </button>
                             )}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => void handleCopy(link)}
-                          className={iconButtonClass}
-                          aria-label={copied ? 'Link copied' : `Copy ${host} link`}
-                          title={copied ? 'Copied' : 'Copy link'}
-                        >
-                          {copied ? (
-                            <Check size={14} aria-hidden="true" />
-                          ) : (
-                            <Copy size={14} aria-hidden="true" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleRemove(link)}
-                          disabled={removing}
-                          className={cn(iconButtonClass, 'hover:text-danger')}
-                          aria-label={`Remove ${host} link`}
-                          title="Remove link"
-                        >
-                          {removing ? (
-                            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                          ) : (
-                            <Trash2 size={14} aria-hidden="true" />
-                          )}
-                        </button>
-                      </div>
-                      </div>
+                            <button
+                              type="button"
+                              onClick={() => startEditing(link)}
+                              className={iconButtonClass}
+                              aria-label={`Edit ${host} link`}
+                              title="Edit link"
+                            >
+                              <Pencil size={14} aria-hidden="true" />
+                              <span className={iconButtonLabelClass}>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(link)}
+                              className={iconButtonClass}
+                              aria-label={copied ? 'Link copied' : `Copy ${host} link`}
+                              title={copied ? 'Copied' : 'Copy link'}
+                            >
+                              {copied ? (
+                                <Check size={14} aria-hidden="true" />
+                              ) : (
+                                <Copy size={14} aria-hidden="true" />
+                              )}
+                              <span className={iconButtonLabelClass}>
+                                {copied ? 'Copied' : 'Copy'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleRemove(link)}
+                              disabled={removing}
+                              className={cn(iconButtonClass, 'hover:text-danger')}
+                              aria-label={`Remove ${host} link`}
+                              title="Remove link"
+                            >
+                              {removing ? (
+                                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                              ) : (
+                                <Trash2 size={14} aria-hidden="true" />
+                              )}
+                              <span className={iconButtonLabelClass}>Remove</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
                       {addingFollowUp && (
                         <form

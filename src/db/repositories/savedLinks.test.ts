@@ -126,6 +126,51 @@ describe('saved link repository', () => {
     })
   })
 
+  it('updates a link URL and cold DM follow-up days', async () => {
+    const links = createSavedLinkRepository(db)
+    const job = await links.create({ kind: 'jobPortal', url: 'https://jobs.example/1' })
+    const other = await links.create({ kind: 'jobPortal', url: 'https://jobs.example/2' })
+    const updatedJob = await links.update(job.id, { url: 'linkedin.com/jobs/3' })
+    expect(updatedJob.url).toBe('https://linkedin.com/jobs/3')
+    expect(updatedJob.kind).toBe('jobPortal')
+
+    await expect(links.update(job.id, { url: 'https://jobs.example/2' })).rejects.toMatchObject({
+      code: 'DUPLICATE_LINK',
+    })
+    await expect(links.update(other.id, { url: 'not a link' })).rejects.toMatchObject({
+      code: 'INVALID_URL',
+    })
+    await expect(links.update('missing', { url: 'https://jobs.example/4' })).rejects.toMatchObject(
+      { code: 'NOT_FOUND' },
+    )
+
+    const dm = await links.create({
+      kind: 'coldDm',
+      url: 'https://chat.example/dm/1',
+      followUpDays: 2,
+    })
+    await links.setFollowUpDone(dm.id, true)
+    const sameDays = await links.update(dm.id, {
+      url: 'https://chat.example/dm/1',
+      followUpDays: 2,
+    })
+    expect(sameDays.followUpDone).toBe(true)
+
+    const changedDays = await links.update(dm.id, {
+      url: 'https://chat.example/dm/2',
+      followUpDays: 5,
+    })
+    expect(changedDays.followUpDays).toBe(5)
+    expect(changedDays.followUpDone).toBeUndefined()
+
+    const cleared = await links.update(dm.id, { url: 'https://chat.example/dm/2' })
+    expect(cleared.followUpDays).toBeUndefined()
+    expect(cleared.followUpDone).toBeUndefined()
+    await expect(
+      links.update(dm.id, { url: 'https://chat.example/dm/2', followUpDays: 0 }),
+    ).rejects.toMatchObject({ code: 'INVALID_URL' })
+  })
+
   it('removes a saved link and reports a missing link', async () => {
     const links = createSavedLinkRepository(db)
     const link = await links.create({ kind: 'jobPortal', url: 'https://jobs.example/1' })
